@@ -54,6 +54,8 @@ dbf.setXIncludeAware(false);
 dbf.setExpandEntityReferences(false);
 ```
 
+- feature 이름은 다른 클래스의 상수로 빼지 않고 위처럼 문자열로 직접 쓴다. 상수(static import)로 넘기면 7개를 모두 설정해도 Sparrow 재진단에서 다시 검출됐다.
+- 생성은 `DocumentBuilderFactory.newDefaultInstance()` 를 유지한다. `newInstance()` 로 바꾸면 리눅스 서버에서 문제가 났던 이력이 있다.
 - `SAXParserFactory` · `XMLInputFactory` · `TransformerFactory` · `SchemaFactory` 도 외부 DTD · 엔티티 접근을 막고 쓴다.
 - 파서 생성 코드를 클래스마다 복사하지 않고 공용 메서드 한 곳에 둔다.
 

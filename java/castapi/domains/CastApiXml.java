@@ -30,9 +30,9 @@ public final class CastApiXml {
     static Document parseXmlSafely(String xmlStr) throws ParserConfigurationException, SAXException, IOException {
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newDefaultInstance();
 
-        dbf.setFeature(DISALLOW_DOCTYPE_DECL, true);
-        dbf.setFeature(EXTERNAL_GENERAL_ENTITIES, false);
-        dbf.setFeature(EXTERNAL_PARAMETER_ENTITIES, false);
+        dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        dbf.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        dbf.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
         dbf.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         dbf.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
         dbf.setXIncludeAware(false);

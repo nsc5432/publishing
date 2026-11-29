@@ -51,7 +51,7 @@ public class SmltUtils {
 		}
 
 		if (ranges.size() <= 1) {
-			return ranges;
+			return new ArrayList<>(ranges);
 		}
 
 		List<TimeRange> result = new ArrayList<>();
