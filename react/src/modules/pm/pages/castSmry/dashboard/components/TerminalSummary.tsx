@@ -178,7 +178,7 @@ export function TerminalSummary({ terminal, data, hhmm, category, titleCategory,
                             {legendSubject} Cast
                         </span>
                         <span>
-                            <i style={{ background: '#3b82f6' }} />
+                            <i style={{ background: '#0f766e' }} />
                             {legendSubject} Xovis
                         </span>
                         <span>
