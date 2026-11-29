@@ -1,0 +1,26 @@
+# 시설별 10분 대기 결과 저장·조회
+
+CAST 결과 수신 트랜잭션 안에서 실행 · 모델마다 `TN_PM_SMLT_FCLT_WTNG_RSLT`에 10분 기본 통계를 한 번 저장하고,
+카드 · 맵 · 체크인 상세 · 혼잡해소 팝업 · 출국장 화면의 등급 · 추천 · 해소는 이 통계를 읽는 공통 평가
+`domains/wtng/FcltWtngDay` 하나로 계산한다 ([설계 · 구현](../plans/2026-10-24-fclt-wtng-rslt-db-design.md) §12 · §14).
+
+`TN_PM_SMLT_FCLT_WTNG_RSLT` 는 2026-10-26 컬럼을 줄였다. 시작 대기 · 도착은 앞 행 종료 대기로 도출하고 관측은 `OBSRVN_YN` 만 둔다 ([계획](../plans/2026-10-26-fclt-wtng-rslt-slim.md)).
+
+2026-11-13 구간 키를 `SEC_BGNG_DT`에서 `SEC_END_DT`로 변경했다. 한 행은 `[SEC_END_DT−10분, SEC_END_DT)`이며,
+원천 `SMLT_ACTL_DT`와 같은 구간 종료시각을 저장한다. 평가시각 t의 현재 결과는 `SEC_END_DT = t`,
+앞으로의 `[t, u)` 집계는 종료시각 `(t, u]`를 읽는다. 수신 · 조회를 중지한 상태에서
+`java/ddl/2026-11-13-fclt-wtng-rslt-sec-end.sql`로 기존 시각을 10분 이동하고 새 코드를 배포한다.
+
+이 테이블의 데이터 수치 컬럼은 표본 수 `WTNG_NOCS` 만 `NUMBER(2,0)`, 나머지 11개는 `NUMBER(12,0)` 을 쓴다. `WTNG_PSEC_SUM` · `PRCS_PSEC_SUM` 은 정수 초 합계다. 저장 · 조회 경계에서 소수 합계와 12자리 범위 초과를 거부하며, 평균 · 1분 분배의 소수 계산은 유지한다.
+
+- `FCLT_TYPE_CD` 는 `CHKN`(CC 공용 Queue) · `DEP`(LGT) · `SC`(SC+SR) 세 가지다 (2026-11-01). 2026-11-01 전 `DEP` 행은 SC+SR 이라
+  `java/ddl/2026-11-01-fclt-wtng-rslt-dep-lgt.sql` 로 `SC` 로 옮긴다. 이 스크립트는 새 코드 배포 **전에** 실행한다 — 제약이 `SC` 를 막으면 결과 수신이 롤백된다.
+  과거 결과의 `DEP`(LGT) 는 아래 보완 계산으로 채운다.
+- 저장 결과가 없거나 기대 시설 · 범위를 채우지 못하면 응답에서만 Java로 계산해 같은 10분 구조로 평가한다. 보완 결과는 저장하지 않는다.
+- 등급 문자열 · 추천 · 해소는 저장하지 않는다. 혼잡등급 기준표는 조회 시점 값이다.
+- 같은 ID를 다시 산출하거나 저장 행을 지우는 경로, 계산 상태 테이블은 두지 않는다. 중복 삽입은 PK로 거부한다.
+- 체크인 배정 부스는 운영표 직접 조회가 아니라 STNG CA 리소스(`retrieveChknBoothOperList`)를 분 단위로 읽는다.
+- 요약보기 시간대별 차트 · PRIME TIME과 체크인 상세의 일일 KPI · 슬롯 지표는 기존 1분 경로를 유지한다.
+- 공통 평가는 10분 경계 시각만 받는다. 조회 API는 경계가 아닌 `hhmm`을 조건 오류로 거절한다.
+- 패키지 방향: `chkn` · `dsbd` → `wtng` → (루트) → `queue`. `wtng` 는 원천 계산 패키지를 참조하지 않는다
+  ([계획](../plans/2026-10-25-domains-package-dependency.md)).
