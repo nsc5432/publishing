@@ -10,7 +10,9 @@ npm run build      # tsc -b + vite build (dev 모드)
 npm run build:prd  # 운영 빌드
 ```
 
-- **테스트 러너 없음.** 검증은 `tsc -b` + `eslint` + 화면 육안 확인
+- **테스트 러너 없음.** 검증은 `tsc -b` + `eslint` + 회귀검사 스크립트
+- **화면 확인(Playwright MCP 등 브라우저 도구)은 사용자가 명시적으로 요청할 때만 한다.** 요청이 없으면
+  화면을 띄우지 않고, 육안 확인이 필요해 보이면 확인할 화면을 보고에 적는다.
 - `tsc` 설정이 `strict` + `noUnusedLocals` + `noUnusedParameters` + `verbatimModuleSyntax` 라
   **리네임 실수는 대부분 `npx tsc -b` 가 잡아 준다.** React TypeScript 리팩토링 후 실행한다.
 - 목업 토글: `.env` 의 `VITE_ENABLE_MOCK` (`true` = 목업, `false` = 실통신)
@@ -25,7 +27,7 @@ npm run build:prd  # 운영 빌드
 |---|---|
 | 문서만 변경 | diff · 공백 오류 확인. 타입 검사 · lint · 빌드 · 회귀검사는 실행하지 않는다 |
 | React TypeScript 코드 변경 · 리팩토링 | `npx tsc -b` + 변경한 `.ts` · `.tsx` 파일만 lint |
-| CSS · SVG 등 화면 자산만 변경 | 영향받은 화면 육안 확인. TypeScript 변경이 없으면 타입 검사 · 도메인 회귀검사는 생략 |
+| CSS · SVG 등 화면 자산만 변경 | 영향받은 화면을 보고에 적는다(화면 확인은 요청 시에만). TypeScript 변경이 없으면 타입 검사 · 도메인 회귀검사는 생략 |
 | 도메인 동작 변경 | 해당 파일의 기본 검증 + 직접 관련된 도메인 회귀검사 |
 | 공용 코드의 광범위한 변경 · 의존성 · 빌드/lint 설정 변경 | 영향 범위에 맞춰 전체 lint · 빌드 · 관련 회귀검사로 확대 |
 | 최종 통합 검증 요청 | 전체 lint · 빌드 · 준비된 환경에서 실행 가능한 전체 회귀검사 |
