@@ -46,6 +46,11 @@ FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되
   CAST 가 `LastModified` 를 보고 리소스를 다시 받지 않을 수 있어 결과 수신 때 기록을 실행 ID 에 묶지 않는다. 기록의 `CRTR_YMD` 가 실행의 `EXCN_YMD` 와 다르면
   CAST 가 이전 기준일자 자료로 계산한 것이다. 일일 실행이 겹치면 이 규칙이 틀어진다.
 - 일일 결과 정리 배치가 남은 `Auto` 실행이 받지 않은 기록(어제 0시 이전 등록)을 지운다 ([정리 배치](../daily-smlt-result-cleanup.md)).
+- 사용자 실행의 제외 편은 저장하지 않는다. 조회할 때 같은 판정 조각(`CastDalyRsrcSnapMapper.fltExclBase`)을 실행 일자로 돌려 지금 운항 원천의 대상 출발편 중
+  그 실행의 사용자 FS(`SCHDL_ATRB`, 편명 · 운항 일자 · 계획 시분)에 없는 편을 고른다(`CastSmltExcnRptMapper.userExclRows`). 실행 당시가 아니라 **현재 원천 기준**이라
+  실행 뒤 배정 · 시각 · 여객이 바뀐 편은 어긋날 수 있고, 지금은 세 조건을 모두 채우는 편은 '실행 후 원천 변경'으로 표시한다.
+  실행 대상 터미널은 따로 저장돼 있지 않아 그 실행이 발행한 출국장 리소스(`FCLTY_OPNG_DPTGT_ATRB`)의 터미널로 본다.
+- 요약보기 '실행경과' 팝업이 이 기록 · 계산을 읽는다([요약보기](dashboard.md#실행경과-팝업과-상단-운항계획), `CastSmltExcnRptMapper`).
 - 응답 지연이 늘어난다: FS001 은 약 1천 행 INSERT 와 제외 편 판정 1문장(체크인 배정 원천을 한 번 더 읽는다), CA001 은 수천 행 INSERT. 실연계에서 CAST 응답 시간을 확인한다.
 
 ## 리소스 번호와 PropertySet

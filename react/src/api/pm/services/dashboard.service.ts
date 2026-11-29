@@ -1,6 +1,7 @@
 import apiClient from '../client';
 import { API_ENDPOINTS } from '../endpoints';
 import { dashboardMock } from '../mock/dashboard.mock';
+import { buildSmltExcnRpt } from '../mock/excnRpt.mock';
 import { USE_MOCK, mockResponse } from '../mock';
 import type {
     DsbdBaseInfoDto,
@@ -10,6 +11,7 @@ import type {
     DsbdRsltDto,
     FcltQueueScenarioDto,
     FcltQueueScenarioReq,
+    SmltExcnRptDto,
     SmltType,
     TmnlId,
     TmnlSmryDto,
@@ -107,6 +109,19 @@ export const dashboardService = {
             hhmm,
             fcltType,
         });
+
+        return response.data;
+    },
+
+    // 실행경과 팝업 — 실행이 CAST 에 보낸 운항편 · 배정, 빠진 출발편과 사유, 출국장 · 보안검색 조건
+    getSmltExcnRpt: async (smltId: string, smltType: SmltType): Promise<SmltExcnRptDto> => {
+        if (USE_MOCK) return mockResponse(buildSmltExcnRpt(smltId, smltType), { loading: true });
+
+        const response = await apiClient.post<SmltExcnRptDto>(
+            API_ENDPOINTS.DSBD_SMLT_EXCN_RPT,
+            { smltId },
+            { params: { loading: true } },
+        );
 
         return response.data;
     },

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 요약보기 '실행경과' 팝업. 일일은 응답 기록(TN_PM_SMLT_DALY_*), 사용자는 발행 원천(ATRB)을 읽고
+     제외 편은 지금 운항 원천과 사용자 FS 를 비교해 계산한다. 공용 조회는 rsrcSnapId(일일) 또는 리소스 ID(사용자) 한쪽만 받는다 -->
+<mapper namespace="aoms.pm.cast.mapper.CastSmltExcnRptMapper">
+
+    <sql id="alnNmJoin">
+          LEFT JOIN (
+            SELECT ALN_CD, MAX(ALN_NM) AS ALN_NM
+              FROM CAOWN.TN_CA_ALN
+             GROUP BY ALN_CD
+          ) N
+            ON N.ALN_CD = R.ALN_CD
+    </sql>
+
+    <!-- 정리 배치(PR_PM_SMLT_RSLT_CLEANUP)가 남기는 기록과 같은 규칙이다 -->
+    <select id="retrieveDalyRsrcSnap" resultType="aoms.pm.cast.dto.SmltExcnRsrcSnapDto">
+        /* CastSmltExcnRptMapper.retrieveDalyRsrcSnap */
+        SELECT S.RSRC_SNAP_ID
+             , S.CRTR_YMD
+             , TO_CHAR(S.FRST_REG_DT, 'YYYYMMDDHH24MISS') AS REG_DT
+             , S.SNAP_ROW_CNT
+             , S.EXCL_ROW_CNT
+          FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP S
+         WHERE S.RSRC_SNAP_ID = (
+                SELECT MAX(S2.RSRC_SNAP_ID)
+                  FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP S2
+                 WHERE S2.RSRC_ID = #{rsrcId}
+                   AND S2.FRST_REG_DT &lt;= (
+                        SELECT MIN(T.FRST_REG_DT)
+                          FROM PMOWN.TN_PM_SMLT_STNG T
+                         WHERE T.SMLT_ID = #{smltId}
+                   )
+               )
+    </select>
+
+    <!-- 사용자 실행 제외 편 = 지금 운항 원천(실행 일자 · 실행 대상 터미널 그룹)의 FS 기본 대상 출발편 중 사용자 FS 에 없는 편.
+         사유는 지금 원천으로 다시 판정하므로 세 사유가 모두 'N' 이면 실행 이후 원천이 바뀌어 지금은 조건을 채우는 편이다.
+         실행 대상 터미널은 저장돼 있지 않아 실행이 발행한 출국장 리소스의 터미널로 본다(꺼진 터미널은 출국장도 싣지 않는다).
+         사용자 FS(insertSchdlAtrbFromDaily)는 편명 · 운항 일자 · 계획 시분을 원천 그대로 저장한다 -->
+    <sql id="userExclRows">
+        <bind name="baseYmd" value="excnYmd"/>
+        <bind name="alotYmd" value="excnYmd"/>
+        <include refid="aoms.pm.castapi.mapper.CastDalyRsrcSnapMapper.fltExclBase"/>
+         WHERE B.TMNL_GRP_ID IN (
+                SELECT D.TMNL_ID
+                  FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB D
+                 WHERE D.DPTGT_ATRB_ID = REPLACE(#{depId}, 'FacilityOpeningTable_DepartureGate', '')
+               )
+           AND NOT EXISTS (
+                SELECT 1
+                  FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB S
+                 WHERE S.SCHDL_ATRB_GROUP_ID = REPLACE(#{fsId}, 'FS', '')
+                   AND S.ARR_DEP_SE_CD = 'D'
+                   AND S.FLTNM = B.FLTNM
+                   AND S.DEP_ARR_YMD = B.GD_SE_YMD
+                   AND S.DEP_ARR_HM = B.SCHDL_HM
+               )
+    </sql>
+
+    <select id="retrieveUserExclFltCnt" resultType="int">
+        /* CastSmltExcnRptMapper.retrieveUserExclFltCnt */
+        SELECT COUNT(*)
+          FROM (
+            <include refid="userExclRows"/>
+          ) X
+    </select>
+
+    <!-- 사용자 FS 의 예측 시각은 시분만 있어 일자는 운항 일자를 붙인다(일일 기록은 12시간 규칙이 적용된 일시) -->
+    <select id="retrieveFltList" resultType="aoms.pm.cast.dto.SmltExcnFltDto">
+        /* CastSmltExcnRptMapper.retrieveFltList */
+        SELECT R.*
+             , N.ALN_NM
+          FROM (
+            <choose>
+                <when test="rsrcSnapId != null">
+                SELECT F.TMNL_ID
+                     , F.DOM_INTL_SE_CD
+                     , F.ALN_CD
+                     , F.FLTNM AS FLT_NM
+                     , TO_CHAR(F.SCHDL_DT, 'YYYYMMDDHH24MI') AS SCHDL_DT
+                     , TO_CHAR(F.PREDC_DT, 'YYYYMMDDHH24MI') AS PREDC_DT
+                     , F.ARCFT_STGCP AS SEAT_CNT
+                     , F.BDPSG_CNT AS PSG_CNT
+                     , F.TRNS_BDPSG_CNT AS TRNS_PSG_CNT
+                     , F.CKNCT_RANGE_CN
+                  FROM PMOWN.TN_PM_SMLT_DALY_FLT_SNAP F
+                 WHERE F.RSRC_SNAP_ID = #{rsrcSnapId}
+                </when>
+                <otherwise>
+                SELECT A.TMNL_ID
+                     , A.DOM_INTL_SE_CD
+                     , A.ALN_CD
+                     , A.FLTNM AS FLT_NM
+                     , REPLACE(A.DEP_ARR_YMD, '/', '') || A.DEP_ARR_HM AS SCHDL_DT
+                     , CASE WHEN TRIM(A.PREDC_HM) IS NOT NULL THEN REPLACE(A.DEP_ARR_YMD, '/', '') || TRIM(A.PREDC_HM) END AS PREDC_DT
+                     , TO_NUMBER(TRIM(A.ARCFT_STGCP)) AS SEAT_CNT
+                     , A.BDPSG_CNT AS PSG_CNT
+                     , A.TRNS_BDPSG_CNT AS TRNS_PSG_CNT
+                     , A.CKNCT_RANGE_CN
+                  FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB A
+                 WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{fsId}, 'FS', '')
+                   AND A.ARR_DEP_SE_CD = 'D'
+                </otherwise>
+            </choose>
+          ) R
+        <include refid="alnNmJoin"/>
+         ORDER BY NVL(R.PREDC_DT, R.SCHDL_DT), R.FLT_NM
+    </select>
+
+    <select id="retrieveExclFltList" resultType="aoms.pm.cast.dto.SmltExcnExclFltDto">
+        /* CastSmltExcnRptMapper.retrieveExclFltList */
+        SELECT R.TMNL_ID
+             , R.DOM_INTL_SE_CD
+             , R.ALN_CD
+             , N.ALN_NM
+             , R.FLTNM AS FLT_NM
+             , TO_CHAR(R.SCHDL_DT, 'YYYYMMDDHH24MI') AS SCHDL_DT
+             , TO_CHAR(R.PREDC_DT, 'YYYYMMDDHH24MI') AS PREDC_DT
+             , R.ARCFT_STGCP AS SEAT_CNT
+             , R.BDPSG_CNT AS BRDG_PSG_CNT
+             , R.RSVT_BDPSG_CNT AS RSVT_PSG_CNT
+             , R.SEAT_MSNG_YN
+             , R.PSG_MSNG_YN
+             , R.CKNCT_ALOT_MSNG_YN
+             , R.ALN_CKNCT_ALOT_YN
+          FROM (
+            SELECT E.*
+              FROM PMOWN.TN_PM_SMLT_DALY_FLT_EXCL E
+             WHERE E.RSRC_SNAP_ID = #{rsrcSnapId}
+          ) R
+        <include refid="alnNmJoin"/>
+         ORDER BY R.ROW_SN
+    </select>
+
+    <!-- 칸 이름은 일일 기록(retrieveExclFltList)과 같다 -->
+    <select id="retrieveUserExclFltList" resultType="aoms.pm.cast.dto.SmltExcnExclFltDto">
+        /* CastSmltExcnRptMapper.retrieveUserExclFltList */
+        SELECT R.TMNL_ID
+             , R.DOM_INTL_SE_CD
+             , R.ALN_CD
+             , N.ALN_NM
+             , R.FLTNM AS FLT_NM
+             , TO_CHAR(R.SCHDL_DT, 'YYYYMMDDHH24MI') AS SCHDL_DT
+             , TO_CHAR(R.PREDC_DT, 'YYYYMMDDHH24MI') AS PREDC_DT
+             , R.ARCFT_STGCP AS SEAT_CNT
+             , R.BRDG_BDPSG_CNT AS BRDG_PSG_CNT
+             , R.RSVT_BDPSG_CNT AS RSVT_PSG_CNT
+             , R.SEAT_MSNG_YN
+             , R.PSG_MSNG_YN
+             , R.CKNCT_ALOT_MSNG_YN
+             , R.ALN_CKNCT_ALOT_YN
+          FROM (
+            <include refid="userExclRows"/>
+          ) R
+        <include refid="alnNmJoin"/>
+         ORDER BY R.TMNL_ID, R.DEP_BASE_DT, R.FLTNM
+    </select>
+
+    <!-- 실행 일자 0 ~ 24시를 시간 칸으로 나눠 배정 구간이 겹치는 카운터를 센다. 환승 체크인 블록은 뺀다.
+         사용자 CA 의 종료 2359 는 24시다(CastResourceConditionMapper.retrieveBooths 와 같은 해석) -->
+    <select id="retrieveChknHourList" resultType="aoms.pm.cast.dto.SmltExcnChknHourDto">
+        /* CastSmltExcnRptMapper.retrieveChknHourList */
+        WITH H AS (
+            SELECT LEVEL - 1 AS HH
+              FROM DUAL
+           CONNECT BY LEVEL &lt;= 24
+        ),
+        R AS (
+            <choose>
+                <when test="rsrcSnapId != null">
+                SELECT A.TMNL_ID
+                     , SUBSTR(A.CKNCT_ID, 1, 1) AS ISLAND
+                     , A.CKNCT_ID
+                     , A.ALN_CD_LIST AS ALN_CD
+                     , A.ALOT_BGNG_DT AS BGN_DT
+                     , A.ALOT_END_DT AS END_DT
+                  FROM PMOWN.TN_PM_SMLT_DALY_ALOT_SNAP A
+                 WHERE A.RSRC_SNAP_ID = #{rsrcSnapId}
+                   AND A.BLCK_ID NOT LIKE '%Transfer%'
+                   AND A.ALOT_BGNG_DT IS NOT NULL
+                   AND A.ALOT_END_DT IS NOT NULL
+                </when>
+                <otherwise>
+                SELECT A.TMNL_ID
+                     , SUBSTR(A.CKNCT_ID, 1, 1) AS ISLAND
+                     , A.CKNCT_ID
+                     , A.ALN_CD
+                     , TO_DATE(SUBSTR(A.CHKN_OPEN_PRNMNT_DT, 1, 12), 'YYYYMMDDHH24MI') AS BGN_DT
+                     , CASE WHEN SUBSTR(A.CHKN_CLOSE_PRNMNT_DT, 9, 4) = '2359'
+                            THEN TO_DATE(SUBSTR(A.CHKN_CLOSE_PRNMNT_DT, 1, 8), 'YYYYMMDD') + 1
+                            ELSE TO_DATE(SUBSTR(A.CHKN_CLOSE_PRNMNT_DT, 1, 12), 'YYYYMMDDHH24MI')
+                       END AS END_DT
+                  FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB A
+                 WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{caId}, 'CA', '')
+                   AND A.CHKN_OPEN_PRNMNT_DT IS NOT NULL
+                   AND A.CHKN_CLOSE_PRNMNT_DT IS NOT NULL
+                </otherwise>
+            </choose>
+        ),
+        RH AS (
+            SELECT R.TMNL_ID, R.ISLAND, R.CKNCT_ID, R.ALN_CD, H.HH
+              FROM R
+              JOIN H
+                ON R.BGN_DT &lt; TO_DATE(#{excnYmd}, 'YYYYMMDD') + (H.HH + 1) / 24
+               AND R.END_DT > TO_DATE(#{excnYmd}, 'YYYYMMDD') + H.HH / 24
+        )
+        SELECT TMNL_ID, ISLAND, HH AS HOUR, CAST(NULL AS VARCHAR2(400)) AS ALN_CD, COUNT(DISTINCT CKNCT_ID) AS CKNCT_CNT
+          FROM RH
+         GROUP BY TMNL_ID, ISLAND, HH
+        UNION ALL
+        SELECT TMNL_ID, ISLAND, HH, ALN_CD, COUNT(DISTINCT CKNCT_ID)
+          FROM RH
+         WHERE ALN_CD IS NOT NULL
+         GROUP BY TMNL_ID, ISLAND, HH, ALN_CD
+         ORDER BY 1, 2, 3, 4
+    </select>
+</mapper>

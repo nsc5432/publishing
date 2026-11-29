@@ -1,5 +1,8 @@
 package aoms.pm.cast.service;
 
+import java.util.List;
+
+import aoms.pm.cast.dto.DepGateDto;
 import aoms.pm.cast.dto.JsonResponse;
 import aoms.pm.cast.dto.UserSmltDepDto;
 import aoms.pm.cast.dto.UserSmltDepSaveDto;
@@ -24,4 +27,7 @@ public interface CastDepService {
 	UserSmltDepDto retrieveDepInfo(UserSmltDepSearchDto searchDto);
 
 	JsonResponse saveDepInfo(UserSmltDepSaveDto saveDto);
+
+	/** 일일 운영자료 출국장 조건 — 운영계 운영시간 + SecurityControl001 보안검색대 수 + 001 레인 */
+	List<DepGateDto> retrieveBaseGateList(String ymd, String fcltTmnlId);
 }

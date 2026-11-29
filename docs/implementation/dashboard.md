@@ -11,6 +11,22 @@
 - 피크는 정각 10분 결과 스냅샷 중 CC + LGT 대기인원 합이 가장 큰 시각이다. `PeakDto.avgWtngHr`는 그 구간의 처리인원 가중평균 대기시간(분), `prcsPsgCnt`는 처리인원이다. PSG·FLT 시간대별 차트도 `CastDsbdMapper.retrieveRsltHourSnapshotList`를 읽는다.
 - `DsbdRsltDto.fltCnt`는 카테고리에 관계없이 시간당 운항편수를 담는다. FLT 카테고리의 `psgCnt`와 같으며 `toPrimeTime`도 운항편 피크에 `fltCnt`를 쓴다.
 
+## 실행경과 팝업과 상단 운항계획
+
+- 상단 '일일 운항계획' 카드(`HeaderInfoCards`)는 체크인 배정 조건을 걸지 않은 대상 편 전체다(`CastDsbdMapper.retrieveFltPlanSmry`, 2026-11-29). 운항편 = 출발 + 도착이 맞도록 출발 · 총계를 함께 바꿨다.
+  터미널 패널 · 시간대 차트 · 요약 구간 · 전일 · 전주 비교는 계산 기준(`retrieveFltSmry`, 배정 없는 출발편 제외)을 그대로 쓴다. 두 값의 차이가 배정 누락으로 빠진 국제선 출발편이다.
+- Topbar 의 `실행경과` 버튼(`.btn-run`)은 일일 · 사용자 모두 조회한 실행이 있을 때 보인다. 배지는 `DsbdBaseInfoDto.exclFltCnt`(빠진 출발편 수, 일일 기록이 없으면 null → 배지 없음)다.
+  사용자 실행 배지는 팝업과 같은 현재 원천 비교로 센다. 기록 테이블 · 원천을 읽지 못해도 기준정보 조회는 실패하지 않는다(`CastSmryServiceImpl.retrieveExclFltCnt`).
+- 팝업(`SmltExcnRptModal`, 시안 B)은 `/smry/retrieveSmltExcnRpt` 한 번으로 받는다. 터미널별로 출발편(반영 · 제외) · 아일랜드별 배정 카운터 · 출국장 운영 · 출국장별 보안검색대를 같은 24시간 축에 쌓고,
+  시각을 누르면 오른쪽 패널이 그 시각의 편 · 제외 사유 · 운영 수량으로 바뀐다. 제외 편 전체는 아래 접이식 표다.
+- 원천: 일일은 결과 등록 이전 마지막 FS001 · CA001 응답 기록과 그때의 제외 편, 사용자는 발행 원천(`SCHDL_ATRB` · `CKNCT_ATRB`)이다([일일 리소스 응답 기록](cast-integration.md#일일-리소스-응답-기록)).
+  사용자 제외 편은 저장하지 않고 지금 운항 원천과 사용자 FS 를 비교한 **현재 원천 기준**이며, 팝업 안내 문구로 알린다.
+  출국장 운영시간 · 보안검색대는 일일이 운영자료를 지금 다시 읽은 값(`CastDepService.retrieveBaseGateList`), 사용자는 실행이 발행한 리소스(`CastResourceConditionService.gates`)다.
+  보안검색 리소스에는 시간대가 없어 운영 시간 동안 같은 수량으로 그린다. 시간 칸은 출발 기준 시각(예측, 없으면 계획)의 시다(서버 시간대 집계와 같다).
+- 사유는 체크인카운터 할당정보 누락 · 좌석수 없음 · 여객수 없음 세 가지다. 배정 누락의 근거는 그 항공사의 같은 터미널 배정이 D-1 ~ D 에 있으면 '체크인 구간과 겹치지 않음', 없으면 '당일 없음'이다.
+  사용자 실행에서 세 사유가 모두 없으면(실행 뒤 원천이 바뀌어 지금은 조건을 채움) '실행 후 원천 변경'이다.
+  일일 기록이 없는 실행(기능 적용 이전 · 기록 실패)은 '0편'이 아니라 '기록 없음'으로 표시한다.
+
 ## 시설 카드 지표
 
 - 체크인 카드 `wtngPsgCnt`와 CHKN 요약정보 `smryWtngPsgCnt`는 `retrieveChknRsltWtngMap`이 조회한 평가시각 `SMLT_ACTL_DT = hhmm`의 CC 부스 `WTNG_PSG_CNT` 아일랜드 합이다. 같은 원천을 사용해 체크인 + 출국장 = 랜드사이드가 성립한다. 등급·대기시간·추천·해소는 [공용 Queue](congestion.md)를 사용한다.

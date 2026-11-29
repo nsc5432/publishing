@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
     DSBD_TMNL_RSLT: prefix + '/smry/retrieveDailySmltTmnlRsltByTime',
     DSBD_FCLT_CARD: prefix + '/smry/retrieveDailySmltFcltCard',
     DSBD_FCLT_QUEUE_SCENARIO: prefix + '/smry/retrieveFcltQueueScenario',
+    DSBD_SMLT_EXCN_RPT: prefix + '/smry/retrieveSmltExcnRpt',
 
     // 일일 시뮬레이션 결과 조회 - 맵형태보기 (하루치를 한 번에 받는다)
     MAP_INFO: prefix + '/map/retrieveSmltMap',

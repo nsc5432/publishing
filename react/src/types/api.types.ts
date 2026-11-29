@@ -41,6 +41,8 @@ export interface DsbdBaseInfoDto extends JsonResponse {
     lastCalcDt: string;
     nextCalcDt: string;
     avlTimes: string[];
+    /** 실행경과 버튼 배지 — 발행에서 빠진 출발편 수. 기록이 없으면 null */
+    exclFltCnt?: number | null;
 }
 
 export interface FltPlanDto {
@@ -334,6 +336,77 @@ export interface FcltQueueScenarioDto extends JsonResponse {
     arvlProfileYn: YnFlag | null;
     /** TIME 전용. 판정 구간의 10분 예측 입력 유입 */
     arvlList: FcltQueueArvlDto[];
+}
+
+/* --------- 실행경과 팝업 --------- */
+
+/** CAST 에 보낸 출발편. tmnlId 는 운항 원천 터미널(P01 · P02 · P03), 시각은 yyyyMMddHHmm */
+export interface SmltExcnFltDto {
+    tmnlId: string;
+    domIntlSeCd: string | null;
+    alnCd: string;
+    alnNm: string | null;
+    fltNm: string;
+    schdlDt: string;
+    predcDt: string | null;
+    seatCnt: number | null;
+    psgCnt: number | null;
+    trnsPsgCnt: number | null;
+    cknctRangeCn: string | null;
+}
+
+/** 발행에서 빠진 출발편과 사유 */
+export interface SmltExcnExclFltDto {
+    tmnlId: string;
+    domIntlSeCd: string | null;
+    alnCd: string;
+    alnNm: string | null;
+    fltNm: string;
+    schdlDt: string;
+    predcDt: string | null;
+    seatCnt: number | null;
+    brdgPsgCnt: number | null;
+    rsvtPsgCnt: number | null;
+    seatMsngYn: YnFlag;
+    psgMsngYn: YnFlag;
+    cknctAlotMsngYn: YnFlag;
+    /** 그 항공사의 같은 터미널 그룹 배정이 D-1 ~ D 에 있음 (시간대만 어긋남) */
+    alnCknctAlotYn: YnFlag;
+}
+
+/** 아일랜드 · 시간대별 배정 카운터 수. alnCd 가 null 이면 아일랜드 합 */
+export interface SmltExcnChknHourDto {
+    tmnlId: string;
+    island: string;
+    hour: number;
+    alnCd: string | null;
+    cknctCnt: number;
+}
+
+export interface SmltExcnTmnlDto {
+    tmnlId: TmnlId;
+    dptgtList: UserSmltDepItemDto[];
+}
+
+export interface SmltExcnRptDto extends JsonResponse {
+    smltId: string;
+    smltType: SmltType;
+    excnYmd: string;
+    planBgngDt: string | null;
+    planEndDt: string | null;
+    rsrcIdList: string[];
+    /** 운항편 기록 유무 (일일: FS001 응답 기록, 사용자: 항상 Y) */
+    fltRcrdYn: YnFlag;
+    /** 기록의 기준일자. 실행 일자와 다르면 CAST 가 이전 기준일자 자료로 계산했다 */
+    fltRcrdCrtrYmd: string | null;
+    fltRcrdDt: string | null;
+    alotRcrdYn: YnFlag;
+    exclRcrdYn: YnFlag;
+    exclFltCnt: number | null;
+    fltList: SmltExcnFltDto[];
+    exclFltList: SmltExcnExclFltDto[];
+    chknHourList: SmltExcnChknHourDto[];
+    tmnlList: SmltExcnTmnlDto[];
 }
 
 /* ================= 일일 시뮬레이션 - 맵형태보기 ================= */

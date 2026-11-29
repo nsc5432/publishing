@@ -20,9 +20,11 @@ import aoms.pm.cast.dto.DsbdSearchDto;
 import aoms.pm.cast.dto.FcltQueueScenarioDto;
 import aoms.pm.cast.dto.FcltQueueScenarioSearchDto;
 import aoms.pm.cast.dto.MapSearchDto;
+import aoms.pm.cast.dto.SmltExcnRptDto;
 import aoms.pm.cast.dto.SmltMapDto;
 import aoms.pm.cast.dto.TmnlSmryDto;
 import aoms.pm.cast.service.CastFcltQueueScenarioService;
+import aoms.pm.cast.service.CastSmltExcnRptService;
 import aoms.pm.cast.service.CastSmryDtlService;
 import aoms.pm.cast.service.CastSmryService;
 import aoms.pm.utils.ResponseUtils;
@@ -39,6 +41,7 @@ public class CastSmryController {
 	private final CastSmryService castSmryService;
 	private final CastSmryDtlService castSmryDtlService;
 	private final CastFcltQueueScenarioService castFcltQueueScenarioService;
+	private final CastSmltExcnRptService castSmltExcnRptService;
 
 	@PostMapping(value = "/smry/retrieveDailySmltBaseInfo")
 	public ResponseEntity<DsbdBaseInfoDto> retrieveDailySmltBaseInfo(@RequestBody DsbdSearchDto searchDto) {
@@ -73,6 +76,11 @@ public class CastSmryController {
 	@PostMapping(value = "/smry/retrieveFcltQueueScenario")
 	public ResponseEntity<FcltQueueScenarioDto> retrieveFcltQueueScenario(@RequestBody FcltQueueScenarioSearchDto searchDto) {
 		return ResponseUtils.res(castFcltQueueScenarioService.retrieveFcltQueueScenario(searchDto));
+	}
+
+	@PostMapping(value = "/smry/retrieveSmltExcnRpt")
+	public ResponseEntity<SmltExcnRptDto> retrieveSmltExcnRpt(@RequestBody DsbdSearchDto searchDto) {
+		return ResponseUtils.res(castSmltExcnRptService.retrieveSmltExcnRpt(searchDto.getSmltId()));
 	}
 
 	@PostMapping(value = "/map/retrieveSmltMap")

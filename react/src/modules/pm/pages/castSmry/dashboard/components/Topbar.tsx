@@ -16,6 +16,10 @@ interface TopbarProps {
     nextCalc: string;
     executor?: Executor; // 사용자 시뮬레이션 일때만
     onViewConfig?: () => void; // 사용자 시뮬레이션 일때만
+    /** 실행경과 버튼 배지 — 발행에서 빠진 출발편 수. 기록이 없으면 null */
+    exclFltCnt?: number | null;
+    /** 조회한 실행이 있을 때만 넘긴다 */
+    onViewExcnRpt?: () => void;
     onDateChange: (ymd: string) => void;
     onSearch: () => void;
 }
@@ -30,6 +34,8 @@ export function Topbar({
     nextCalc,
     executor,
     onViewConfig,
+    exclFltCnt,
+    onViewExcnRpt,
     onDateChange,
     onSearch,
 }: TopbarProps) {
@@ -82,6 +88,17 @@ export function Topbar({
 
             <div className="top-right">
                 <span className="btn-primary">{SIMULATION_LABEL[simulationType]}</span>
+
+                {onViewExcnRpt && (
+                    <button type="button" className="btn-run" onClick={onViewExcnRpt}>
+                        실행경과
+                        {!!exclFltCnt && (
+                            <span className="btn-run__cnt" aria-label={`제외 출발편 ${exclFltCnt}편`}>
+                                {exclFltCnt}
+                            </span>
+                        )}
+                    </button>
+                )}
 
                 {executor && (
                     <div className="exec">

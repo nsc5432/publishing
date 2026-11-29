@@ -20,6 +20,7 @@ import type {
     TmnlSmryDto,
 } from '@/types/api.types';
 import { MOCK_NORMAL_UPPER_EXCLUSIVE_SEC, mockByWaitDesc, mockGradeOf, mockWorstOf } from './cgnGrade.mock';
+import { MOCK_EXCL_FLT_CNT } from './excnRpt.mock';
 
 /**
  * 대시보드 목업 응답 (VITE_ENABLE_MOCK=true 일 때 사용).
@@ -53,6 +54,7 @@ const BASE_INFO: DsbdBaseInfoDto = {
     lastCalcDt: '20260710114700',
     nextCalcDt: '20260710120000',
     avlTimes: AVL_TIMES,
+    exclFltCnt: MOCK_EXCL_FLT_CNT,
 };
 
 /* ================= 시간대별 출발여객 (상단 카드) ================= */

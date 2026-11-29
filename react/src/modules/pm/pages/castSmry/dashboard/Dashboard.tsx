@@ -8,6 +8,7 @@ import { useSmltScope } from '@/modules/pm/hooks/useSmltScope';
 import type { DsbdCategory } from '@/types/api.types';
 import { FcltQueueScenarioModal } from './components/FcltQueueScenarioModal';
 import { HeaderSummary } from './components/HeaderSummary';
+import { SmltExcnRptModal } from './components/SmltExcnRptModal';
 import { TerminalSummary } from './components/TerminalSummary';
 import { Topbar } from './components/Topbar';
 import { defaultTime, todayYmd } from '@/lib/format';
@@ -61,6 +62,7 @@ function Dashboard() {
     const [primeRequest, setPrimeRequest] = useState<PrimeTimeRequest | null>(null);
     const [primeStartSeq, setPrimeStartSeq] = useState(0);
     const [fcltQueueTarget, setFcltQueueTarget] = useState<FcltQueueTarget | null>(null);
+    const [isExcnRptOpen, setIsExcnRptOpen] = useState(false);
 
     useEffect(() => {
         setFcltQueueTarget(null);
@@ -206,6 +208,7 @@ function Dashboard() {
     };
 
     const executor = execDetail ? { dept: execDetail.deptNm, name: execDetail.userNm } : undefined;
+    const excnRptSmltId = baseInfo && isBaseInfoCurrent ? baseInfo.smltId : '';
 
     return (
         <>
@@ -216,6 +219,8 @@ function Dashboard() {
                 nextCalc={toCalcDateTime(baseInfo?.nextCalcDt)}
                 executor={executor}
                 onViewConfig={handleViewConfig}
+                exclFltCnt={excnRptSmltId ? baseInfo?.exclFltCnt : null}
+                onViewExcnRpt={excnRptSmltId ? () => setIsExcnRptOpen(true) : undefined}
                 onDateChange={handleDateChange}
                 onSearch={handleSearch}
             />
@@ -257,6 +262,9 @@ function Dashboard() {
             </div>
 
             {fcltQueueTarget && <FcltQueueScenarioModal target={fcltQueueTarget} onClose={() => setFcltQueueTarget(null)} />}
+            {isExcnRptOpen && excnRptSmltId && (
+                <SmltExcnRptModal smltId={excnRptSmltId} smltType={targetSmltType} onClose={() => setIsExcnRptOpen(false)} />
+            )}
         </>
     );
 }

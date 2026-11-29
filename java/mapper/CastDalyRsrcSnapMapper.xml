@@ -51,9 +51,73 @@
         </foreach>
     </insert>
 
-    <!-- FS001(dailyFlightScheduleRows)의 대상 출발편 중 좌석 · 여객 · 체크인 배정 조건에서 빠진 편.
-         빠짐 여부는 FS001 과 같은 조각(gdDataPaxCond · gdDataChknAlotCond)을 통과한 행의 ROWID 로 판정하므로 FS001 과 갈리지 않는다.
-         좌석 · 여객 사유 칸은 gdDataPaxCond 의 두 조건을 나눠 적은 것이라 그 조각을 바꾸면 함께 바꾼다 -->
+    <!-- FS(dailyFlightScheduleRows)의 기본 대상 출발편과 좌석 · 여객 · 체크인 배정 판정. 판정은 FS 와 같은 조각
+         (gdDataPaxCond · gdDataChknAlotCond)을 통과한 행의 ROWID 로 하므로 발행 행과 갈리지 않는다.
+         좌석 · 여객 사유 칸은 gdDataPaxCond 의 두 조건을 나눠 적은 것이라 그 조각을 바꾸면 함께 바꾼다.
+         호출부가 #{baseYmd}(편 일자)와 #{alotYmd}(= baseYmd) 를 묶고, 이 조각 뒤에 WHERE 를 붙인다
+         (일일 기록 = 조건 탈락 편, 실행경과 사용자 조회 = 사용자 FS 에 없는 편) -->
+    <sql id="fltExclBase">
+        WITH
+        <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>,
+        /* FS 의 기본 대상 출발편 (dailyFlightScheduleRows.FLT_SRC 에서 좌석 · 여객 · 배정 조건만 뺀 것) */
+        FLT_BASE AS (
+            SELECT A.ROWID AS RID
+                 , A.DOM_INTL_SE_CD
+                 , A.TMNL_ID
+                 , CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END AS TMNL_GRP_ID
+                 , A.ALN_CD
+                 , A.FLTNM
+                 , A.GD_SE_YMD
+                 , A.SCHDL_HM
+                 , TO_DATE(A.GD_SE_YMD, 'YYYYMMDD')
+                   + (TO_NUMBER(SUBSTR(A.SCHDL_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.SCHDL_HM, 3, 2))) / 1440 AS SCHDL_DT
+                 , CASE WHEN TRIM(A.PREDC_HM) IS NOT NULL
+                        THEN <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/>
+                   END AS PREDC_DT
+                 , <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/> AS DEP_BASE_DT
+                 , TO_NUMBER(TRIM(A.ARCFT_STGCP)) AS ARCFT_STGCP
+                 , TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) AS BRDG_BDPSG_CNT
+                 , TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)) AS RSVT_BDPSG_CNT
+              FROM GOOWN.TN_GO_GD_DATA A
+             WHERE A.GD_SE_YMD = #{baseYmd}
+               AND A.ARR_DEP_SE_CD = 'D'
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+        ),
+        PAX_OK AS (
+            SELECT A.ROWID AS RID
+              FROM GOOWN.TN_GO_GD_DATA A
+             WHERE A.GD_SE_YMD = #{baseYmd}
+               AND A.ARR_DEP_SE_CD = 'D'
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataPaxCond"/>
+        ),
+        CHKN_OK AS (
+            SELECT A.ROWID AS RID
+              FROM GOOWN.TN_GO_GD_DATA A
+             WHERE A.GD_SE_YMD = #{baseYmd}
+               AND A.ARR_DEP_SE_CD = 'D'
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+        )
+        SELECT B.*
+             , CASE WHEN NVL(B.ARCFT_STGCP, 0) > 0 THEN 'N' ELSE 'Y' END AS SEAT_MSNG_YN
+             , CASE WHEN B.BRDG_BDPSG_CNT > 0 OR NVL(B.RSVT_BDPSG_CNT, 0) > 0 THEN 'N' ELSE 'Y' END AS PSG_MSNG_YN
+             , CASE WHEN C.RID IS NULL THEN 'Y' ELSE 'N' END AS CKNCT_ALOT_MSNG_YN
+             /* 시간대 밖 배정만 있는지, 그 항공사 배정 자체가 없는지 구분하는 근거 */
+             , CASE WHEN EXISTS (
+                        SELECT 1
+                          FROM CHKN_ALOT AL
+                         WHERE AL.TMNL_ID = B.TMNL_GRP_ID
+                           AND AL.ALN_CD = B.ALN_CD
+                    ) THEN 'Y' ELSE 'N'
+               END AS ALN_CKNCT_ALOT_YN
+          FROM FLT_BASE B
+          LEFT JOIN PAX_OK P
+            ON P.RID = B.RID
+          LEFT JOIN CHKN_OK C
+            ON C.RID = B.RID
+    </sql>
+
     <insert id="insertFltExcl">
         /* CastDalyRsrcSnapMapper.insertFltExcl */
         <bind name="alotYmd" value="baseYmd"/>
@@ -64,78 +128,12 @@
              , FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT )
         SELECT #{rsrcSnapId}
              , ROW_NUMBER() OVER (ORDER BY X.TMNL_ID, X.DEP_BASE_DT, X.FLTNM)
-             , X.DOM_INTL_SE_CD
-             , X.TMNL_ID
-             , X.ALN_CD
-             , X.FLTNM
-             , X.SCHDL_DT
-             , X.PREDC_DT
-             , X.ARCFT_STGCP
-             , X.BRDG_BDPSG_CNT
-             , X.RSVT_BDPSG_CNT
-             , X.SEAT_MSNG_YN
-             , X.PSG_MSNG_YN
-             , X.CKNCT_ALOT_MSNG_YN
-             , X.ALN_CKNCT_ALOT_YN
+             , X.DOM_INTL_SE_CD, X.TMNL_ID, X.ALN_CD, X.FLTNM, X.SCHDL_DT, X.PREDC_DT
+             , X.ARCFT_STGCP, X.BRDG_BDPSG_CNT, X.RSVT_BDPSG_CNT
+             , X.SEAT_MSNG_YN, X.PSG_MSNG_YN, X.CKNCT_ALOT_MSNG_YN, X.ALN_CKNCT_ALOT_YN
              , 'CAST', #{loginIpAddr}, CURRENT_TIMESTAMP
           FROM (
-            WITH
-            <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>,
-            /* FS001 의 기본 대상 출발편 (dailyFlightScheduleRows.FLT_SRC 에서 좌석 · 여객 · 배정 조건만 뺀 것) */
-            FLT_BASE AS (
-                SELECT A.ROWID AS RID
-                     , A.DOM_INTL_SE_CD
-                     , A.TMNL_ID
-                     , CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END AS TMNL_GRP_ID
-                     , A.ALN_CD
-                     , A.FLTNM
-                     , TO_DATE(A.GD_SE_YMD, 'YYYYMMDD')
-                       + (TO_NUMBER(SUBSTR(A.SCHDL_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.SCHDL_HM, 3, 2))) / 1440 AS SCHDL_DT
-                     , CASE WHEN TRIM(A.PREDC_HM) IS NOT NULL
-                            THEN <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/>
-                       END AS PREDC_DT
-                     , <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/> AS DEP_BASE_DT
-                     , TO_NUMBER(TRIM(A.ARCFT_STGCP)) AS ARCFT_STGCP
-                     , TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) AS BRDG_BDPSG_CNT
-                     , TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)) AS RSVT_BDPSG_CNT
-                  FROM GOOWN.TN_GO_GD_DATA A
-                 WHERE A.GD_SE_YMD = #{baseYmd}
-                   AND A.ARR_DEP_SE_CD = 'D'
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
-            ),
-            PAX_OK AS (
-                SELECT A.ROWID AS RID
-                  FROM GOOWN.TN_GO_GD_DATA A
-                 WHERE A.GD_SE_YMD = #{baseYmd}
-                   AND A.ARR_DEP_SE_CD = 'D'
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataPaxCond"/>
-            ),
-            CHKN_OK AS (
-                SELECT A.ROWID AS RID
-                  FROM GOOWN.TN_GO_GD_DATA A
-                 WHERE A.GD_SE_YMD = #{baseYmd}
-                   AND A.ARR_DEP_SE_CD = 'D'
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
-            )
-            SELECT B.*
-                 , CASE WHEN NVL(B.ARCFT_STGCP, 0) > 0 THEN 'N' ELSE 'Y' END AS SEAT_MSNG_YN
-                 , CASE WHEN B.BRDG_BDPSG_CNT > 0 OR NVL(B.RSVT_BDPSG_CNT, 0) > 0 THEN 'N' ELSE 'Y' END AS PSG_MSNG_YN
-                 , CASE WHEN C.RID IS NULL THEN 'Y' ELSE 'N' END AS CKNCT_ALOT_MSNG_YN
-                 /* 시간대 밖 배정만 있는지, 그 항공사 배정 자체가 없는지 구분하는 근거 */
-                 , CASE WHEN EXISTS (
-                            SELECT 1
-                              FROM CHKN_ALOT AL
-                             WHERE AL.TMNL_ID = B.TMNL_GRP_ID
-                               AND AL.ALN_CD = B.ALN_CD
-                        ) THEN 'Y' ELSE 'N'
-                   END AS ALN_CKNCT_ALOT_YN
-              FROM FLT_BASE B
-              LEFT JOIN PAX_OK P
-                ON P.RID = B.RID
-              LEFT JOIN CHKN_OK C
-                ON C.RID = B.RID
+            <include refid="fltExclBase"/>
              WHERE P.RID IS NULL
                 OR C.RID IS NULL
           ) X

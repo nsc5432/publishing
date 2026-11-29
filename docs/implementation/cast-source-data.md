@@ -33,9 +33,10 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
 - **체크인 배정이 없는 출발편은 운항편에서 뺀다** (`CastApiMapper.gdDataChknAlotCond`). 출발 기준 시각(예측, 없으면 계획 · 12시간 규칙 동일) −3시간 ~ −1시간과
   겹치는 같은 터미널(P02 는 P01) · 항공사 배정이 CA001(`cknctDailyAlotRows`)에 있어야 남는다. 배정 누락은 원천 정합성 문제로 보고 메우지 않는다.
   FS001 · 사용자 FS(`dailyFlightScheduleRows`)와 화면 조회 `retrieveFltSmry` · `retrieveFltPsgHourList` 가 같은 조각을 읽으므로 요약보기 운항편 · 여객수도 빠진 편을 세지 않는다.
+  예외로 상단 '일일 운항계획' 카드(`retrieveFltPlanSmry`)는 이 조각을 걸지 않는다(2026-11-29).
   이 조각은 WITH 의 `CHKN_ALOT`(`gdDataChknAlotWith`)을 읽으므로 호출부가 함께 둔다 — 인라인 뷰였을 때 운항편마다 배정 원천을 다시 계산해 1분을 넘겼다(2026-11-26).
   FS `CheckinRange` 도 같은 구간 겹침으로 고르므로 남은 출발편은 범위가 비지 않는다. SBD 운영시각(`dailySbdIslandRows`)과 과거 대표 게이트 · 캐로셀 조회에는 걸지 않는다.
-  FS001 응답 때 빠진 출발편과 사유(좌석 · 여객 · 체크인 배정)를 `TN_PM_SMLT_DALY_FLT_EXCL` 에 남긴다 ([일일 리소스 응답 기록](cast-integration.md#일일-리소스-응답-기록)).
+  FS001 응답 때 빠진 출발편과 사유(좌석 · 여객 · 체크인 배정)를 `TN_PM_SMLT_DALY_FLT_EXCL` 에 남긴다. 사용자 실행은 남기지 않고 실행경과 조회 때 지금 원천과 사용자 FS 를 비교한다 ([일일 리소스 응답 기록](cast-integration.md#일일-리소스-응답-기록)).
   사용자 FS 의 `CKNCT_RANGE_CN` 은 CA 발행 뒤 그 실행의 CA 행에서 같은 구간 겹침으로 다시 계산해 덮어쓴다(`CastUserSnapshotMapper.updateSchdlAtrbCknctRange`).
   부스를 고친 사용자 조건과 FS 범위가 어긋나지 않게 하려는 것이며, 사용자 CA 가 실행 일자 하루치라 01:00 이전 출발편은 범위가 비어 있다.
 

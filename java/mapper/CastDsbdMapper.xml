@@ -28,13 +28,7 @@
         ORDER BY AVL_TIME
     </select>
 
-    <select id="retrieveFltSmry" resultType="aoms.pm.cast.dto.FltSmryRawDto">
-        /* CastDsbdMapper.retrieveFltSmry */
-        <!-- 대상 편 조건 · 여객수는 CastFltPsgMapper.retrieveFltPsgHourList 와 같아야 한다.
-             정각 1시간 구간 값이 요약보기 시간대별 차트의 운항편 · 여객수와 같아지는 근거다 -->
-        <bind name="alotYmd" value="ymd"/>
-        WITH <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>
-        SELECT
+    <sql id="fltSmryCols">
             NVL(SUM(CASE WHEN A.ARR_DEP_SE_CD = 'D' THEN 1 ELSE 0 END), 0) AS DEP_FLT_CNT,
             NVL(SUM(CASE WHEN A.ARR_DEP_SE_CD = 'A' THEN 1 ELSE 0 END), 0) AS ARR_FLT_CNT,
             NVL(SUM(CASE WHEN A.ARR_DEP_SE_CD = 'D' THEN GREATEST(
@@ -52,7 +46,9 @@
                 END ELSE 0 END), 0) AS BRDG_PSG_CNT,
             NVL(SUM(CASE WHEN A.ARR_DEP_SE_CD = 'D'
                 THEN TO_NUMBER(TRIM(A.ARCFT_STGCP)) ELSE 0 END), 0) AS SEAT_CNT
-        FROM GOOWN.TN_GO_GD_DATA A
+    </sql>
+
+    <sql id="fltSmryCond">
         WHERE 1 = 1
         AND A.GD_SE_YMD = #{ymd}
         AND A.TMNL_ID IN ('P01', 'P02', 'P03')
@@ -73,7 +69,33 @@
         AND A.DOM_INTL_SE_CD != 'D'
         AND A.SCHDL_HM IS NOT NULL
         AND NVL(TO_NUMBER(TRIM(A.ARCFT_STGCP)), 0) &gt; 0
+    </sql>
+
+    <select id="retrieveFltSmry" resultType="aoms.pm.cast.dto.FltSmryRawDto">
+        /* CastDsbdMapper.retrieveFltSmry */
+        <!-- 대상 편 조건 · 여객수는 CastFltPsgMapper.retrieveFltPsgHourList 와 같아야 한다.
+             정각 1시간 구간 값이 요약보기 시간대별 차트의 운항편 · 여객수와 같아지는 근거다 -->
+        <bind name="alotYmd" value="ymd"/>
+        WITH <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>
+        SELECT
+        <include refid="fltSmryCols"/>
+        FROM GOOWN.TN_GO_GD_DATA A
+        <include refid="fltSmryCond"/>
         <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+    </select>
+
+    <!-- 상단 '일일 운항계획' 카드. 체크인 배정 조건(gdDataChknAlotCond)을 걸지 않은 대상 편 전체다(2026-11-29).
+         배정이 없어 발행 · 계산에서 빠진 출발편도 센다 — 빠진 편과 사유는 '실행경과' 팝업에서 본다.
+         터미널 패널 · 시간대 차트 · 전일 · 전주 비교는 계산 기준(retrieveFltSmry)을 그대로 쓴다 -->
+    <select id="retrieveFltPlanSmry" resultType="aoms.pm.cast.dto.FltSmryRawDto">
+        /* CastDsbdMapper.retrieveFltPlanSmry */
+        <bind name="tmnlIdList" value="null"/>
+        <bind name="bgnHhmm" value="null"/>
+        <bind name="endHhmm" value="null"/>
+        SELECT
+        <include refid="fltSmryCols"/>
+        FROM GOOWN.TN_GO_GD_DATA A
+        <include refid="fltSmryCond"/>
     </select>
 
     <select id="retrieveHourlyBdpsgAnceList" resultType="aoms.pm.cast.dto.BdpsgAnceRawDto">

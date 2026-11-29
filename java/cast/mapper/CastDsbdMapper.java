@@ -31,6 +31,9 @@ public interface CastDsbdMapper {
 			@Param("endHhmm") String endHhmm
 	);
 
+	// 상단 일일 운항계획 카드 — 체크인 배정 조건 없는 대상 편 전체
+	FltSmryRawDto retrieveFltPlanSmry(@Param("ymd") String ymd);
+
 	List<BdpsgAnceRawDto> retrieveHourlyBdpsgAnceList(
 			@Param("ymd") String ymd,
 			@Param("tmnlIdList") List<String> tmnlIdList

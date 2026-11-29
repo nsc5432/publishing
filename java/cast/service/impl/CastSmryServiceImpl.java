@@ -15,7 +15,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
+import org.apache.ibatis.exceptions.PersistenceException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +54,7 @@ import aoms.pm.cast.dto.PeakDto;
 import aoms.pm.cast.dto.PsgDptcnyTrnsPrfmncRawDto;
 import aoms.pm.cast.dto.PsgWtngRawDto;
 import aoms.pm.cast.dto.SmltExcnDto;
+import aoms.pm.cast.dto.SmltExcnRsrcSnapDto;
 import aoms.pm.cast.dto.SmltRsltRawDto;
 import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.dto.TmnlSmryDto;
@@ -61,7 +65,9 @@ import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.SmltType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastDsbdMapper;
+import aoms.pm.cast.mapper.CastExecutionMapper;
 import aoms.pm.cast.mapper.CastFltPsgMapper;
+import aoms.pm.cast.mapper.CastSmltExcnRptMapper;
 import aoms.pm.cast.mapper.CastSmltMapper;
 import aoms.pm.cast.service.CastChknQueueService;
 import aoms.pm.cast.service.CastFcltWtngService;
@@ -71,7 +77,9 @@ import aoms.pm.utils.SmltUtils;
 import aoms.pm.utils.TimeBucketUtils;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
@@ -94,6 +102,8 @@ public class CastSmryServiceImpl implements CastSmryService {
 	private final CastSmltService castSmltService;
 	private final CastChknQueueService castChknQueueService;
 	private final CastFcltWtngService castFcltWtngService;
+	private final CastSmltExcnRptMapper castSmltExcnRptMapper;
+	private final CastExecutionMapper castExecutionMapper;
 
 	@Override
 	public DsbdBaseInfoDto retrieveDailySmltBaseInfo(DsbdSearchDto searchDto) {
@@ -117,6 +127,7 @@ public class CastSmryServiceImpl implements CastSmryService {
 		result.setLastCalcDt(lastCalcDt);
 		result.setNextCalcDt(getNextCalcDt(lastCalcDt));
 		result.setAvlTimes(toSecHhmmList(castDsbdMapper.retrieveAvlTimeList(smltId)));
+		result.setExclFltCnt(retrieveDailyExclFltCnt(smltId));
 
 		return result;
 	}
@@ -152,8 +163,36 @@ public class CastSmryServiceImpl implements CastSmryService {
 		result.setYmd(execution.getExcnYmd());
 		result.setLastCalcDt(castDsbdMapper.retrieveLastCalcDt(smltId));
 		result.setAvlTimes(avlTimes);
+		result.setExclFltCnt(retrieveUserExclFltCnt(smltId, execution.getExcnYmd()));
 
 		return result;
+	}
+
+	// 실행경과 버튼 배지. 일일 기록 테이블(ddl/2026-11-29-daly-rsrc-snap.sql)이나 원천을 읽지 못해도 요약보기는 열려야 하므로 배지만 비운다.
+	// 별도 빈을 거치지 않고 매퍼를 바로 불러 실패가 이 트랜잭션을 롤백 전용으로 만들지 않게 한다.
+	// 사용자 실행은 저장된 기록이 없고 지금 운항 원천과 사용자 FS 를 비교한다(CastSmltExcnRptServiceImpl 과 같은 조회)
+	private Integer retrieveDailyExclFltCnt(String smltId) {
+		return retrieveExclFltCnt(smltId, () -> {
+			SmltExcnRsrcSnapDto fs = castSmltExcnRptMapper.retrieveDalyRsrcSnap(smltId, "FS001");
+			return fs == null ? null : fs.getExclRowCnt();
+		});
+	}
+
+	private Integer retrieveUserExclFltCnt(String smltId, String excnYmd) {
+		return retrieveExclFltCnt(smltId, () -> {
+			SmltStngDto refs = castExecutionMapper.retrieveExecutionResources(smltId, "P01");
+			return refs == null ? null
+					: castSmltExcnRptMapper.retrieveUserExclFltCnt(excnYmd, refs.getFltSchdlRsrcId(), refs.getFcltyOpngDptcnySrngRsrcId());
+		});
+	}
+
+	private Integer retrieveExclFltCnt(String smltId, Supplier<Integer> query) {
+		try {
+			return query.get();
+		} catch (DataAccessException | PersistenceException e) {
+			log.warn("실행경과 제외 운항편 수를 읽지 못했습니다. smltId={}", smltId, e);
+			return null;
+		}
 	}
 
 	// 선택 후보를 카드 / 혼잡등급 API 가 받는 10분 경계로 맞춘다
@@ -176,7 +215,8 @@ public class CastSmryServiceImpl implements CastSmryService {
 		DsbdHeaderDto result = new DsbdHeaderDto();
 		String ymd = searchDto.getYmd();
 
-		FltSmryRawDto fltSmry = castDsbdMapper.retrieveFltSmry(ymd, null, null, null);
+		// 상단 카드는 체크인 배정이 없어 계산에서 빠진 출발편까지 센다 (빠진 편은 실행경과 팝업)
+		FltSmryRawDto fltSmry = castDsbdMapper.retrieveFltPlanSmry(ymd);
 		List<HourlyPsgDto> hourlyPsgList = new ArrayList<>();
 
 		for (TerminalKind tmnlId : TerminalKind.getList()) {

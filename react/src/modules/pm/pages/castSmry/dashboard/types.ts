@@ -310,3 +310,101 @@ export interface TerminalView {
     /** 테이블 뷰에서 최초 선택 행 (조회 기준 시각) */
     defaultSelectedRow: number;
 }
+
+/* ================= 실행경과 팝업 뷰 모델 ================= */
+
+/** changed — 사용자 실행 제외 편을 지금 원천으로 다시 판정하니 세 조건을 모두 채우는 편(실행 후 원천 변경) */
+export type ExcnExclReason = 'alot' | 'seat' | 'psg' | 'changed';
+
+export const EXCN_EXCL_REASON_LABEL: Record<ExcnExclReason, string> = {
+    alot: '체크인카운터 할당정보 누락',
+    seat: '좌석수 없음',
+    psg: '여객수 없음',
+    changed: '실행 후 원천 변경',
+};
+
+/** KPI 한 줄 요약용 */
+export const EXCN_EXCL_REASON_SHORT: Record<ExcnExclReason, string> = {
+    alot: '배정 누락',
+    seat: '좌석 없음',
+    psg: '여객 없음',
+    changed: '원천 변경',
+};
+
+export interface ExcnFltView {
+    key: string;
+    fltNm: string;
+    alnCd: string;
+    alnNm: string;
+    /** 탑승동(P02) 편 — 체크인 배정은 T1 으로 판정한다 */
+    boarding: boolean;
+    domestic: boolean;
+    schdlText: string;
+    /** 예측 시각. 없으면 빈 문자열 */
+    predcText: string;
+    /** 출발 기준 시각(예측, 없으면 계획)의 시 */
+    hour: number;
+    /** 체크인 판정 구간 (출발 −3시간 ~ −1시간) */
+    chknWindowText: string;
+    psgText: string;
+    psgCnt: number;
+    excluded: boolean;
+    reasons: ExcnExclReason[];
+    /** 사유별 근거 문장 */
+    basisText: string;
+}
+
+export interface ExcnIslandRow {
+    island: string;
+    /** 시간대별 배정 카운터 수 (0 ~ 23시) */
+    counts: number[];
+    /** 시간대별 배정 항공사 (예: KE 4 · DL 2) */
+    alnTexts: string[];
+}
+
+export interface ExcnGateRow {
+    dptgtNo: string;
+    label: string;
+    open: boolean[];
+    scshCntom: number;
+    oprText: string;
+}
+
+export interface ExcnKpi {
+    label: string;
+    value: string;
+    unit: string;
+    sub: string;
+    tone?: 'bad';
+}
+
+export interface ExcnTmnlView {
+    tmnl: TerminalKind;
+    hasData: boolean;
+    kpis: ExcnKpi[];
+    hourIncl: number[];
+    hourExcl: number[];
+    islands: ExcnIslandRow[];
+    islandMax: number;
+    gates: ExcnGateRow[];
+    scMax: number;
+    /** 반영 + 제외 편, 출발 기준 시각 순 */
+    flights: ExcnFltView[];
+    excluded: ExcnFltView[];
+    reasonCounts: Record<ExcnExclReason, number>;
+    /** 사유별 건수 한 줄 (원천 변경은 있을 때만) */
+    reasonSummary: string;
+}
+
+export interface SmltExcnRptView {
+    simulationLabel: string;
+    excnYmdText: string;
+    planText: string;
+    rsrcIds: string[];
+    notices: string[];
+    footNote: string;
+    /** 제외 운항편 기록 유무 — 없으면 '0편' 이 아니라 '기록 없음' 이다 */
+    exclRcrd: boolean;
+    tmnls: Record<TerminalKind, ExcnTmnlView>;
+    defaultTmnl: TerminalKind;
+}

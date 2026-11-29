@@ -11,6 +11,8 @@ import type {
     FcltUnitDto,
     QueueCalcMethod,
     QueueDataSrc,
+    SmltExcnExclFltDto,
+    SmltExcnRptDto,
     SmltType,
     TmnlId,
     TmnlSmryDto,
@@ -18,7 +20,10 @@ import type {
 import { toDsbdSummaryInfo, toDsbdSummaryTip } from '@/modules/pm/summary';
 import { formatCount, formatDateTime, formatDiff, formatHhmm, formatMinutes, formatYmd, pad2, stepHhmm } from '@/lib/format';
 import {
+    EXCN_EXCL_REASON_LABEL,
+    EXCN_EXCL_REASON_SHORT,
     FCLT_QUEUE_LABEL,
+    SIMULATION_LABEL,
     SMRY_INTRVL_MIN,
     SUMMARY_SCOPE,
     SUMMARY_TARGET_LABEL,
@@ -35,6 +40,14 @@ import {
     type GaugeData,
     type FcltQueueLabel,
     type FcltQueueScenarioView,
+    type ExcnExclReason,
+    type ExcnFltView,
+    type ExcnGateRow,
+    type ExcnIslandRow,
+    type ExcnKpi,
+    type ExcnTmnlView,
+    type SmltExcnRptView,
+    type TerminalKind,
     type QueueBarDetail,
     type QueueBarView,
     type QueueBasisRow,
@@ -801,6 +814,261 @@ export function toQueueBarDetail(view: FcltQueueScenarioView, bar: QueueBarView)
         mainText,
         subText: toQueueBarDetailSub(view, bar),
         goalMet: bar.goalMet,
+    };
+}
+
+/* ================= 실행경과 팝업 ================= */
+
+const EXCN_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const EXCN_MIN_PER_DAY = 24 * 60;
+const RSRC_ID_PREFIX = 'FacilityOpeningTable_';
+
+interface ExcnFltSrc {
+    tmnlId: string;
+    domIntlSeCd: string | null;
+    alnCd: string;
+    alnNm: string | null;
+    fltNm: string;
+    schdlDt: string;
+    predcDt: string | null;
+}
+
+function toExcnTmnl(tmnlId: string): TerminalKind {
+    return tmnlId === 'P03' ? 'T2' : 'T1';
+}
+
+function ymdToUtc(ymd: string): number {
+    return Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8)));
+}
+
+/** yyyyMMddHHmm → 실행 일자 0시 기준 분 (전날 · 다음 날은 음수 · 1440 이상) */
+function toExcnMinute(dt: string, excnYmd: string): number {
+    const dayDiff = Math.round((ymdToUtc(dt.slice(0, 8)) - ymdToUtc(excnYmd)) / 86_400_000);
+
+    return dayDiff * EXCN_MIN_PER_DAY + Number(dt.slice(8, 10)) * 60 + Number(dt.slice(10, 12));
+}
+
+function toExcnClock(minute: number): string {
+    const day = Math.floor(minute / EXCN_MIN_PER_DAY);
+    const rest = ((minute % EXCN_MIN_PER_DAY) + EXCN_MIN_PER_DAY) % EXCN_MIN_PER_DAY;
+    const mark = day > 0 ? '⁺¹' : day < 0 ? '⁻¹' : '';
+
+    return `${pad2(Math.floor(rest / 60))}:${pad2(rest % 60)}${mark}`;
+}
+
+function toExclReasons(dto: SmltExcnExclFltDto): ExcnExclReason[] {
+    const reasons: ExcnExclReason[] = [];
+    if (dto.cknctAlotMsngYn === 'Y') reasons.push('alot');
+    if (dto.seatMsngYn === 'Y') reasons.push('seat');
+    if (dto.psgMsngYn === 'Y') reasons.push('psg');
+    if (reasons.length === 0) reasons.push('changed');
+
+    return reasons;
+}
+
+function toExclBasis(dto: SmltExcnExclFltDto, reasons: ExcnExclReason[], tmnl: TerminalKind, windowText: string): string {
+    return reasons
+        .map((reason) => {
+            if (reason === 'seat') return '좌석수 0 또는 미입력';
+            if (reason === 'psg') return '실탑승 · 예약 여객 모두 0';
+            if (reason === 'changed') return '지금 원천으로는 좌석 · 여객 · 체크인 배정 조건을 모두 충족';
+
+            const scope = dto.tmnlId === 'P02' ? `탑승동은 T1 배정으로 판정 · T1 ${dto.alnCd}` : `${tmnl} ${dto.alnCd}`;
+
+            return dto.alnCknctAlotYn === 'Y' ? `${scope} 배정이 체크인 구간 ${windowText}과 겹치지 않음` : `${scope} 배정이 당일 없음`;
+        })
+        .join(' · ');
+}
+
+function toExcnFltBase(dto: ExcnFltSrc, excnYmd: string) {
+    const baseDt = dto.predcDt || dto.schdlDt;
+    const baseMin = toExcnMinute(baseDt, excnYmd);
+
+    return {
+        baseMin,
+        view: {
+            key: `${dto.fltNm}-${dto.schdlDt}`,
+            fltNm: dto.fltNm,
+            alnCd: dto.alnCd,
+            alnNm: dto.alnNm || dto.alnCd,
+            boarding: dto.tmnlId === 'P02',
+            domestic: dto.domIntlSeCd === 'D',
+            schdlText: toExcnClock(toExcnMinute(dto.schdlDt, excnYmd)),
+            predcText: dto.predcDt ? toExcnClock(baseMin) : '',
+            // 서버 시간대 집계(시분의 시)와 같게 일자를 보지 않는다
+            hour: Number(baseDt.slice(8, 10)),
+            chknWindowText: `${toExcnClock(baseMin - 180)} ~ ${toExcnClock(baseMin - 60)}`,
+        },
+    };
+}
+
+function toExcnIslands(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnIslandRow[] {
+    const islandMap = new Map<string, ExcnIslandRow>();
+    const alnMap = new Map<string, { island: string; hour: number; alns: { alnCd: string; cnt: number }[] }>();
+
+    dto.chknHourList
+        .filter((row) => toExcnTmnl(row.tmnlId) === tmnl && row.hour >= 0 && row.hour < 24)
+        .forEach((row) => {
+            const island = islandMap.get(row.island) ?? { island: row.island, counts: EXCN_HOURS.map(() => 0), alnTexts: EXCN_HOURS.map(() => '') };
+            islandMap.set(row.island, island);
+
+            if (row.alnCd === null) {
+                island.counts[row.hour] = row.cknctCnt;
+                return;
+            }
+
+            const key = `${row.island}|${row.hour}`;
+            const cell = alnMap.get(key) ?? { island: row.island, hour: row.hour, alns: [] };
+            cell.alns.push({ alnCd: row.alnCd, cnt: row.cknctCnt });
+            alnMap.set(key, cell);
+        });
+
+    alnMap.forEach((cell) => {
+        const row = islandMap.get(cell.island);
+        if (!row) return;
+
+        row.alnTexts[cell.hour] = cell.alns
+            .sort((a, b) => b.cnt - a.cnt || a.alnCd.localeCompare(b.alnCd))
+            .map((aln) => `${aln.alnCd} ${aln.cnt}`)
+            .join(' · ');
+    });
+
+    return [...islandMap.values()].sort((a, b) => a.island.localeCompare(b.island));
+}
+
+function toExcnGates(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnGateRow[] {
+    return (dto.tmnlList.find((item) => item.tmnlId === tmnl)?.dptgtList ?? []).map((gate) => {
+        const ranges = gate.oprYn === 'Y' ? gate.oprTimeList : [];
+
+        return {
+            dptgtNo: gate.dptgtNo,
+            label: `출국장 ${gate.dptgtNm || gate.dptgtNo}`,
+            open: EXCN_HOURS.map((hour) => ranges.some((range) => range.operBgngHour <= hour && hour < range.operEndHour)),
+            scshCntom: gate.scshCntom,
+            oprText: ranges.length ? ranges.map((range) => `${pad2(range.operBgngHour)}:00 ~ ${pad2(range.operEndHour)}:00`).join(', ') : '미운영',
+        };
+    });
+}
+
+function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
+    const sorted: { baseMin: number; view: ExcnFltView }[] = [];
+
+    dto.fltList
+        .filter((flt) => toExcnTmnl(flt.tmnlId) === tmnl)
+        .forEach((flt) => {
+            const { baseMin, view } = toExcnFltBase(flt, dto.excnYmd);
+            const psgCnt = flt.psgCnt ?? 0;
+            sorted.push({ baseMin, view: { ...view, psgCnt, psgText: `${formatCount(psgCnt)}명`, excluded: false, reasons: [], basisText: '' } });
+        });
+
+    dto.exclFltList
+        .filter((flt) => toExcnTmnl(flt.tmnlId) === tmnl)
+        .forEach((flt) => {
+            const { baseMin, view } = toExcnFltBase(flt, dto.excnYmd);
+            const reasons = toExclReasons(flt);
+            const psgCnt = Math.max(flt.brdgPsgCnt ?? 0, flt.rsvtPsgCnt ?? 0);
+            const basisText = toExclBasis(flt, reasons, tmnl, view.chknWindowText);
+            sorted.push({ baseMin, view: { ...view, psgCnt, psgText: `${formatCount(psgCnt)}명`, excluded: true, reasons, basisText } });
+        });
+
+    sorted.sort((a, b) => a.baseMin - b.baseMin || a.view.fltNm.localeCompare(b.view.fltNm));
+    const flights = sorted.map((item) => item.view);
+    const included = flights.filter((flt) => !flt.excluded);
+    const excluded = flights.filter((flt) => flt.excluded);
+
+    const reasonCounts: Record<ExcnExclReason, number> = { alot: 0, seat: 0, psg: 0, changed: 0 };
+    excluded.forEach((flt) => flt.reasons.forEach((reason) => (reasonCounts[reason] += 1)));
+
+    const islands = toExcnIslands(tmnl, dto);
+    const gates = toExcnGates(tmnl, dto);
+    const counterByHour = EXCN_HOURS.map((hour) => islands.reduce((acc, row) => acc + row.counts[hour], 0));
+    const counterPeak = Math.max(0, ...counterByHour);
+    const openGates = gates.filter((gate) => gate.open.some(Boolean));
+    const psgSum = included.reduce((acc, flt) => acc + flt.psgCnt, 0);
+    const reasonSub = (Object.keys(EXCN_EXCL_REASON_LABEL) as ExcnExclReason[])
+        .filter((reason) => reason !== 'changed' || reasonCounts.changed > 0)
+        .map((reason) => `${EXCN_EXCL_REASON_SHORT[reason]} ${reasonCounts[reason]}`)
+        .join(' · ');
+
+    const kpis: ExcnKpi[] = [
+        {
+            label: '계산 반영 출발편',
+            value: formatCount(included.length),
+            unit: '편',
+            sub: `여객 ${formatCount(psgSum)}명 · 항공사 ${new Set(included.map((flt) => flt.alnCd)).size}곳`,
+        },
+        dto.exclRcrdYn === 'Y'
+            ? { label: '제외 출발편', value: formatCount(excluded.length), unit: '편', sub: reasonSub, tone: excluded.length > 0 ? 'bad' : undefined }
+            : { label: '제외 출발편', value: '-', unit: '', sub: '기록 없음' },
+        {
+            label: '체크인카운터 배정',
+            value: formatCount(counterPeak),
+            unit: '대',
+            sub: counterPeak > 0 ? `최대 ${pad2(counterByHour.indexOf(counterPeak))}시 · 아일랜드 ${islands.length}개` : '배정 없음',
+        },
+        {
+            label: '출국장 · 보안검색',
+            value: formatCount(openGates.length),
+            unit: '곳',
+            sub: `보안검색대 ${formatCount(openGates.reduce((acc, gate) => acc + gate.scshCntom, 0))}대`,
+        },
+    ];
+
+    return {
+        tmnl,
+        hasData: flights.length > 0 || islands.length > 0,
+        kpis,
+        hourIncl: EXCN_HOURS.map((hour) => included.filter((flt) => flt.hour === hour).length),
+        hourExcl: EXCN_HOURS.map((hour) => excluded.filter((flt) => flt.hour === hour).length),
+        islands,
+        islandMax: Math.max(1, ...islands.flatMap((row) => row.counts)),
+        gates,
+        scMax: Math.max(1, ...gates.map((gate) => gate.scshCntom)),
+        flights,
+        excluded,
+        reasonCounts,
+        reasonSummary: reasonSub,
+    };
+}
+
+export function toSmltExcnRptView(dto: SmltExcnRptDto): SmltExcnRptView {
+    const notices: string[] = [];
+
+    if (dto.fltRcrdYn !== 'Y') {
+        notices.push('운항편 · 체크인 배정 응답 기록이 없습니다. 기록 기능 적용 전 실행이거나 기록에 실패했습니다. 출국장 · 보안검색 조건만 표시합니다.');
+    } else {
+        if (dto.alotRcrdYn !== 'Y') notices.push('체크인 배정 응답 기록이 없어 체크인카운터 줄을 비웁니다.');
+        if (dto.exclRcrdYn !== 'Y') notices.push('제외 운항편 기록이 없습니다. 기록 기능 적용 전 실행이거나 기록에 실패했습니다.');
+    }
+
+    if (dto.smltType === 'USER') {
+        notices.push(
+            "제외 출발편은 현재 원천 기준입니다. 지금 운항 원천과 이 실행의 운항편을 비교해 다시 계산하므로 실행 당시와 다를 수 있고, 지금은 조건을 채우는 편은 '실행 후 원천 변경'으로 표시합니다.",
+        );
+    }
+
+    if (dto.fltRcrdCrtrYmd && dto.fltRcrdCrtrYmd !== dto.excnYmd) {
+        notices.push(
+            `CAST 가 ${formatYmd(dto.fltRcrdCrtrYmd, '-')} 기준 자료로 계산했습니다(실행 일자 ${formatYmd(dto.excnYmd, '-')}). 리소스가 바뀌지 않아 다시 받지 않았을 수 있습니다.`,
+        );
+    }
+
+    const tmnls: Record<TerminalKind, ExcnTmnlView> = { T1: toExcnTmnlView('T1', dto), T2: toExcnTmnlView('T2', dto) };
+    const planEnd = dto.planEndDt && dto.planEndDt.length === 14 ? formatDateTime(dto.planEndDt).slice(11) : '';
+
+    return {
+        simulationLabel: SIMULATION_LABEL[toSimulationType(dto.smltType)],
+        excnYmdText: formatYmd(dto.excnYmd, '-'),
+        planText: dto.planBgngDt ? `${formatDateTime(dto.planBgngDt)}${planEnd ? ` ~ ${planEnd}` : ''}` : '-',
+        rsrcIds: dto.rsrcIdList.map((rsrcId) => rsrcId.replace(RSRC_ID_PREFIX, '')),
+        notices,
+        footNote:
+            dto.smltType === 'USER'
+                ? '운항편 · 체크인 배정 · 출국장 · 보안검색은 이 실행이 발행한 리소스, 제외 출발편은 현재 운항 원천 기준입니다. 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.'
+                : '제외 판정은 이 실행이 받은 FS001 응답 때의 원천 기준입니다. 출국장 운영시간 · 보안검색대 수는 운영자료를 지금 다시 읽은 값이고, 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.',
+        exclRcrd: dto.exclRcrdYn === 'Y',
+        tmnls,
+        defaultTmnl: tmnls.T1.hasData || !tmnls.T2.hasData ? 'T1' : 'T2',
     };
 }
 

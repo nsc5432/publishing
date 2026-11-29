@@ -128,6 +128,11 @@ public class CastDepServiceImpl implements CastDepService {
                 .values());
     }
 
+    @Override
+    public List<DepGateDto> retrieveBaseGateList(String ymd, String fcltTmnlId) {
+        return getBaseGateList(ymd, fcltTmnlId);
+    }
+
     private List<DepGateDto> getBaseGateList(String ymd, String fcltTmnlId) {
         List<DepFcltRawDto> fcltList = getDepFcltList(fcltTmnlId);
         Map<String, List<DepOperHrRawDto>> operHrMap = castOperHrService
