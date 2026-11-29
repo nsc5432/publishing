@@ -49,7 +49,7 @@ public class CastApiController extends BaseAomsRestController {
 	@PostMapping(value = "/REQ_GetResourceInformation.do")
     public String resGetResourceInformation(@RequestBody String param) {
         return castApiExecutor.execute(
-            "GetResourceIn결과 formation", 
+            "GetResourceInformation",
             param,
             context -> castApiService.retrieveResourceInformation(param, context)
         );
