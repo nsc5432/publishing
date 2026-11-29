@@ -16,7 +16,7 @@ import aoms.pm.cast.dto.SmltExcnRsrcSnapDto;
  */
 @Mapper
 public interface CastSmltExcnRptMapper {
-    /** 일일 실행이 받은 리소스 = 결과 등록(STNG.FRST_REG_DT) 이전의 그 리소스 마지막 응답 기록 */
+    /** 일일 리소스의 마지막 응답 기록(리소스별 1건)과 그 실행의 결과 등록 시각 */
     SmltExcnRsrcSnapDto retrieveDalyRsrcSnap(@Param("smltId") String smltId, @Param("rsrcId") String rsrcId);
 
     /** 사용자 실행 제외 운항편 수 — 지금 운항 원천과 사용자 FS 비교 */

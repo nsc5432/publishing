@@ -127,7 +127,7 @@ public class CastSmryServiceImpl implements CastSmryService {
 		result.setLastCalcDt(lastCalcDt);
 		result.setNextCalcDt(getNextCalcDt(lastCalcDt));
 		result.setAvlTimes(toSecHhmmList(castDsbdMapper.retrieveAvlTimeList(smltId)));
-		result.setExclFltCnt(retrieveDailyExclFltCnt(smltId));
+		result.setExclFltCnt(retrieveDailyExclFltCnt(smltId, searchDto.getYmd()));
 
 		return result;
 	}
@@ -171,7 +171,12 @@ public class CastSmryServiceImpl implements CastSmryService {
 	// 실행경과 버튼 배지. 일일 기록 테이블(ddl/2026-11-29-daly-rsrc-snap.sql)이나 원천을 읽지 못해도 요약보기는 열려야 하므로 배지만 비운다.
 	// 별도 빈을 거치지 않고 매퍼를 바로 불러 실패가 이 트랜잭션을 롤백 전용으로 만들지 않게 한다.
 	// 사용자 실행은 저장된 기록이 없고 지금 운항 원천과 사용자 FS 를 비교한다(CastSmltExcnRptServiceImpl 과 같은 조회)
-	private Integer retrieveDailyExclFltCnt(String smltId) {
+	// 일일 응답 기록은 리소스별 마지막 1건이라 금일 일자만 센다(실행경과 팝업도 금일만 연다)
+	private Integer retrieveDailyExclFltCnt(String smltId, String ymd) {
+		if (!LocalDate.now().format(DateTimeFormatter.ofPattern(YMD_FORMAT)).equals(ymd)) {
+			return null;
+		}
+
 		return retrieveExclFltCnt(smltId, () -> {
 			SmltExcnRsrcSnapDto fs = castSmltExcnRptMapper.retrieveDalyRsrcSnap(smltId, "FS001");
 			return fs == null ? null : fs.getExclRowCnt();

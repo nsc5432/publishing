@@ -12,4 +12,5 @@ public class SmltExcnRsrcSnapDto {
 	private String regDt; // yyyyMMddHHmmss
 	private Integer snapRowCnt;
 	private Integer exclRowCnt;
+	private String rsltRegDt; // 조회한 실행의 결과 등록 시각 yyyyMMddHHmmss
 }

@@ -9,10 +9,12 @@ import aoms.pm.cmmn.dto.CastCounterAllocationDto;
 import aoms.pm.cmmn.dto.CastFlightScheduleDto;
 import aoms.pm.cmmn.dto.CastSelfCheckInCountAndBagDropDto;
 
-/** 일일 CAST 리소스(FS001 · CA001 · SBD001) 응답 기록. 테이블은 ddl/2026-11-29-daly-rsrc-snap.sql */
+/** 일일 CAST 리소스(FS001 · CA001 · SBD001) 응답 기록. 리소스별 마지막 응답 1건만 둔다. 테이블은 ddl/2026-11-29-daly-rsrc-snap.sql */
 @Mapper
 public interface CastDalyRsrcSnapMapper {
     long nextRsrcSnapId();
+
+    int deleteRsrcSnap(@Param("rsrcId") String rsrcId);
 
     int insertRsrcSnap(@Param("rsrcSnapId") long rsrcSnapId, @Param("rsrcId") String rsrcId,
             @Param("crtrYmd") String crtrYmd, @Param("rowCnt") int rowCnt, @Param("loginIpAddr") String loginIpAddr);

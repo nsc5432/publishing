@@ -400,6 +400,8 @@ export interface SmltExcnRptDto extends JsonResponse {
     /** 기록의 기준일자. 실행 일자와 다르면 CAST 가 이전 기준일자 자료로 계산했다 */
     fltRcrdCrtrYmd: string | null;
     fltRcrdDt: string | null;
+    /** 일일 결과 등록 시각. fltRcrdDt 가 더 늦으면 다음 계산용으로 CAST 가 다시 받은 자료다 */
+    rsltRegDt?: string | null;
     alotRcrdYn: YnFlag;
     exclRcrdYn: YnFlag;
     exclFltCnt: number | null;

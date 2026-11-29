@@ -239,6 +239,7 @@ export function buildSmltExcnRpt(smltId: string, smltType: SmltType): SmltExcnRp
         fltRcrdYn: 'Y',
         fltRcrdCrtrYmd: MOCK_YMD,
         fltRcrdDt: isUser ? null : `${MOCK_YMD}065958`,
+        rsltRegDt: isUser ? null : `${MOCK_YMD}070702`,
         alotRcrdYn: 'Y',
         exclRcrdYn: 'Y',
         exclFltCnt: excluded.length,

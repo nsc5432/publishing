@@ -2,7 +2,8 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <!-- 일일 CAST 리소스(FS001 · CA001 · SBD001) 응답 기록. 응답 행은 CAST 에 보낸 DTO 를 그대로 받아 저장하고,
-     제외 편만 같은 원천 조각으로 다시 판정한다. 테이블은 ddl/2026-11-29-daly-rsrc-snap.sql -->
+     제외 편만 같은 원천 조각으로 다시 판정한다. 리소스별 마지막 응답 1건만 둔다(DELETE 후 INSERT).
+     테이블은 ddl/2026-11-29-daly-rsrc-snap.sql -->
 <mapper namespace="aoms.pm.castapi.mapper.CastDalyRsrcSnapMapper">
 
     <!-- 응답 일시 문자열은 'YYYY-MM-DDTHH24:MI:SS…' 앞 19자로 읽고 빈 값(' ')은 NULL 로 둔다.
@@ -12,6 +13,13 @@
         /* CastDalyRsrcSnapMapper.nextRsrcSnapId */
         SELECT PMOWN.SQ1_TN_PM_SMLT_DALY_RSRC_SNAP.NEXTVAL FROM DUAL
     </select>
+
+    <!-- 자식 행(FLT_SNAP · FLT_EXCL · ALOT_SNAP)은 ON DELETE CASCADE -->
+    <delete id="deleteRsrcSnap">
+        /* CastDalyRsrcSnapMapper.deleteRsrcSnap */
+        DELETE FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP
+         WHERE RSRC_ID = #{rsrcId}
+    </delete>
 
     <insert id="insertRsrcSnap">
         /* CastDalyRsrcSnapMapper.insertRsrcSnap */

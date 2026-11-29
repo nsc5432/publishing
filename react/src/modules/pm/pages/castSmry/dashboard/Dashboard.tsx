@@ -208,7 +208,9 @@ function Dashboard() {
     };
 
     const executor = execDetail ? { dept: execDetail.deptNm, name: execDetail.userNm } : undefined;
-    const excnRptSmltId = baseInfo && isBaseInfoCurrent ? baseInfo.smltId : '';
+    // 일일 응답 기록은 리소스별 마지막 1건이라 실행경과는 금일 일자 일일 실행만 연다
+    const canViewExcnRpt = !!baseInfo && isBaseInfoCurrent && (isUserSmlt || baseInfo.ymd === todayYmd());
+    const excnRptSmltId = canViewExcnRpt ? baseInfo.smltId : '';
 
     return (
         <>

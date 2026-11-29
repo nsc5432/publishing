@@ -53,7 +53,9 @@ public class CastDalyRsrcSnapServiceImpl implements CastDalyRsrcSnapService {
                 (id, base, chunk) -> snapMapper.insertSbdAlotSnap(id, base, chunk, loginIpAddr));
     }
 
+    // 실행경과는 금일 일자만 보므로 이전 응답은 지우고 마지막 응답만 남긴다. 같은 트랜잭션이라 INSERT 가 실패하면 이전 기록도 남는다
     private <T> long saveRows(String rsrcId, String crtrYmd, List<T> rows, String loginIpAddr, ChunkInsert<T> insert) {
+        snapMapper.deleteRsrcSnap(rsrcId);
         long rsrcSnapId = snapMapper.nextRsrcSnapId();
         snapMapper.insertRsrcSnap(rsrcSnapId, rsrcId, crtrYmd, rows.size(), loginIpAddr);
         for (int from = 0; from < rows.size(); from += CHUNK_SIZE) {

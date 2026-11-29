@@ -1,7 +1,7 @@
--- 일일 CAST 리소스(FS001 · CA001 · SBD001) 실행별 기록 (2026-11-29).
+-- 일일 CAST 리소스(FS001 · CA001 · SBD001) 마지막 응답 기록 (2026-11-29).
 -- 세 리소스는 REQ_GetResource 때 원천에서 바로 렌더되고 저장되지 않아, 실행이 끝나면 CAST 가 받은 운항편 · 배정을 다시 알 수 없다.
--- 응답한 행과 그때 빠진 출발편 · 사유를 남긴다. 요약보기 '실행경과' 팝업이 읽는다.
--- 실행과는 시각으로 잇는다: 일일 실행이 받은 리소스 = 그 결과 등록(STNG.FRST_REG_DT) 이전의 리소스별 마지막 기록.
+-- 응답한 행과 그때 빠진 출발편 · 사유를 남긴다. 요약보기 '실행경과' 팝업이 금일 일자 일일 실행에서만 읽는다.
+-- 리소스별 마지막 응답 1건만 둔다: 응답할 때마다 그 리소스의 이전 기록을 지우고(자식 행은 CASCADE) 새로 넣는다.
 -- CAST 가 LastModified 를 보고 리소스를 다시 받지 않을 수 있어 결과 수신 때 기록을 실행 ID 에 묶지 않는다.
 -- GET _Test 호출은 기록하지 않는다.
 -- 새 서버 배포 전에 적용한다. 테이블이 없으면 기록만 실패하고(서버 로그 · CAST API errorMsg) CAST 응답은 그대로 나간다.
@@ -29,7 +29,7 @@ CREATE TABLE "PMOWN"."TN_PM_SMLT_DALY_RSRC_SNAP"
   CONSTRAINT "CK_DALY_RSRC_SNAP_YMD" CHECK (REGEXP_LIKE("CRTR_YMD", '^[0-9]{8}$'))
 );
 
--- 실행이 받은 기록 = 결과 등록(STNG.FRST_REG_DT) 이전의 리소스별 마지막 기록
+-- 리소스별 기록 삭제 · 마지막 기록 조회
 CREATE INDEX "PMOWN"."IX_DALY_RSRC_SNAP_REG" ON "PMOWN"."TN_PM_SMLT_DALY_RSRC_SNAP" ("RSRC_ID", "FRST_REG_DT");
 
 COMMENT ON TABLE "PMOWN"."TN_PM_SMLT_DALY_RSRC_SNAP" IS 'PM_시뮬레이션일일리소스기록';
@@ -175,5 +175,4 @@ COMMENT ON COLUMN "PMOWN"."TN_PM_SMLT_DALY_ALOT_SNAP"."FRST_RGTR_ID" IS '최초�
 COMMENT ON COLUMN "PMOWN"."TN_PM_SMLT_DALY_ALOT_SNAP"."FRST_RGTR_IP_ADDR" IS '최초등록자IP주소';
 COMMENT ON COLUMN "PMOWN"."TN_PM_SMLT_DALY_ALOT_SNAP"."FRST_REG_DT" IS '최초등록일시';
 
--- (5) 일일 결과 정리 배치(PR_PM_SMLT_RSLT_CLEANUP)가 남은 일일 실행이 쓰지 않는 기록을 지우도록 바뀌었다.
---     이 파일을 적용한 뒤 2026-10-28-daily-smlt-result-cleanup.sql 을 다시 실행해 프로시저를 교체한다.
+-- 기록은 리소스별 1건이라 일일 결과 정리 배치(PR_PM_SMLT_RSLT_CLEANUP)는 이 테이블을 다루지 않는다.

@@ -1041,6 +1041,12 @@ export function toSmltExcnRptView(dto: SmltExcnRptDto): SmltExcnRptView {
         if (dto.exclRcrdYn !== 'Y') notices.push('제외 운항편 기록이 없습니다. 기록 기능 적용 전 실행이거나 기록에 실패했습니다.');
     }
 
+    if (dto.fltRcrdDt && dto.rsltRegDt && dto.fltRcrdDt > dto.rsltRegDt) {
+        notices.push(
+            `이 결과 등록(${formatDateTime(dto.rsltRegDt)}) 뒤 CAST 가 다음 계산용으로 운항편 · 체크인 배정을 다시 받았습니다(${formatDateTime(dto.fltRcrdDt)}). 응답 기록은 마지막 1건만 두므로 이 결과가 받은 자료와 다를 수 있습니다.`,
+        );
+    }
+
     if (dto.smltType === 'USER') {
         notices.push(
             "제외 출발편은 현재 원천 기준입니다. 지금 운항 원천과 이 실행의 운항편을 비교해 다시 계산하므로 실행 당시와 다를 수 있고, 지금은 조건을 채우는 편은 '실행 후 원천 변경'으로 표시합니다.",
@@ -1065,7 +1071,7 @@ export function toSmltExcnRptView(dto: SmltExcnRptDto): SmltExcnRptView {
         footNote:
             dto.smltType === 'USER'
                 ? '운항편 · 체크인 배정 · 출국장 · 보안검색은 이 실행이 발행한 리소스, 제외 출발편은 현재 운항 원천 기준입니다. 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.'
-                : '제외 판정은 이 실행이 받은 FS001 응답 때의 원천 기준입니다. 출국장 운영시간 · 보안검색대 수는 운영자료를 지금 다시 읽은 값이고, 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.',
+                : '운항편 · 체크인 배정 · 제외 판정은 마지막 FS001 · CA001 응답 때의 원천 기준입니다. 출국장 운영시간 · 보안검색대 수는 운영자료를 지금 다시 읽은 값이고, 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.',
         exclRcrd: dto.exclRcrdYn === 'Y',
         tmnls,
         defaultTmnl: tmnls.T1.hasData || !tmnls.T2.hasData ? 'T1' : 'T2',

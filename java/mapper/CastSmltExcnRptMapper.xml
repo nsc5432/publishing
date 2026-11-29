@@ -14,7 +14,8 @@
             ON N.ALN_CD = R.ALN_CD
     </sql>
 
-    <!-- 정리 배치(PR_PM_SMLT_RSLT_CLEANUP)가 남기는 기록과 같은 규칙이다 -->
+    <!-- 기록은 리소스별 마지막 응답 1건이다(응답 때 DELETE 후 INSERT). 결과 등록(STNG.FRST_REG_DT) 뒤에 들어온 기록이면
+         다음 계산용으로 CAST 가 다시 받아 간 자료라 이 결과와 다를 수 있다 — 화면이 두 시각을 비교해 알린다 -->
     <select id="retrieveDalyRsrcSnap" resultType="aoms.pm.cast.dto.SmltExcnRsrcSnapDto">
         /* CastSmltExcnRptMapper.retrieveDalyRsrcSnap */
         SELECT S.RSRC_SNAP_ID
@@ -22,16 +23,16 @@
              , TO_CHAR(S.FRST_REG_DT, 'YYYYMMDDHH24MISS') AS REG_DT
              , S.SNAP_ROW_CNT
              , S.EXCL_ROW_CNT
+             , (
+                SELECT TO_CHAR(MIN(T.FRST_REG_DT), 'YYYYMMDDHH24MISS')
+                  FROM PMOWN.TN_PM_SMLT_STNG T
+                 WHERE T.SMLT_ID = #{smltId}
+               ) AS RSLT_REG_DT
           FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP S
          WHERE S.RSRC_SNAP_ID = (
                 SELECT MAX(S2.RSRC_SNAP_ID)
                   FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP S2
                  WHERE S2.RSRC_ID = #{rsrcId}
-                   AND S2.FRST_REG_DT &lt;= (
-                        SELECT MIN(T.FRST_REG_DT)
-                          FROM PMOWN.TN_PM_SMLT_STNG T
-                         WHERE T.SMLT_ID = #{smltId}
-                   )
                )
     </select>
 

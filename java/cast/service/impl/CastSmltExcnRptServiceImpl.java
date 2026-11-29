@@ -1,5 +1,7 @@
 package aoms.pm.cast.service.impl;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,7 +25,7 @@ import aoms.pm.cast.service.CastSmltExcnRptService;
 import lombok.RequiredArgsConstructor;
 
 /**
- * 일일 실행은 응답 기록(결과 등록 이전 마지막 FS001 · CA001), 사용자 실행은 발행 원천을 읽는다.
+ * 일일 실행은 금일 일자만, 리소스별 마지막 응답 기록(FS001 · CA001)을 읽고, 사용자 실행은 발행 원천을 읽는다.
  * 사용자 실행의 제외 편은 저장하지 않고 지금 운항 원천과 사용자 FS 를 비교해 계산한다(실행 당시가 아니라 조회 시점 기준).
  * 출국장 운영시간 · 보안검색대 수는 일일이 운영자료(운영계 운영시간 + SecurityControl001)를 지금 다시 읽고,
  * 사용자는 실행이 발행한 리소스를 읽는다(사용자 조건 화면 mode=view 와 같은 조회).
@@ -60,6 +62,12 @@ public class CastSmltExcnRptServiceImpl implements CastSmltExcnRptService {
 		}
 
 		SmltType smltType = SmltType.ofDbCode(execution.getSmltType());
+		// 일일 응답 기록은 리소스별 마지막 1건뿐이라 지난 일자 실행이 받은 자료는 남아 있지 않다
+		if (smltType == SmltType.DAILY && !LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE).equals(execution.getExcnYmd())) {
+			result.error("일일 시뮬레이션 실행경과는 금일 일자만 조회할 수 있습니다.");
+			return result;
+		}
+
 		SmltStngDto refs = executionService.resources(smltId, RESOURCE_TERMINAL);
 
 		result.setSmltId(smltId);
@@ -91,6 +99,7 @@ public class CastSmltExcnRptServiceImpl implements CastSmltExcnRptService {
 		if (fs != null) {
 			result.setFltRcrdCrtrYmd(fs.getCrtrYmd());
 			result.setFltRcrdDt(fs.getRegDt());
+			result.setRsltRegDt(fs.getRsltRegDt());
 			result.setExclFltCnt(fs.getExclRowCnt());
 			result.setFltList(excnRptMapper.retrieveFltList(fs.getRsrcSnapId(), null));
 			result.setExclFltList(excnRptMapper.retrieveExclFltList(fs.getRsrcSnapId()));

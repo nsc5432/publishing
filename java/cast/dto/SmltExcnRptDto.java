@@ -27,6 +27,7 @@ public class SmltExcnRptDto extends JsonResponse {
 	private String fltRcrdYn; // 운항편 · 체크인 배정 기록 유무 (일일: 응답 기록, 사용자: 항상 Y)
 	private String fltRcrdCrtrYmd; // 기록의 기준일자. 실행 일자와 다르면 CAST 가 이전 기준일자 자료로 계산했다
 	private String fltRcrdDt; // 일일 FS001 응답 시각 yyyyMMddHHmmss
+	private String rsltRegDt; // 일일 결과 등록 시각 yyyyMMddHHmmss. fltRcrdDt 가 더 늦으면 다음 계산용으로 다시 받은 자료다
 	private String alotRcrdYn; // 체크인 배정 기록 유무
 	private String exclRcrdYn; // 제외 운항편 기록 유무
 	private Integer exclFltCnt; // 제외 운항편 수 (기록 없으면 null)
