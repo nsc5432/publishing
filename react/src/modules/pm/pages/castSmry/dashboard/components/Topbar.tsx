@@ -16,9 +16,7 @@ interface TopbarProps {
     nextCalc: string;
     executor?: Executor; // 사용자 시뮬레이션 일때만
     onViewConfig?: () => void; // 사용자 시뮬레이션 일때만
-    /** 실행경과 버튼 배지 — 발행에서 빠진 출발편 수. 기록이 없으면 null */
     exclFltCnt?: number | null;
-    /** 조회한 실행이 있을 때만 넘긴다 */
     onViewExcnRpt?: () => void;
     onDateChange: (ymd: string) => void;
     onSearch: () => void;
