@@ -7,9 +7,9 @@ import { HeaderInfoCards } from '@/modules/pm/components/HeaderInfoCards';
 interface HeaderSummaryProps {
     planDate: string;
     dayOverview: DsbdHeaderDto | null;
-    activePrimeCategory: DsbdCategory | null;
+    activePrimeTimeCategory: DsbdCategory | null;
     onCategoryChange: (category: DsbdCategory) => void;
-    onPrimeReset: () => void;
+    onPrimeTimeReset: () => void;
     children: ReactNode;
 }
 
@@ -23,9 +23,9 @@ const QUICK_TILES: { category: DsbdCategory; label: string; Icon: typeof QuickPa
 export function HeaderSummary({
     planDate,
     dayOverview,
-    activePrimeCategory,
+    activePrimeTimeCategory,
     onCategoryChange,
-    onPrimeReset,
+    onPrimeTimeReset,
     children,
 }: HeaderSummaryProps) {
     return (
@@ -42,7 +42,7 @@ export function HeaderSummary({
                                 className="quick-reset"
                                 aria-label="현재 시각으로 초기화"
                                 title="현재 시각으로 초기화"
-                                onClick={onPrimeReset}
+                                onClick={onPrimeTimeReset}
                             >
                                 <Icon name="reset" />
                             </button>
@@ -53,9 +53,9 @@ export function HeaderSummary({
                                     key={tile.category}
                                     type="button"
                                     className={`qtile${
-                                        activePrimeCategory === tile.category ? ' active' : ''
+                                        activePrimeTimeCategory === tile.category ? ' active' : ''
                                     }`}
-                                    aria-pressed={activePrimeCategory === tile.category}
+                                    aria-pressed={activePrimeTimeCategory === tile.category}
                                     onClick={() => onCategoryChange(tile.category)}
                                 >
                                     <tile.Icon aria-hidden="true" />

@@ -10,7 +10,7 @@ export function useBaseInfo(
     ymd: string,
     smltId = '',
     smltType: SmltType = 'DAILY',
-): Fetched<DsbdBaseInfoDto> & { isCurrent: boolean } {
+): Fetched<DsbdBaseInfoDto> & { isForQuery: boolean } {
     const query = useMemo(() => (ymd ? { ymd, smltId, smltType } : null), [ymd, smltId, smltType]);
 
     const result = useFetched(
@@ -29,6 +29,6 @@ export function useBaseInfo(
         data: result.data?.dto ?? null,
         error: result.error,
         responseSeq: result.responseSeq,
-        isCurrent: result.data?.query === query,
+        isForQuery: result.data?.query === query,
     };
 }

@@ -24,7 +24,7 @@ type PrimeTimeRequest = Pick<PrimeTimeQuery, 'ymd' | 'category'>;
 
 type TerminalQueries = Record<TerminalKind, DashboardQuery>;
 
-interface ActivePrime {
+interface ActivePrimeTime {
     category: DsbdCategory;
     times: Record<TerminalKind, string>;
 }
@@ -48,7 +48,7 @@ function Dashboard() {
 
     const [ymd, setYmd] = useState(() => searchParams.get('ymd') || todayYmd());
     const [draftYmd, setDraftYmd] = useState(ymd);
-    const { data: baseInfo, error: baseError, responseSeq: baseResponseSeq, isCurrent: isBaseInfoCurrent } = useBaseInfo(ymd, targetSmltId, targetSmltType);
+    const { data: baseInfo, error: baseError, responseSeq: baseResponseSeq, isForQuery: isBaseInfoForQuery } = useBaseInfo(ymd, targetSmltId, targetSmltType);
 
     const simulationType = toSimulationType(targetSmltType);
     const isUserSmlt = simulationType === 'user';
@@ -58,9 +58,9 @@ function Dashboard() {
     const [query, setQuery] = useState<DashboardQuery | null>(null);
     const [terminalQueries, setTerminalQueries] = useState<TerminalQueries | null>(null);
     const [category, setCategory] = useState<DsbdCategory>(DEFAULT_CATEGORY);
-    const [activePrime, setActivePrime] = useState<ActivePrime | null>(null);
-    const [primeRequest, setPrimeRequest] = useState<PrimeTimeRequest | null>(null);
-    const [primeStartSeq, setPrimeStartSeq] = useState(0);
+    const [activePrimeTime, setActivePrimeTime] = useState<ActivePrimeTime | null>(null);
+    const [primeTimeRequest, setPrimeTimeRequest] = useState<PrimeTimeRequest | null>(null);
+    const [primeTimeStartSeq, setPrimeTimeStartSeq] = useState(0);
     const [fcltQueueTarget, setFcltQueueTarget] = useState<FcltQueueTarget | null>(null);
     const [isExcnRptOpen, setIsExcnRptOpen] = useState(false);
 
@@ -69,106 +69,104 @@ function Dashboard() {
     }, [query, terminalQueries]);
 
     useEffect(() => {
-        if (!baseInfo || !isBaseInfoCurrent) return;
+        if (!baseInfo || !isBaseInfoForQuery) return;
 
         const baseQuery = { smltId: baseInfo.smltId, ymd: baseInfo.ymd, hhmm: defaultTime(baseInfo.avlTimes) };
         setQuery(baseQuery);
         setTerminalQueries({ T1: baseQuery, T2: baseQuery });
-    }, [baseInfo, isBaseInfoCurrent]);
+    }, [baseInfo, isBaseInfoForQuery]);
 
-    const primeQuery = useMemo<PrimeTimeQuery | null>(() => {
-        if (!primeRequest || !baseInfo || !isBaseInfoCurrent || (isUserSmlt ? baseInfo.ymd : ymd) !== primeRequest.ymd) return null;
+    const primeTimeQuery = useMemo<PrimeTimeQuery | null>(() => {
+        if (!primeTimeRequest || !baseInfo || !isBaseInfoForQuery || (isUserSmlt ? baseInfo.ymd : ymd) !== primeTimeRequest.ymd) return null;
 
-        return { ...primeRequest, smltId: baseInfo.smltId, ymd: baseInfo.ymd };
-    }, [primeRequest, baseInfo, isBaseInfoCurrent, isUserSmlt, ymd]);
-    const { data: primeTime, error: primeError, responseSeq: primeResponseSeq } = usePrimeTime(primeQuery);
-    // useFetched 는 새 조회 중에도 이전 실패를 들고 있어 응답 순번으로 이번 요청의 실패만 가린다
-    const isPrimeFailed = !!primeError && primeResponseSeq !== primeStartSeq;
-    const isPrimeLoading = primeRequest !== null && !isPrimeFailed;
+        return { ...primeTimeRequest, smltId: baseInfo.smltId, ymd: baseInfo.ymd };
+    }, [primeTimeRequest, baseInfo, isBaseInfoForQuery, isUserSmlt, ymd]);
+    const { data: primeTimeResult, error: primeTimeError, responseSeq: primeTimeResponseSeq } = usePrimeTime(primeTimeQuery);
+    const isPrimeTimeFailed = primeTimeError !== '' && primeTimeResponseSeq !== primeTimeStartSeq;
+    const isPrimeTimeLoading = primeTimeRequest !== null && !isPrimeTimeFailed;
 
     useEffect(() => {
-        if (!isPrimeLoading) return;
+        if (!isPrimeTimeLoading) return;
 
         loadingBar.start();
-        // 바로 이어지는 재조회가 로딩바를 이어받은 뒤에 끈다. 먼저 끄면 로딩바가 처음부터 다시 찬다
+
         return () => {
             setTimeout(() => loadingBar.done());
         };
-    }, [isPrimeLoading]);
+    }, [isPrimeTimeLoading]);
 
     useEffect(() => {
-        if (!primeTime || primeTime.query !== primeQuery) return;
+        if (!primeTimeResult || primeTimeResult.query !== primeTimeQuery) return;
 
-        const { smltId, ymd, category: primeCategory } = primeTime.query;
-        const { times } = primeTime;
-        // 피크를 못 구한 터미널은 보던 시각을 유지한다
+        const { smltId, ymd, category: primeTimeCategory } = primeTimeResult.query;
+        const { times } = primeTimeResult;
+
         setTerminalQueries((prev) => ({
             T1: { smltId, ymd, hhmm: times.T1 || prev?.T1.hhmm || times.T2 },
             T2: { smltId, ymd, hhmm: times.T2 || prev?.T2.hhmm || times.T1 },
         }));
-        setCategory(primeCategory);
-        setActivePrime({ category: primeCategory, times });
-        setPrimeRequest(null);
-    }, [primeTime, primeQuery]);
+        setCategory(primeTimeCategory);
+        setActivePrimeTime({ category: primeTimeCategory, times });
+        setPrimeTimeRequest(null);
+    }, [primeTimeResult, primeTimeQuery]);
 
     const { data: dayOverview, error: dayOverviewError, responseSeq: dayOverviewResponseSeq } = useDayOverview(query);
     const { data: terminal1View, error: t1Error, responseSeq: t1ResponseSeq } = useTerminalPanel(terminalQueries?.T1 ?? null, 'T1', category);
     const { data: terminal2View, error: t2Error, responseSeq: t2ResponseSeq } = useTerminalPanel(terminalQueries?.T2 ?? null, 'T2', category);
 
-    const error = baseError || primeError || dayOverviewError || t1Error || t2Error;
+    const error = baseError || primeTimeError || dayOverviewError || t1Error || t2Error;
 
-    useErrorAlert(error, baseResponseSeq + primeResponseSeq + dayOverviewResponseSeq + t1ResponseSeq + t2ResponseSeq);
+    useErrorAlert(error, baseResponseSeq + primeTimeResponseSeq + dayOverviewResponseSeq + t1ResponseSeq + t2ResponseSeq);
 
-    const primeCategoryOf = (tmnlId: TerminalKind) =>
-        activePrime && terminalQueries?.[tmnlId].hhmm === activePrime.times[tmnlId] ? activePrime.category : null;
+    const primeTimeCategoryOf = (tmnlId: TerminalKind) =>
+        activePrimeTime && terminalQueries?.[tmnlId].hhmm === activePrimeTime.times[tmnlId] ? activePrimeTime.category : null;
 
     const handleDateChange = (nextYmd: string) => {
         if (nextYmd.length !== 8) return;
 
         setDraftYmd(nextYmd);
-        setPrimeRequest(null);
+        setPrimeTimeRequest(null);
     };
 
     const handleSearch = () => {
-        setPrimeRequest(null);
+        setPrimeTimeRequest(null);
 
         if (draftYmd !== ymd) {
             setYmd(draftYmd);
             setSearchParams({ ymd: draftYmd }, { replace: true });
-            setActivePrime(null);
+            setActivePrimeTime(null);
             return;
         }
 
-        if (!baseInfo || !isBaseInfoCurrent || !query || !terminalQueries) return;
+        if (!baseInfo || !isBaseInfoForQuery || !query || !terminalQueries) return;
 
-        // 터미널별 시각은 그대로 두고 새 객체로 바꿔 다시 조회한다
         setQuery({ ...query });
         setTerminalQueries({ T1: { ...terminalQueries.T1 }, T2: { ...terminalQueries.T2 } });
-        setActivePrime(null);
+        setActivePrimeTime(null);
     };
 
     const handleCategoryChange = (nextCategory: DsbdCategory) => {
-        if (isUserSmlt && !isBaseInfoCurrent) return;
+        if (isUserSmlt && !isBaseInfoForQuery) return;
 
-        const primeYmd = isUserSmlt ? baseInfo?.ymd : draftYmd;
-        if (!primeYmd) return;
+        const primeTimeYmd = isUserSmlt ? baseInfo?.ymd : draftYmd;
+        if (!primeTimeYmd) return;
 
-        setPrimeRequest({ ymd: primeYmd, category: nextCategory });
-        setPrimeStartSeq(primeResponseSeq);
-        setActivePrime(null);
+        setPrimeTimeRequest({ ymd: primeTimeYmd, category: nextCategory });
+        setPrimeTimeStartSeq(primeTimeResponseSeq);
+        setActivePrimeTime(null);
 
-        if (!isUserSmlt && primeYmd !== ymd) {
-            setYmd(primeYmd);
-            setSearchParams({ ymd: primeYmd }, { replace: true });
+        if (!isUserSmlt && primeTimeYmd !== ymd) {
+            setYmd(primeTimeYmd);
+            setSearchParams({ ymd: primeTimeYmd }, { replace: true });
         }
     };
 
-    const handlePrimeReset = () => {
-        setPrimeRequest(null);
-        setActivePrime(null);
+    const handlePrimeTimeReset = () => {
+        setPrimeTimeRequest(null);
+        setActivePrimeTime(null);
         setCategory(DEFAULT_CATEGORY);
 
-        if (!baseInfo || !isBaseInfoCurrent) return;
+        if (!baseInfo || !isBaseInfoForQuery) return;
 
         const nowQuery = { smltId: baseInfo.smltId, ymd: baseInfo.ymd, hhmm: defaultTime(baseInfo.avlTimes) };
         setQuery(nowQuery);
@@ -186,7 +184,7 @@ function Dashboard() {
     };
 
     const handleTerminalTimeChange = (tmnlId: TerminalKind) => (hhmm: string) => {
-        setPrimeRequest(null);
+        setPrimeTimeRequest(null);
         setTerminalQueries((prev) => (!prev || prev[tmnlId].hhmm === hhmm ? prev : { ...prev, [tmnlId]: { ...prev[tmnlId], hhmm } }));
     };
 
@@ -208,8 +206,7 @@ function Dashboard() {
     };
 
     const executor = execDetail ? { dept: execDetail.deptNm, name: execDetail.userNm } : undefined;
-    // 일일 응답 기록은 리소스별 마지막 1건이라 실행경과는 금일 일자 일일 실행만 연다
-    const canViewExcnRpt = !!baseInfo && isBaseInfoCurrent && (isUserSmlt || baseInfo.ymd === todayYmd());
+    const canViewExcnRpt = baseInfo !== null && isBaseInfoForQuery && (isUserSmlt || baseInfo.ymd === todayYmd());
     const excnRptSmltId = canViewExcnRpt ? baseInfo.smltId : '';
 
     return (
@@ -232,9 +229,9 @@ function Dashboard() {
                 <HeaderSummary
                     planDate={toPlanDate(query?.ymd)}
                     dayOverview={dayOverview}
-                    activePrimeCategory={primeCategoryOf('T1') ?? primeCategoryOf('T2')}
+                    activePrimeTimeCategory={primeTimeCategoryOf('T1') ?? primeTimeCategoryOf('T2')}
                     onCategoryChange={handleCategoryChange}
-                    onPrimeReset={handlePrimeReset}
+                    onPrimeTimeReset={handlePrimeTimeReset}
                 >
                     <section className="row row--panels">
                         <TerminalSummary
@@ -242,7 +239,7 @@ function Dashboard() {
                             data={terminal1View}
                             hhmm={terminalQueries?.T1.hhmm ?? ''}
                             category={category}
-                            titleCategory={primeCategoryOf('T1')}
+                            titleCategory={primeTimeCategoryOf('T1')}
                             onTimeChange={handleTerminalTimeChange('T1')}
                             onFcltDetail={handleFcltDetail('T1')}
                             onFcltMove={handleFcltMove('T1')}
@@ -253,7 +250,7 @@ function Dashboard() {
                             data={terminal2View}
                             hhmm={terminalQueries?.T2.hhmm ?? ''}
                             category={category}
-                            titleCategory={primeCategoryOf('T2')}
+                            titleCategory={primeTimeCategoryOf('T2')}
                             onTimeChange={handleTerminalTimeChange('T2')}
                             onFcltDetail={handleFcltDetail('T2')}
                             onFcltMove={handleFcltMove('T2')}
@@ -264,9 +261,7 @@ function Dashboard() {
             </div>
 
             {fcltQueueTarget && <FcltQueueScenarioModal target={fcltQueueTarget} onClose={() => setFcltQueueTarget(null)} />}
-            {isExcnRptOpen && excnRptSmltId && (
-                <SmltExcnRptModal smltId={excnRptSmltId} smltType={targetSmltType} onClose={() => setIsExcnRptOpen(false)} />
-            )}
+            {isExcnRptOpen && excnRptSmltId && <SmltExcnRptModal smltId={excnRptSmltId} smltType={targetSmltType} onClose={() => setIsExcnRptOpen(false)} />}
         </>
     );
 }

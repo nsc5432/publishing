@@ -33,7 +33,7 @@ function TerminalMap() {
         data: baseInfo,
         error: baseError,
         responseSeq: baseResponseSeq,
-        isCurrent: baseIsCurrent,
+        isForQuery: isBaseInfoForQuery,
     } = useBaseInfo(ymd, smltId, smltType);
     const viewYmd = isUserSmlt ? (baseInfo?.ymd ?? ymd) : ymd;
 
@@ -48,10 +48,10 @@ function TerminalMap() {
 
     useEffect(() => {
         // 기준일자만 바뀐 사이에는 이전 smltId 와 새 일자가 섞이므로 기준정보가 새로 올 때까지 기다린다
-        if (baseInfo && !baseIsCurrent) return;
+        if (baseInfo && !isBaseInfoForQuery) return;
 
         setQuery(baseInfo ? { smltId: baseInfo.smltId, tmnlId: terminal, ymd: viewYmd } : null);
-    }, [baseInfo, baseIsCurrent, terminal, viewYmd]);
+    }, [baseInfo, isBaseInfoForQuery, terminal, viewYmd]);
 
     const { data: mapDay, error: mapError, responseSeq: mapResponseSeq } = useSmltMap(query);
 

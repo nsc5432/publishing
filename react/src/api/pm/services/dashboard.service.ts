@@ -34,7 +34,7 @@ export const dashboardService = {
             return response.data;
         }
 
-        if (USE_MOCK) return mockResponse(dashboardMock.getBaseInfo(smltId));
+        if (USE_MOCK) return mockResponse(dashboardMock.getBaseInfo(ymd, smltId));
 
         const response = await apiClient.post<DsbdBaseInfoDto>(API_ENDPOINTS.DSBD_BASE_INFO, {
             ymd,
