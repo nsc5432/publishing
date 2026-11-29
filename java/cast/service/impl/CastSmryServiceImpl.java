@@ -221,7 +221,7 @@ public class CastSmryServiceImpl implements CastSmryService {
 		String ymd = searchDto.getYmd();
 
 		// 상단 카드는 체크인 배정이 없어 계산에서 빠진 출발편까지 센다 (빠진 편은 실행경과 팝업)
-		FltSmryRawDto fltSmry = castDsbdMapper.retrieveFltPlanSmry(ymd);
+		FltSmryRawDto fltSmry = castDsbdMapper.retrieveFltPlanSmry(ymd, null);
 		List<HourlyPsgDto> hourlyPsgList = new ArrayList<>();
 
 		for (TerminalKind tmnlId : TerminalKind.getList()) {
@@ -246,9 +246,10 @@ public class CastSmryServiceImpl implements CastSmryService {
 		SmltStngDto smltStng = castSmltService.retrieveSmltStngByKey(searchDto.getSmltId());
 		LocalDate baseDate = parseYmd(smltStng.getExcnYmd());
 
-		FltSmryRawDto baseFltSmry = castDsbdMapper.retrieveFltSmry(formatYmd(baseDate), fltTmnlIdList, null, null);
-		FltSmryRawDto yesterdayFltSmry = castDsbdMapper.retrieveFltSmry(formatYmd(baseDate.minusDays(1)), fltTmnlIdList, null, null);
-		FltSmryRawDto lastWeekFltSmry = castDsbdMapper.retrieveFltSmry(formatYmd(baseDate.minusDays(7)), fltTmnlIdList, null, null);
+		// 패널 운항편 · 여객수는 상단 일일 운항계획 카드와 같은 기준(체크인 배정 조건 없음)이라 T1 + T2 = 상단 출발이다
+		FltSmryRawDto baseFltSmry = castDsbdMapper.retrieveFltPlanSmry(formatYmd(baseDate), fltTmnlIdList);
+		FltSmryRawDto yesterdayFltSmry = castDsbdMapper.retrieveFltPlanSmry(formatYmd(baseDate.minusDays(1)), fltTmnlIdList);
+		FltSmryRawDto lastWeekFltSmry = castDsbdMapper.retrieveFltPlanSmry(formatYmd(baseDate.minusDays(7)), fltTmnlIdList);
 
 		result.setTmnlId(tmnlId.getValue());
 		result.setFltCnt(baseFltSmry.getDepFltCnt());

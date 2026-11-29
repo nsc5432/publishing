@@ -86,10 +86,10 @@
 
     <!-- 상단 '일일 운항계획' 카드. 체크인 배정 조건(gdDataChknAlotCond)을 걸지 않은 대상 편 전체다(2026-11-29).
          배정이 없어 발행 · 계산에서 빠진 출발편도 센다 — 빠진 편과 사유는 '실행경과' 팝업에서 본다.
-         터미널 패널 · 시간대 차트 · 전일 · 전주 비교는 계산 기준(retrieveFltSmry)을 그대로 쓴다 -->
+         터미널 패널의 운항편 · 여객수 · 전일 · 전주 비교 · 탑승률도 이 쿼리를 터미널별로 읽어 T1 + T2 = 상단 카드가 된다(2026-11-30).
+         시간대 차트 · 요약 구간은 계산 기준(retrieveFltSmry)을 그대로 쓴다 -->
     <select id="retrieveFltPlanSmry" resultType="aoms.pm.cast.dto.FltSmryRawDto">
         /* CastDsbdMapper.retrieveFltPlanSmry */
-        <bind name="tmnlIdList" value="null"/>
         <bind name="bgnHhmm" value="null"/>
         <bind name="endHhmm" value="null"/>
         SELECT
