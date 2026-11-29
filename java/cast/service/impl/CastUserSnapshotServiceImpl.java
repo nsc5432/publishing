@@ -126,6 +126,7 @@ public class CastUserSnapshotServiceImpl implements CastUserSnapshotService {
 
     private void addRows(UserSmltRsrcSnapshotDto snapshot, UserSmltCustomCondDto cond) {
         String tmnlId = cond.getTmnlId().getFcltTmnlId();
+        snapshot.getTmnlGrpIdList().add(tmnlId);
         for (FltPsgHourDto hour : list(cond.getFlt().getHourList())) {
             snapshot.getFltAjmtList().add(new FltAjmtRow(tmnlId, hour.getBgnTime().substring(0, 2), hour.getAjmtRt()));
         }

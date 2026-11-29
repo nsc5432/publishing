@@ -27,13 +27,15 @@
 | saveFltPsgInfo | ymd, tmnlId, ajmtRt, hourList[bgnTime, ajmtRt] | 세션 사용자 현재상태만 저장. 시간대 목록은 같은 범위 전체 교체 |
 | saveChknCounterInfo | ymd, tmnlId, islandList | 같은 범위 전체 교체 |
 | saveDepInfo | ymd, tmnlId, dptgtList | 같은 범위 전체 교체 |
-| executeUserSmlt | ymd, fltPsgList, chknList, depList | 새 smltId, smltReqId, WAITING, 빈 실제 시작 시각 |
+| executeUserSmlt | ymd, tmnlIdList, fltPsgList, chknList, depList | 새 smltId, smltReqId, WAITING, 빈 실제 시작 시각 |
 
 저장 요청의 smltId와 실행 응답의 smltFlfmtSn을 제거했다. 나머지 기존 DTO 필드·enum 값은 유지한다.
 2026-10-12에 출국장 조회·저장의 planList(ScPlanDto)를 삭제했다. 보안검색대는 출국장별 scshCntom 하나이고
 peakScshCntom은 운영 중인 출국장의 scshCntom 합의 시간대별 최댓값이다.
 실행의 세 배열은 **변경한 터미널·영역만** 담는다. 빠진 영역은 기존 저장 조건 또는 운영자료를 읽는다.
 같은 배열에 터미널을 중복 전달하면 실패한다. 각 편집 항목의 날짜는 실행의 ymd로 강제한다.
+2026-11-29에 실행 대상 터미널 `tmnlIdList`(`'T1' | 'T2'`, 1~2개, 중복 불가)를 더했다. 대상이 아닌 터미널은
+확정·자동 저장·발행하지 않으며, 세 배열에 대상이 아닌 터미널 항목이 있으면 실패한다.
 2026-11-02에 운항 수정 비율을 시간대별(1시간, 5% 단위, -100~100)로 넓혔다. 시간대 값이 전체 비율을 덮어쓰고,
 값이 없는 시간대는 ajmtRt를 쓴다. 조회 응답 hourList[].ajmtRt는 그 시간대에 실제로 적용되는 비율이다.
 시간대는 편의 NVL(예상시각, 계획시각) 시(HH)로 정하며 조회와 발행이 같은 식을 쓴다. 운항편 수는 바뀌지 않는다.
@@ -43,6 +45,7 @@ peakScshCntom은 운영 중인 출국장의 scshCntom 합의 시간대별 최댓
 ~~~json
 {
   "ymd": "20261011",
+  "tmnlIdList": ["T1", "T2"],
   "fltPsgList": [{
     "ymd": "20261011", "tmnlId": "T1", "ajmtRt": 10,
     "hourList": [{ "bgnTime": "0000", "ajmtRt": 10 }, { "bgnTime": "1000", "ajmtRt": 30 }]

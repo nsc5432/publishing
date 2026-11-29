@@ -369,6 +369,20 @@ const key = (ymd: string, terminal: TmnlId) => [commonMock.getUserInfoBySession(
 function defaults(terminal: TmnlId): Conditions {
     return { flt: { ...structuredClone(FLT_PSG[terminal]), ajmtRt: 0 }, chkn: buildChkn(terminal), dep: buildDep(terminal) };
 }
+function emptyConditions(terminal: TmnlId): Conditions {
+    const value = defaults(terminal);
+    value.flt.fltCnt = 0;
+    value.flt.peakTime = '';
+    value.flt.hourList.forEach((hour) => (hour.psgCnt = 0));
+    for (const chart of [value.flt.fltChart, value.flt.psgChart]) {
+        chart.itemList.forEach((item) => (item.cnt = 0));
+        chart.totCnt = 0;
+        chart.maxCnt = 0;
+    }
+    value.chkn.islandList = [];
+    value.dep.dptgtList = [];
+    return value;
+}
 function currentConditions(state: Map<string, CurrentConditions>, ymd: string, terminal: TmnlId): Conditions {
     const saved = state.get(key(ymd, terminal));
     const base = defaults(terminal);
@@ -504,16 +518,27 @@ export const userSmltMock = {
     },
     execute: (request: UserSmltExecReq): UserSmltExecDto => {
         validateYmd(request.ymd);
+        const targets = request.tmnlIdList ?? [];
+        if (targets.length === 0 || new Set(targets).size !== targets.length || targets.some((terminal) => !['T1', 'T2'].includes(terminal))) {
+            throw new Error('실행 대상 터미널을 확인해주세요.');
+        }
         for (const edits of [request.fltPsgList, request.chknList, request.depList]) {
             if (new Set(edits.map((edit) => edit.tmnlId)).size !== edits.length) throw new Error('변경 영역의 터미널이 중복됐습니다.');
+            if (edits.some((edit) => !targets.includes(edit.tmnlId))) throw new Error('실행 대상이 아닌 터미널의 변경 영역이 있습니다.');
         }
         const staged = new Map(current);
         request.fltPsgList.forEach((item) => saveFlt({ ...item, ymd: request.ymd }, staged));
         request.chknList.forEach((item) => saveChkn({ ...item, ymd: request.ymd }, staged));
         request.depList.forEach((item) => saveDep({ ...item, ymd: request.ymd }, staged));
         const resolved = Object.fromEntries(
-            (['T1', 'T2'] as const).map((terminal) => [terminal, currentConditions(staged, request.ymd, terminal)]),
+            (['T1', 'T2'] as const).map((terminal) => [
+                terminal,
+                targets.includes(terminal) ? currentConditions(staged, request.ymd, terminal) : emptyConditions(terminal),
+            ]),
         ) as Record<TmnlId, Conditions>;
+        if (targets.every((terminal) => resolved[terminal].flt.fltCnt === 0)) {
+            throw new Error(`${targets.join(' · ')} ${request.ymd} 운항 운영자료가 없습니다.`);
+        }
         const smltId = String(++nextId);
         const user = commonMock.getUserInfoBySession();
         mockExecutions.set(smltId, {

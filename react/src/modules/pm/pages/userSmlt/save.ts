@@ -1,9 +1,10 @@
 import { unwrap } from '@/api/pm/result';
 import { userSmltService } from '@/api/pm/services/userSmlt.service';
 import { dialog } from '@/lib/dialog';
-import type { ApiError, UserSmltExecReq } from '@/types/api.types';
+import type { ApiError } from '@/types/api.types';
+import type { SmltEditReq } from './types';
 
-export async function runSave(request: UserSmltExecReq): Promise<boolean> {
+export async function runSave(request: SmltEditReq): Promise<boolean> {
     const failMessage = '현재 상태 저장에 실패했습니다.';
     try {
         for (const item of request.fltPsgList) {

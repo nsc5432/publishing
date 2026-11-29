@@ -708,6 +708,7 @@ export interface UserSmltQuery {
 
 export interface UserSmltExecReq {
     ymd: string;
+    tmnlIdList: TmnlId[];
     fltPsgList: UserSmltFltPsgSaveReq[];
     chknList: UserSmltChknSaveReq[];
     depList: UserSmltDepSaveReq[];

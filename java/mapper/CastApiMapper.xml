@@ -833,6 +833,15 @@
             </otherwise>
         </choose>
                ) D
+        <if test='resourceID != "CA001"'>
+         <!-- 사용자 실행은 대상 터미널 운항편만 FS 에 담으므로 같은 FS 에 운항편이 있는 터미널 그룹만 붙인다 -->
+         WHERE EXISTS (
+                SELECT 1
+                  FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB S
+                 WHERE S.SCHDL_ATRB_GROUP_ID = #{trnsRsrcNo}
+                   AND DECODE(S.TMNL_ID, 'P02', 'P01', S.TMNL_ID) = DECODE(T.TMNL_ID, 'P02', 'P01', T.TMNL_ID)
+               )
+        </if>
     </sql>
 
     <select id="retrieveCounterAllocation" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastCounterAllocationDto" fetchSize="1000">

@@ -34,6 +34,7 @@ public class UserSmltRsrcSnapshotDto extends AomsDefaultDto {
 	private String fcltyOpngDptcnyRsrcId;
 	private String srcFltSchdlRsrcId;
 
+	private List<String> tmnlGrpIdList = new ArrayList<>(); // 실행 대상 운항 터미널 그룹 (T1 = P01, T2 = P03)
 	private List<FltAjmtRow> fltAjmtList = new ArrayList<>();
 	private List<ChknIslRow> chknIslList = new ArrayList<>();
 	private List<ChknBoothAltmntRow> chknBoothAltmntList = new ArrayList<>();

@@ -17,7 +17,7 @@ import { runSave } from './save';
 import { CheckinCounterTab } from './tabs/checkinCounter/CheckinCounterTab';
 import { DepartureTab } from './tabs/departure/DepartureTab';
 import { FlightPaxTab } from './tabs/flightPax/FlightPaxTab';
-import { NO_TERMINAL, TERMINALS, enabledTerminals, otherTerminal, type SmltDraft, type SmltTabKey, type SmltTabProps, type TerminalEnabled, type TerminalKind } from './types';
+import { NO_TERMINAL, TERMINALS, enabledTerminals, otherTerminal, type SmltDraft, type SmltEditReq, type SmltTabKey, type SmltTabProps, type TerminalEnabled, type TerminalKind } from './types';
 
 const MONITORING_PATH = '/rui/pm/smlt-monitoring';
 
@@ -110,7 +110,7 @@ function UserSmltConfig() {
                 await dialog.alert({ title: '저장', description: '현재 상태를 불러온 후 다시 저장해주세요.' });
                 return;
             }
-            const request: UserSmltExecReq = { ymd, fltPsgList: [], chknList: [], depList: [] };
+            const request: SmltEditReq = { ymd, fltPsgList: [], chknList: [], depList: [] };
             conditions.forEach((condition) => Object.assign(request, condition));
             saved = await runSave(request);
             if (saved) drafts.forEach((draft) => draft?.onSaved());
@@ -124,11 +124,19 @@ function UserSmltConfig() {
         try {
             const confirmed = await dialog.confirm({
                 title: '시뮬레이션 실행',
-                description: '변경한 조건을 저장하고 T1/T2 전체 시뮬레이션을 실행하시겠습니까?',
+                description: `변경한 조건을 저장하고 ${targets.length === TERMINALS.length ? 'T1/T2 전체' : targets.join('/')} 시뮬레이션을 실행하시겠습니까?`,
             });
             if (!confirmed) return;
-            const request: UserSmltExecReq = { ymd, fltPsgList: [], chknList: [], depList: [] };
-            Object.values(collectors.current).forEach((draft) => Object.assign(request, draft.collect()));
+            const edits: SmltEditReq = { ymd, fltPsgList: [], chknList: [], depList: [] };
+            Object.values(collectors.current).forEach((draft) => Object.assign(edits, draft.collect()));
+            const isTarget = (edit: { tmnlId: TerminalKind }) => targets.includes(edit.tmnlId);
+            const request: UserSmltExecReq = {
+                ymd,
+                tmnlIdList: targets,
+                fltPsgList: edits.fltPsgList.filter(isTarget),
+                chknList: edits.chknList.filter(isTarget),
+                depList: edits.depList.filter(isTarget),
+            };
             const result = unwrap(await userSmltService.execute(request), '시뮬레이션 실행에 실패했습니다.');
             collectors.current = {};
             navigate(MONITORING_PATH, { state: { smltId: result.smltId } });

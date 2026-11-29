@@ -74,6 +74,7 @@
             ) F
         ) X
         WHERE X.RN = 1
+          AND X.TMNL_GRP_ID IN (<foreach collection="tmnlGrpIdList" item="tmnlGrpId" separator=",">#{tmnlGrpId}</foreach>)
     </insert>
 
     <insert id="insertSchdlAtrbFromSrc" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
@@ -116,6 +117,7 @@
         FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB A
         WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{srcFltSchdlRsrcId}, 'FS', '')
           AND A.ARR_DEP_SE_CD = 'D'
+          AND DECODE(A.TMNL_ID, 'P02', 'P01', A.TMNL_ID) IN (<foreach collection="tmnlGrpIdList" item="tmnlGrpId" separator=",">#{tmnlGrpId}</foreach>)
     </insert>
 
     <insert id="insertCknctAtrb" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">

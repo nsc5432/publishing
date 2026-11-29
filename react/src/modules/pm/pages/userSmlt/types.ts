@@ -17,8 +17,10 @@ export function otherTerminal(terminal: TerminalKind): TerminalKind {
     return terminal === 'T1' ? 'T2' : 'T1';
 }
 
+export type SmltEditReq = Omit<UserSmltExecReq, 'tmnlIdList'>;
+
 export interface SmltDraft {
-    collect: (all?: boolean) => Partial<UserSmltExecReq>;
+    collect: (all?: boolean) => Partial<SmltEditReq>;
     onSaved: () => void;
 }
 

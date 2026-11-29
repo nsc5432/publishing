@@ -24,7 +24,7 @@ try {
     const originalUser = session.userId;
     const ymd = '20261011';
     const otherDay = '20261012';
-    const request = (edits = {}) => ({ ymd, fltPsgList: [], chknList: [], depList: [], ...edits });
+    const request = (edits = {}) => ({ ymd, tmnlIdList: ['T1', 'T2'], fltPsgList: [], chknList: [], depList: [], ...edits });
     const ratio = (terminal = 'T1', date = ymd, smltId) => api.getFltPsgInfo({ ymd: date, smltId }, terminal).ajmtRt;
     session.userId = 'verification-A';
     check(ratio() === 0, 'unsaved ratio defaults to zero');
@@ -155,7 +155,7 @@ try {
     check(JSON.stringify(chknView.toSaveReq(boothYmd, 'T1', boothIslands).islandList[0].boothList) === expectedBooths, 'view model round-trips booth time slots');
     check(chknView.operatingBoothCount(boothIslands[0], 7) === 2 && chknView.operatingBoothCount(boothIslands[0], 13) === 1, 'operating booth count follows booth time slots');
     check(JSON.stringify(chknView.toIslandRanges(boothIslands[0])) === JSON.stringify([{ start: 0, end: 24 }]), 'island hours are the union of booth slots');
-    const boothExec = api.execute({ ymd: boothYmd, fltPsgList: [], chknList: [], depList: [] });
+    const boothExec = api.execute(request({ ymd: boothYmd }));
     check(JSON.stringify(api.getChknCounterInfo({ ymd: boothYmd, smltId: boothExec.smltId }, 'T1').islandList[0].boothList) === expectedBooths, 'execution resource keeps booth time slots');
 
     const now = new Date();
@@ -256,10 +256,29 @@ try {
     assert.throws(() => api.saveFltPsgInfo({ ymd: hourlyYmd, tmnlId: 'T1', ajmtRt: 10, hourList: [{ bgnTime: peakHour, ajmtRt: 12 }] }), /5% 단위/);
     assert.throws(() => api.saveFltPsgInfo({ ymd: hourlyYmd, tmnlId: 'T1', ajmtRt: 10, hourList: [{ bgnTime: peakHour, ajmtRt: 10 }, { bgnTime: peakHour, ajmtRt: 20 }] }), /중복/);
     check(api.getFltPsgInfo({ ymd: hourlyYmd }, 'T1').hourList.every((hour) => hour.ajmtRt === hourRate(hour)), 'rejected hourly save keeps the draft');
-    const hourly = api.execute({ ymd: hourlyYmd, fltPsgList: [], chknList: [], depList: [] });
+    const hourly = api.execute(request({ ymd: hourlyYmd }));
     const published = api.getFltPsgInfo({ ymd: hourlyYmd, smltId: hourly.smltId }, 'T1');
     check(published.psgCnt === baseHours.reduce((sum, hour) => sum + Math.round(hour.psgCnt * (1 + hourRate(hour) / 100)), 0), 'execution applies each hourly ratio');
     check(published.hourList.every((hour) => hour.ajmtRt === 0), 'published hours are not adjusted twice');
+
+    const scopeYmd = '20261016';
+    const scoped = (edits = {}) => request({ ymd: scopeYmd, tmnlIdList: ['T1'], ...edits });
+    api.saveFltPsgInfo({ ymd: scopeYmd, tmnlId: 'T2', ajmtRt: 15 });
+    const scopeBefore = mockExecutions.size;
+    assert.throws(() => api.execute(scoped({ fltPsgList: [{ ymd: scopeYmd, tmnlId: 'T2', ajmtRt: 40 }] })), /실행 대상이 아닌/);
+    assert.throws(() => api.execute(scoped({ tmnlIdList: [] })), /실행 대상 터미널/);
+    assert.throws(() => api.execute(scoped({ tmnlIdList: ['T1', 'T1'] })), /실행 대상 터미널/);
+    check(mockExecutions.size === scopeBefore && ratio('T2', scopeYmd) === 15, 'rejected terminal scope saves nothing and creates no execution');
+    const t1Only = api.execute(scoped({ fltPsgList: [{ ymd: scopeYmd, tmnlId: 'T1', ajmtRt: 20 }] }));
+    check(ratio('T1', scopeYmd) === 20, 'selected terminal edit auto saves');
+    const offFlt = api.getFltPsgInfo({ ymd: scopeYmd, smltId: t1Only.smltId }, 'T2');
+    check(
+        offFlt.fltCnt === 0 && offFlt.psgCnt === 0
+            && api.getChknCounterInfo({ ymd: scopeYmd, smltId: t1Only.smltId }, 'T2').islandList.length === 0
+            && api.getDepInfo({ ymd: scopeYmd, smltId: t1Only.smltId }, 'T2').dptgtList.length === 0,
+        'unselected terminal publishes no conditions',
+    );
+    check(api.getChknCounterInfo({ ymd: scopeYmd, smltId: t1Only.smltId }, 'T1').islandList.length > 0, 'selected terminal publishes its conditions');
     const { runSave } = await server.ssrLoadModule('/src/modules/pm/pages/userSmlt/save.ts');
     const { userSmltService } = await server.ssrLoadModule('/src/api/pm/services/userSmlt.service.ts');
     const { setDialogRef } = await server.ssrLoadModule('/src/lib/dialog.ts');

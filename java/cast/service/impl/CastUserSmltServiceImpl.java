@@ -49,9 +49,10 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
     @Override
     public UserSmltExecDto executeUserSmlt(UserSmltExecSearchDto request) {
         executionService.validateYmd(request.getYmd());
-        validateEdits(request.getFltPsgList(), request.getYmd());
-        validateEdits(request.getChknList(), request.getYmd());
-        validateEdits(request.getDepList(), request.getYmd());
+        List<TerminalKind> targets = targetTerminals(request.getTmnlIdList());
+        validateEdits(request.getFltPsgList(), request.getYmd(), targets);
+        validateEdits(request.getChknList(), request.getYmd(), targets);
+        validateEdits(request.getDepList(), request.getYmd(), targets);
         
         for (UserSmltFltPsgSaveDto edit : list(request.getFltPsgList())) 
             requireSuccess(fltService.saveFltPsgInfo(edit));
@@ -65,9 +66,12 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         String id = executionService.nextId();
         List<UserSmltCustomCondDto> customCondList = new ArrayList<>();
 
-        for (TerminalKind terminal : List.of(TerminalKind.T1, TerminalKind.T2)) 
+        for (TerminalKind terminal : targets)
             customCondList.add(resolveTerminal(request.getYmd(), terminal));
-        
+
+        if (customCondList.stream().allMatch(cond -> cond.getFlt().getFltCnt() == 0))
+            throw new IllegalStateException(terminalLabel(targets) + " " + request.getYmd() + " 운항 운영자료가 없습니다.");
+
         UserSmltRsrcSnapshotDto snapshot = castUserSnapshotService.publish(id, request.getYmd(), customCondList);
         
         String reqId = executionService.requestId(id);
@@ -101,9 +105,10 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         requireSuccess(chkn);
         requireSuccess(dep);
         
-        if (flt.getFltCnt() == 0) 
-            throw new IllegalStateException(terminal.getValue() + " " + ymd + " 운항 운영자료가 없습니다.");
-        
+        // 운항편이 없는 날은 체크인 배정도 비어 있어 아래 검사로 실행 전체가 막힌다. 전 터미널 0편 여부는 호출부가 본다
+        if (flt.getFltCnt() == 0)
+            return new UserSmltCustomCondDto(terminal, flt, chkn, dep);
+
         if (!executionService.hasCurrentConditions(chknQuery, "CHKN") && chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
             throw new IllegalStateException(terminal.getValue() + " 체크인 운영자료가 없습니다.");
         
@@ -112,11 +117,27 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         
         return new UserSmltCustomCondDto(terminal, flt, chkn, dep);
     }
+    private String terminalLabel(List<TerminalKind> terminals) {
+        List<String> values = new ArrayList<>();
+        for (TerminalKind terminal : terminals) values.add(terminal.getValue());
+        return String.join(" · ", values);
+    }
     private <T> List<T> list(List<T> values) { return values == null ? List.of() : values; }
-    private void validateEdits(List<? extends UserSmltCurrentDto> edits, String ymd) {
+    private List<TerminalKind> targetTerminals(List<TerminalKind> tmnlIdList) {
+        List<TerminalKind> values = list(tmnlIdList);
+        if (values.isEmpty() || values.contains(null) || new HashSet<>(values).size() != values.size())
+            throw new IllegalStateException("실행 대상 터미널을 확인해주세요.");
+
+        List<TerminalKind> result = new ArrayList<>();
+        for (TerminalKind terminal : TerminalKind.getList())
+            if (values.contains(terminal)) result.add(terminal);
+        return result;
+    }
+    private void validateEdits(List<? extends UserSmltCurrentDto> edits, String ymd, List<TerminalKind> targets) {
         Set<TerminalKind> terminals = new HashSet<>();
         for (UserSmltCurrentDto edit : list(edits)) {
             if (edit == null || edit.getTmnlId() == null || !terminals.add(edit.getTmnlId())) throw new IllegalStateException("변경 영역의 터미널이 중복되거나 누락됐습니다.");
+            if (!targets.contains(edit.getTmnlId())) throw new IllegalStateException("실행 대상이 아닌 터미널의 변경 영역이 있습니다.");
             edit.setYmd(ymd);
         }
     }

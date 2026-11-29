@@ -155,6 +155,8 @@ DTO·필드·폴더 이름에 그대로 쓰인다. **이 약어들은 표준이�
      새 `ChknBoothAltmntDto`(`alnCd` · `operBgngHour` · `operEndHour`)를 더하고 `ChknBoothDto.alnCd` · `cstmAltmntYn`, `ChknIslandDto.oprTimeList` 를 지웠다.
      저장 요청 `UserSmltChknSaveReq.islandList` 와 실행 요청 `chknList` 도 같이 바뀐다. 같은 부스의 구간은 겹치지 않고 서버가 붙은 같은 항공사 구간을 합친다.
      `OprTimeDto` 는 출국장이 계속 쓴다([계획](docs/plans/2026-11-22-user-smlt-chkn-booth-altmnt.md)). **새 이름도 이제 고정이다.**
+   - 2026-11-29 사용자 시뮬레이션 실행 요청에 실행 대상 터미널 `UserSmltExecReq.tmnlIdList`(`TmnlId[]`, Java `List<TerminalKind>`)를 더했다.
+     꺼진 터미널은 CAST 에 전달하지 않는다(§11.1, [점검](docs/plans/2026-11-27-user-smlt-terminal-scope-review.md)). **새 이름도 이제 고정이다.**
    - `UserSmltDepItemDto.planList` 와 `ScPlanDto`, 그 원천 `TN_PM_SMLT_SCSH_OPER_PLAN` 은 2026-10-12 에
      삭제됐다. CAST SC 리소스에 시각이 없어 시간별 계획이 도달하지 않았다. 보안검색대는 출국장별
      `scshCntom` 하나가 최종 수량이다 (`docs/plans/2026-10-11-user-smlt-cast-insert-review.md` §3-2).
@@ -557,7 +559,11 @@ docs/user-smlt-master-redesign.md를 따른다.
   중간 정규화 테이블·GTT·조건 JSON·입력 XML 사본을 두지 않는다. 실행 중 USER_*를 다시 읽지 않는다.
 - 공개 조건 조회는 STNG의 리소스 ID를 우선 사용하고 결과가 없으면 USER_MSTR를 참조한다.
   지정된 리소스 원천의 의도된 변경은 조회에 반영한다. 현재 편집 상태를 과거 실행 조건으로 대신 읽지 않는다.
-- 화면의 터미널 선택은 편집 선택이다. 실행은 항상 T1·T2 전체다. 저장·실행·결과 수신·상태 통보를
+- 화면의 터미널 선택이 실행 대상이다(2026-11-29, 이전에는 항상 T1·T2 전체). 실행 요청 `tmnlIdList` 의 터미널만
+  확정 · 자동 저장 · 발행하고, 꺼진 터미널은 FS(운항 원천 터미널 그룹 기준) · CA(환승 체크인 포함) · SBD · 출국장 · 보안검색 어디에도 싣지 않는다.
+  입국심사 · 환승보안은 `001` 참조라 두 터미널 행이 그대로 간다. 수동 저장은 실행 대상과 무관하게 양 터미널을 저장한다.
+  운항편 0편 실패는 대상 터미널 전부가 0편일 때만이다. 0편인 터미널은 체크인 · 출국장 운영자료 검사를 건너뛰고 조건 그대로 발행한다.
+  저장·실행·결과 수신·상태 통보를
   직렬화하는 잠금은 없고(2026-10-16 ID_LOCK 제거), 다른 실행의 RUNNING 상태로 추가 실행을 막지 않는다.
   동시 실행이 같은 리소스 번호를 고르면 원천 ATRB PK 위반으로 늦은 쪽이 실패한다.
 
@@ -611,6 +617,7 @@ CAST가 New 요청을 polling하고 Executing / Finished / Failed를 통보한�
   CA001 · 사용자 CA 에는 환승 체크인 `P01TransferCKIN`(01~11) · `P02TransferCKIN`(01~12) · `P03TransferCKIN`(01~14)을
   실행 일자 전날 12:00 ~ 익일 03:00 으로 덧붙인다(2026-11-25, `CastApiMapper.transferCheckinRows`). ICN001 모델 기본 배정이
   2026-02-11 ~ 02-13 에 묶여 다른 일자에서는 닫혀 있었다. CAST 가 같은 블록을 교체하는지 덧붙이는지는 실연계로 확인한다.
+  사용자 CA 는 같은 번호 FS 에 운항편이 있는 터미널 그룹(P02 는 P01)만 붙인다(2026-11-29, 실행 대상 터미널 — §11.1).
   SBD AirlineCode는 ALN_CD가 아니라 CHKN_TYPE_DTL_INFO다.
   키오스크 기기 ID는 ICN1SB01 형식이라 아일랜드는 SUBSTR(ID, -3, 1)이다. 첫 글자로 자르면 전부 I가 되어 키오스크가 0대로 발행된다.
   사용자 SBD·키오스크 T2는 OPER_END_DT의 HHMI 4자리로 렌더한다(2026-10-27). 시만 자르면 24시(2359)가 23:00이 되어

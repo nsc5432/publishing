@@ -1,6 +1,6 @@
 # 사용자 시뮬레이션 실행 터미널 범위 · 운항편 없음 · 기준일자 일관성 점검 (2026-11-27)
 
-상태: **점검만 완료, 코드 수정 전.** 1 · 2번은 수정 방향에 대한 사용자 확인이 남아 있다.
+상태: **1 · 2번 수정 완료(2026-11-29, 각 절의 '반영 내용')**. 3번은 현재 상태 유지로 결정했다(2026-11-29).
 
 ## 점검 요청
 
@@ -64,6 +64,22 @@
 7. 검증: `npx tsc -b` + 변경 파일 lint + `npm run verify:user-smlt`. Java 는 여기서 컴파일 불가.
 
 **사용자에게 확인할 것**: 꺼진 터미널을 CAST 리소스(FS · CA · SBD · 출국장 · 보안검색)에서도 완전히 빼는 것이 맞는가?
+→ 요구('전달하지 않아야 한다')대로 완전히 뺀다.
+
+### 반영 내용 (2026-11-29)
+
+- 계약: `UserSmltExecReq.tmnlIdList: TmnlId[]` / `UserSmltExecSearchDto.tmnlIdList: List<TerminalKind>`.
+- 화면 `UserSmltConfig.handleRun`: `tmnlIdList` 에 선택 터미널을 싣고, 세 탭 `collect()` 결과에서 선택 터미널 항목만 보낸다.
+  확인 문구는 선택 터미널 기준이다(둘 다면 'T1/T2 전체'). 저장(`handleSave`)은 그대로 양 터미널을 저장한다 — 저장 요청 타입은 `SmltEditReq`.
+- 서버 `executeUserSmlt`: 빈 목록 · null · 중복은 거부하고 T1 → T2 순으로 정렬한다. 대상이 아닌 터미널의 변경 영역이 있으면 자동 저장 전에 실패한다.
+  `resolveTerminal` 은 대상 터미널만 부른다.
+- 발행: `UserSmltRsrcSnapshotDto.tmnlGrpIdList`(P01 / P03)로 `insertSchdlAtrbFromDaily`(`TMNL_GRP_ID`) · `insertSchdlAtrbFromSrc`(`DECODE(TMNL_ID, 'P02', 'P01', …)`)를 거른다.
+  `transferCheckinRows` 사용자 분기는 같은 번호 FS 에 운항편이 있는 터미널 그룹만 붙인다.
+  보안검색은 한 터미널만이면 001 과 항상 달라 자체 발행된다(의도대로). 입국심사 · 환승보안은 001 참조 그대로다.
+- 결과 수신: `CastFcltWtngRsltCreateServiceImpl` 은 T1 · T2 를 고정으로 돈다. 결과 없는 터미널은 체크인이 0 값 행으로 저장되고
+  출국장 · 보안검색은 기대 시설이 비어 행이 없다 — 코드상 예외 경로는 없지만 실연계로 확인한다.
+- 목업 · 검증: `userSmlt.mock.ts` `execute` 가 같은 규칙을 따르고 꺼진 터미널은 빈 리소스를 발행한다. `verify-user-smlt.mjs` 에 시나리오를 더했다.
+- 남은 일: 사용자 결과 4화면이 꺼진 터미널을 빈 결과(체크인은 0)로 그린다. 공개 조건 조회(`mode=view`)는 실행 터미널을 따로 표시하지 않는다.
 
 ---
 
@@ -94,6 +110,14 @@ if (!executionService.hasCurrentConditions(depQuery, "DEP") && dep.getDptgtList(
 - 운항편 0편인 터미널은 체크인 · 출국장 운영자료 검사도 건너뛴다. 운항편이 있는 터미널은 기존 검사를 유지한다.
 - 1번과 같이 진행하면 '대상 터미널' = 선택 터미널, 아니면 T1 · T2.
 - `npm run verify:user-smlt` 목업(`api/pm/mock/userSmlt.mock.ts` `execute`)에 같은 규칙이 있는지 확인하고 맞춘다.
+
+### 반영 내용 (2026-11-29)
+
+- `resolveTerminal`: 운항편 0편이면 체크인 · 출국장 운영자료 검사 없이 조건을 그대로 돌려준다. 운항편이 있는 터미널은 기존 검사를 유지한다.
+- `executeUserSmlt`: 대상 터미널(= 선택 터미널, 1번) 전부가 0편이면 `"T1 · T2 <ymd> 운항 운영자료가 없습니다."`(한 터미널만 대상이면 그 터미널명)로 실패한다.
+  자동 저장 뒤 검사하지만 같은 트랜잭션이라 함께 롤백된다. 이미 채번한 공통 ID 는 결번으로 남는다(§11.2 허용).
+- 0편 터미널도 체크인 · 출국장 조건은 발행한다(FS 는 운항편이 없어 비고, 환승 체크인도 붙지 않는다). 출국장 레인 기준정보 검사(`checkDptgtLaneTemplate`)는 그대로 적용된다.
+- 목업 `execute` 에 같은 '전부 0편이면 실패' 규칙을 더했다. 목업 운항 자료는 항상 0편보다 많아 검증 스크립트로는 이 분기를 확인하지 못한다.
 
 ---
 
