@@ -10,7 +10,7 @@ import type {
     MapUnitRsltDto,
 } from '@/types/api.types';
 import { formatHhmm } from '@/lib/format';
-import { toCongestionStats } from '@/modules/pm/congestion/view';
+import { toCongestionStats } from '@/modules/pm/congestion';
 import type {
     CongestionLevel,
     DepDay,

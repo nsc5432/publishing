@@ -40,8 +40,11 @@ react/src/
   hooks/             usePageScope, useUserInfo, useBaseInfo, useErrorAlert, useFetched
   lib/               chart, dialog, echarts, format, loading-bar, time-range
   modules/pm/
+    components/              여러 화면 공용 컴포넌트 (StatComparison 등)
     hooks/useTimeline.ts     타임라인 (맵형태보기 · 출국장 공용)
     types/map.types.ts       도면 공용 타입 (마커 · 혼잡 알림 · 터미널)
+    congestion.ts            혼잡 현황 지표 · 평균 비교 (맵형태보기 · 출국장 공용)
+    summary.ts               상단 요약 정보 (요약보기 · 맵형태보기 공용)
     pages/castSmry/<요약화면>/
       types.ts       뷰모델 타입 + 라벨 맵
       view.ts        DTO → 뷰모델 매퍼 + EMPTY_* 기본값
@@ -98,6 +101,7 @@ imports
 | 차트 공통 | `@/lib/chart` (`AXIS_LABEL`, `TOOLTIP_TEXT_STYLE`, `toTooltipItems`, `toStagePosition`, `CHART_FONT_FAMILY`) |
 | 타임라인 | `@/modules/pm/hooks/useTimeline` (화면은 `TIMELINE_RANGE` 만 정의) |
 | 도면 마커·혼잡알림 타입 | `@/modules/pm/types/map.types` |
+| 혼잡 지표 평균 비교 | `@/modules/pm/congestion` (`toCongestionStats`) + `@/modules/pm/components/StatComparison` |
 | 확인/알림 다이얼로그 | `@/lib/dialog` (`dialog.alert`, `dialog.confirm`) |
 
 ## API 조회와 오류 처리

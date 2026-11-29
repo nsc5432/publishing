@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from 'react';
 import { toStagePosition } from '@/lib/chart';
 import { PersonIcon, TimeIcon } from '@/components/icons';
-import { StatComparison } from '@/modules/pm/congestion/StatComparison';
+import { StatComparison } from '@/modules/pm/components/StatComparison';
 import { toLevelKey, toLevelLabel, type DepGateCard, type StatIcon } from '../types';
 
 interface StatGroup {

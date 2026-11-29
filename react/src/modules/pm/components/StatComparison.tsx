@@ -1,4 +1,4 @@
-import type { CongestionStatCmpr } from './types';
+import type { CongestionStatCmpr } from '@/modules/pm/congestion';
 import './StatComparison.css';
 
 interface StatComparisonProps {

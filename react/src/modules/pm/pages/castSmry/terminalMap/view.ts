@@ -1,4 +1,4 @@
-import { toCongestionStats } from '@/modules/pm/congestion/view';
+import { toCongestionStats } from '@/modules/pm/congestion';
 import type {
     CmrcSalesDto,
     CongestionStatus,

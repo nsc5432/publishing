@@ -1,4 +1,4 @@
-import type { CongestionStatCmpr } from '@/modules/pm/congestion/types';
+import type { CongestionStatCmpr } from '@/modules/pm/congestion';
 import type {
     CongestionLevel,
     DepGateMarker,

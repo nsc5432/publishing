@@ -24,7 +24,7 @@ try {
     const { mockCgnCmpr } = await server.ssrLoadModule('/src/api/pm/mock/cgnCmpr.mock.ts');
     const { toDepDay } = await server.ssrLoadModule('/src/modules/pm/pages/castSmry/departureHall/view.ts');
     const { toMapDay } = await server.ssrLoadModule('/src/modules/pm/pages/castSmry/terminalMap/view.ts');
-    const { toCongestionStats } = await server.ssrLoadModule('/src/modules/pm/congestion/view.ts');
+    const { toCongestionStats } = await server.ssrLoadModule('/src/modules/pm/congestion.ts');
 
     for (const terminal of ['T1', 'T2']) {
         const depDto = depHallMock.getDepHall(terminal);

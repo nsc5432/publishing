@@ -1,4 +1,4 @@
-import type { CongestionStat as IslandStat } from '@/modules/pm/congestion/types';
+import type { CongestionStat as IslandStat } from '@/modules/pm/congestion';
 import type {
     CongestionLevel,
     DepGateMarker as BaseDepGateMarker,
@@ -11,7 +11,7 @@ import type {
 import type { CongestionStatus } from '@/types/api.types';
 import type { SummaryInfoCell } from '@/modules/pm/summary';
 
-export type { CongestionStat as IslandStat } from '@/modules/pm/congestion/types';
+export type { CongestionStat as IslandStat } from '@/modules/pm/congestion';
 export type {
     CongestionLevel,
     GateMarker,

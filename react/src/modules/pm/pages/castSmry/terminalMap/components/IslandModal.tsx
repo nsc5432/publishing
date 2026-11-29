@@ -1,4 +1,4 @@
-import { StatComparison } from '@/modules/pm/congestion/StatComparison';
+import { StatComparison } from '@/modules/pm/components/StatComparison';
 import { CounterConIcon, PlusIcon, SelfCheckinIcon } from '@/components/icons';
 import { useModalDismiss } from '../hooks/useModalDismiss';
 import { toLevelKey, toLevelLabel, type FacilityKind, type IslandDetail } from '../types';
