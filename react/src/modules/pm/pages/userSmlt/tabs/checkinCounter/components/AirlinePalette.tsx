@@ -3,19 +3,17 @@ import { useDragScroll } from '../../../hooks/useDragScroll';
 
 interface AirlinePaletteProps {
     airlines: string[];
-    count: number;
+    ready: boolean;
     onPick: (airline: string) => void;
 }
 
 const DRAG_SLOP = 4;
 
-export function AirlinePalette({ airlines, count, onPick }: AirlinePaletteProps) {
+export function AirlinePalette({ airlines, ready, onPick }: AirlinePaletteProps) {
     const [railEl, setRailEl] = useState<HTMLDivElement | null>(null);
     const pointerDownX = useRef(0);
     const rail = useDragScroll(railEl);
     const { sync } = rail;
-
-    const ready = count > 0;
 
     useEffect(() => {
         sync();
@@ -43,8 +41,6 @@ export function AirlinePalette({ airlines, count, onPick }: AirlinePaletteProps)
 
     return (
         <div className={`airpal${ready ? ' is-ready' : ''}`}>
-            <p className="airpal__head">{ready ? `${count}칸에 배정할 항공사` : '항공사'}</p>
-
             <div className={`airpop__rail${rail.scrollable ? ' is-scrollable' : ''}${rail.atStart ? '' : ' is-scrolled'}${rail.atEnd ? ' is-end' : ''}`}>
                 <div
                     ref={setRailEl}
@@ -65,13 +61,7 @@ export function AirlinePalette({ airlines, count, onPick }: AirlinePaletteProps)
                             {airline}
                         </button>
                     ))}
-                    <button
-                        type="button"
-                        data-airline=""
-                        className="airchip airchip--ghost"
-                        aria-disabled={!ready}
-                        onClick={(event) => handleClick(event, '')}
-                    >
+                    <button type="button" data-airline="" className="airchip airchip--ghost" aria-disabled={!ready} onClick={(event) => handleClick(event, '')}>
                         미배정
                     </button>
                 </div>

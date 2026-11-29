@@ -17,12 +17,10 @@ export interface CheckinIsland {
     bagdrop: number;
 }
 
-/** 편집 매트릭스에서 고른 직사각형 칸 범위 (양끝 포함) */
-export interface CellRange {
-    boothFrom: number;
-    boothTo: number;
-    hourFrom: number;
-    hourTo: number;
+/** 편집 Dock 에서 고른 부스(한 줄 안 연속 구간)와 배정할 시각(0~23, 오름차순) */
+export interface BoothSelection {
+    boothNos: number[];
+    hours: number[];
 }
 
 export interface TerminalCheckinCounter extends FlightDemandSummary {

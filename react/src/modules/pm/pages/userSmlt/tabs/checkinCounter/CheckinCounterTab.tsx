@@ -10,7 +10,7 @@ import { useTerminalData } from '../../hooks/useTerminalData';
 import { BLOCK_COLORS, TERMINALS, enabledTerminals, type BlockItem, type SmltTabProps, type TerminalKind } from '../../types';
 import { CheckinCounterEditDock } from './components/CheckinCounterEditDock';
 import { ISLAND_BOOTHS } from './constants';
-import type { CellRange, CheckinIsland, TerminalCheckinCounter } from './types';
+import type { BoothSelection, CheckinIsland, TerminalCheckinCounter } from './types';
 import {
     EMPTY_CHECKIN_COUNTER,
     assignedBoothCount,
@@ -29,7 +29,7 @@ interface DockState {
     terminal: TerminalKind;
     draft: CheckinIsland | null;
     target: string | null;
-    selection: CellRange | null;
+    selection: BoothSelection | null;
     changed: boolean;
 }
 
@@ -151,7 +151,7 @@ export function CheckinCounterTab({
         updateActiveDock((current) => (current.draft ? { ...current, changed: true, draft: { ...current.draft, ...patch } } : current));
     };
 
-    const selectCells = (selection: CellRange | null) => updateActiveDock((current) => ({ ...current, selection }));
+    const selectBooths = (selection: BoothSelection | null) => updateActiveDock((current) => ({ ...current, selection }));
 
     const handleConfirm = () => {
         const { terminal, draft: edited, target } = activeDock;
@@ -165,7 +165,7 @@ export function CheckinCounterTab({
                     ? [...previousIslands[terminal], edited]
                     : previousIslands[terminal].map((island) => (island.label === target ? edited : island)),
         }));
-        setDock({ terminal, draft: edited, target: edited.label, selection: null, changed: false });
+        setDock({ terminal, draft: edited, target: edited.label, selection: activeDock.selection, changed: false });
     };
 
     const handleCancel = () => {
@@ -267,7 +267,7 @@ export function CheckinCounterTab({
                 onPatch={patchDraft}
                 airlines={focusData.airlines}
                 selection={activeDock.selection}
-                onSelectCells={selectCells}
+                onSelectBooths={selectBooths}
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
             />

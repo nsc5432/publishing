@@ -1892,45 +1892,6 @@ html[data-page='userSmlt'] .dock__tmnl svg {
     height: 18px;
 }
 
-html[data-page='userSmlt'] .dock__hint {
-    margin: 0 0 0 auto;
-    font-size: 13px;
-    color: var(--text-mute);
-    white-space: nowrap;
-}
-
-html[data-page='userSmlt'] .dock__guide {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin: 0 0 0 auto;
-    padding: 0 12px;
-    height: 28px;
-    line-height: 28px;
-    border-radius: 999px;
-    background: var(--pm-primary-soft);
-    color: var(--pm-primary);
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-html[data-page='userSmlt'] .dock__guide::before {
-    content: '';
-    display: inline-block;
-    margin-right: 6px;
-    vertical-align: 1px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--pm-primary);
-}
-
-html[data-page='userSmlt'] .dock__guide + .dock__hint {
-    margin-left: 0;
-}
-
 html[data-page='userSmlt'] .dock__empty {
     margin: 0;
     padding: 10px 0 4px;
@@ -1952,10 +1913,6 @@ html[data-page='userSmlt'] .dock__cols {
 
 html[data-page='userSmlt'] .dock[data-editor='departure'] .dock__head {
     flex-wrap: wrap;
-}
-
-html[data-page='userSmlt'] .dock[data-editor='departure'] .dock__hint {
-    white-space: normal;
 }
 
 html[data-page='userSmlt'] .dock[data-editor='departure'] .dock__col:first-child .drow {
@@ -2083,15 +2040,261 @@ html[data-page='userSmlt'] .boothgrid.is-dragging {
 
 @media (min-width: 901px) {
     html[data-page='userSmlt'] .dock[data-editor='checkin'] .dock__cols {
-        grid-template-columns: minmax(0, 1fr) 240px;
+        grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) 220px;
     }
 }
 
-html[data-page='userSmlt'] .dock__note {
-    margin: 2px 0 0;
+/* 체크인 부스는 번호와 '배정'만 보이므로 좁게 둔다 */
+html[data-page='userSmlt'] .dock[data-editor='checkin'] .boothgrid--strip {
+    gap: 3px;
+}
+
+html[data-page='userSmlt'] .dock[data-editor='checkin'] .boothgrid--strip .bcell {
+    padding: 0 1px;
+    font-size: 11px;
+    letter-spacing: -0.3px;
+}
+
+html[data-page='userSmlt'] .dock[data-editor='checkin'] .boothgrid--strip .bcell__no {
+    min-width: 0;
+    padding: 0 2px;
+    font-size: 10px;
+}
+
+html[data-page='userSmlt'] .dsec__more {
+    flex: 0 0 auto;
+    margin-left: auto;
+    height: 24px;
+    padding: 0 10px;
+    border: 1px solid rgba(68, 65, 204, 0.3);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--pm-primary);
     font-size: 12px;
-    line-height: 1.5;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+html[data-page='userSmlt'] .dsec__more:hover {
+    background: var(--pm-primary-soft);
+}
+
+/* 운영시간 · 항공사 — 대표 부스 시간 막대와 눈금 행이 같은 열을 쓴다 */
+html[data-page='userSmlt'] .btime {
+    --bt-label: 40px;
+    --bt-gap: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+html[data-page='userSmlt'] .btime__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 4px;
+    font-size: 14px;
+}
+
+html[data-page='userSmlt'] .btime__label {
     color: var(--text-mute);
+}
+
+html[data-page='userSmlt'] .btime__value {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 700;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html[data-page='userSmlt'] .btime__row {
+    display: grid;
+    grid-template-columns: var(--bt-label) minmax(0, 1fr);
+    gap: var(--bt-gap);
+    align-items: center;
+}
+
+html[data-page='userSmlt'] .btime__booth {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-mute);
+    white-space: nowrap;
+}
+
+html[data-page='userSmlt'] .btime__side {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--pm-primary-soft);
+    color: var(--pm-primary);
+    font-size: 10px;
+    font-style: normal;
+}
+
+html[data-page='userSmlt'] .btime__track {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    gap: var(--bt-gap);
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+}
+
+html[data-page='userSmlt'] .btime__track.is-disabled {
+    cursor: not-allowed;
+}
+
+/* 대표 부스의 항공사를 칠하고, 배정할 시간(is-on)만 진하게 테두리를 두른다 */
+html[data-page='userSmlt'] .btime__slot {
+    height: 24px;
+    min-width: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: var(--cell-c, #fff);
+    color: #3a3d5c;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 22px;
+    white-space: nowrap;
+    transition:
+        opacity 0.15s,
+        border-color 0.15s;
+}
+
+html[data-page='userSmlt'] .btime__slot.is-empty {
+    border-color: #d9dce6;
+    border-style: dashed;
+    background: #fafafd;
+}
+
+/* 같은 항공사 구간의 첫 칸 글자가 다음 칸까지 넘쳐 보이게 위로 올린다 */
+html[data-page='userSmlt'] .btime__slot.is-start {
+    z-index: 1;
+    padding-left: 3px;
+}
+
+/* 배정 시간을 고르면 그 밖의 칸은 흐리게 */
+html[data-page='userSmlt'] .btime__track.has-pick .btime__slot:not(.is-on) {
+    opacity: 0.45;
+}
+
+html[data-page='userSmlt'] .btime__slot.is-on {
+    border-color: var(--pm-primary);
+    border-style: solid;
+    box-shadow: inset 0 0 0 1px var(--pm-primary);
+}
+
+html[data-page='userSmlt'] .btime__slot.is-on.is-empty {
+    background: #ecebff;
+}
+
+html[data-page='userSmlt'] .btime__track:not(.is-disabled):not(.is-dragging) .btime__slot:not(.is-on):hover {
+    border-color: var(--pm-primary-light, #a09eff);
+    opacity: 0.85;
+}
+
+html[data-page='userSmlt'] .btime__note {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-mute);
+    white-space: nowrap;
+}
+
+html[data-page='userSmlt'] .btime__scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #6e747f;
+}
+
+/* 상세 보기 — 아일랜드 부스 36행 × 24시간 (읽기 전용) */
+html[data-page='userSmlt'] .bmodal {
+    gap: 12px;
+    max-width: 1180px;
+    padding: 20px 24px 24px;
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(35, 45, 90, 0.22);
+    user-select: none;
+}
+
+html[data-page='userSmlt'] .bmodal__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+html[data-page='userSmlt'] .bmodal__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+html[data-page='userSmlt'] .bmodal__meta {
+    min-width: 0;
+    font-size: 13px;
+    color: var(--text-mute);
+}
+
+html[data-page='userSmlt'] .bmodal__x {
+    width: 36px;
+    height: 36px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-mute);
+    font-size: 26px;
+    line-height: 1;
+}
+
+html[data-page='userSmlt'] .bmodal__x:hover {
+    background: var(--pm-primary-soft);
+}
+
+html[data-page='userSmlt'] .bmodal__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    font-weight: 700;
+    color: #3a3d5c;
+}
+
+html[data-page='userSmlt'] .bmodal__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+html[data-page='userSmlt'] .bmodal__legend i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+html[data-page='userSmlt'] .bmodal__body {
+    min-height: 0;
+    overflow: auto;
+}
+
+html[data-page='userSmlt'] .bmodal .bmatrix {
+    max-height: none;
+    overflow: visible;
 }
 
 html[data-page='userSmlt'] .bmatrix {
@@ -2150,12 +2353,6 @@ html[data-page='userSmlt'] .bmatrix__booth {
     padding: 0 4px;
 }
 
-html[data-page='userSmlt'] .bmatrix__hour:not(:disabled):hover,
-html[data-page='userSmlt'] .bmatrix__booth:not(:disabled):hover {
-    background: var(--pm-primary-soft);
-    color: var(--pm-primary);
-}
-
 html[data-page='userSmlt'] .bmatrix__side {
     display: inline-flex;
     align-items: center;
@@ -2197,10 +2394,6 @@ html[data-page='userSmlt'] .bmatrix__cell.is-sel {
     box-shadow: inset 0 0 0 1px var(--pm-primary);
 }
 
-html[data-page='userSmlt'] .bmatrix__cell:not(:disabled):hover {
-    border-color: rgba(68, 65, 204, 0.45);
-}
-
 html[data-page='userSmlt'] .airpal {
     display: flex;
     align-items: center;
@@ -2222,19 +2415,6 @@ html[data-page='userSmlt'] .airpal.is-ready {
     border-color: var(--pm-primary);
     background: #fff;
     box-shadow: 0 4px 14px rgba(68, 65, 204, 0.14);
-}
-
-html[data-page='userSmlt'] .airpal__head {
-    flex: 0 0 auto;
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--text-mute);
-    white-space: nowrap;
-}
-
-html[data-page='userSmlt'] .airpal.is-ready .airpal__head {
-    color: var(--pm-primary);
 }
 
 html[data-page='userSmlt'] .airpal .airpop__rail {
@@ -2505,9 +2685,5 @@ html[data-page='userSmlt'] .airpop__rail.is-scrollable.is-end .airpop__grip {
     html[data-page='userSmlt'] .bchart__act {
         padding: 5px 10px;
         font-size: 11px;
-    }
-
-    html[data-page='userSmlt'] .dock__hint {
-        display: none;
     }
 }

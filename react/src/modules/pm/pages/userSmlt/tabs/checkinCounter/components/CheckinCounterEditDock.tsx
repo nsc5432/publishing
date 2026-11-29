@@ -1,13 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { T1WhiteIcon, T2WhiteIcon } from '@/components/icons';
 import type { TerminalKind } from '../../../types';
 import { CountStepper } from '../../../components/CountStepper';
 import { useDockHeight } from '../../../hooks/useDockHeight';
 import { ISLAND_BOOTHS } from '../constants';
-import type { CellRange, CheckinIsland } from '../types';
-import { assignedBoothCount, cellCount, paintBooths } from '../view';
+import type { BoothSelection, CheckinIsland } from '../types';
+import { assignedBoothCount, paintBooths, toBoothSelection, toDefaultSelection } from '../view';
 import { AirlinePalette } from './AirlinePalette';
-import { BoothMatrix } from './BoothMatrix';
+import { BoothGrid } from './BoothGrid';
+import { BoothMatrixModal } from './BoothMatrixModal';
+import { BoothTimeline } from './BoothTimeline';
 
 interface CheckinCounterEditDockProps {
     disabled: boolean;
@@ -22,21 +24,11 @@ interface CheckinCounterEditDockProps {
     onPatch: (next: Partial<CheckinIsland>) => void;
 
     airlines: string[];
-    selection: CellRange | null;
-    onSelectCells: (range: CellRange | null) => void;
+    selection: BoothSelection | null;
+    onSelectBooths: (selection: BoothSelection | null) => void;
 
     onConfirm: () => void;
     onCancel: () => void;
-}
-
-function toGuide(draft: CheckinIsland | null, selection: CellRange | null, changed: boolean) {
-    if (!draft) return '차트의 블록이나 아일랜드 버튼을 눌러 편집할 아일랜드를 고르세요.';
-    if (selection) {
-        const booths = selection.boothFrom === selection.boothTo ? `${selection.boothFrom}번` : `${selection.boothFrom}~${selection.boothTo}번`;
-        return `${booths} 부스 ${selection.hourFrom}~${selection.hourTo + 1}시(${cellCount(selection)}칸)에 배정할 항공사를 고르세요.`;
-    }
-    if (changed) return `변경한 내용은 적용을 눌러 ${draft.label} 아일랜드에 반영하세요.`;
-    return `${draft.label} 아일랜드의 부스 × 시간 칸을 클릭하거나 끌어서 고르세요.`;
 }
 
 export function CheckinCounterEditDock({
@@ -51,42 +43,40 @@ export function CheckinCounterEditDock({
     onPatch,
     airlines,
     selection,
-    onSelectCells,
+    onSelectBooths,
     onConfirm,
     onCancel,
 }: CheckinCounterEditDockProps) {
     const dockRef = useRef<HTMLElement>(null);
+    const [detailOpen, setDetailOpen] = useState(false);
 
     const BadgeIcon = terminal === 'T1' ? T1WhiteIcon : T2WhiteIcon;
 
     useDockHeight(dockRef);
 
-    useEffect(() => {
-        if (!selection) return;
+    // 고른 부스가 없으면 배정된 첫 부스를 기준으로 보인다
+    const current = selection ?? (draft ? toDefaultSelection(draft.booths) : null);
+    const hasHours = (current?.hours.length ?? 0) > 0;
 
-        const handleOutsidePointerDown = (event: Event) => {
-            const target = event.target as Node | null;
-            if (target && dockRef.current?.contains(target)) return;
+    const selectBooths = (boothNos: number[]) => {
+        if (!draft) return;
 
-            onSelectCells(null);
-        };
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onSelectCells(null);
-        };
+        onSelectBooths(toBoothSelection(boothNos));
+    };
 
-        document.addEventListener('pointerdown', handleOutsidePointerDown);
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('pointerdown', handleOutsidePointerDown);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [selection, onSelectCells]);
+    const pickHours = (hours: number[]) => {
+        if (!current) return;
+
+        onSelectBooths({ ...current, hours });
+    };
 
     const assignAirline = (airline: string) => {
-        if (disabled || !draft || !selection) return;
+        if (disabled || !draft || !current || !hasHours) return;
 
-        onPatch({ booths: paintBooths(draft.booths, selection, airline) });
+        onPatch({ booths: paintBooths(draft.booths, current, airline) });
     };
+
+    const selectedBoothNos = current?.boothNos ?? [];
 
     return (
         <section ref={dockRef} className="dock" data-editor="checkin" aria-label="아일랜드 편집">
@@ -106,46 +96,58 @@ export function CheckinCounterEditDock({
                                 aria-pressed={selected.includes(code)}
                                 onClick={() => onSelect(code)}
                             >
-                                <i
-                                    className="gatepick__dot"
-                                    style={island ? { background: `var(--${island.color})` } : undefined}
-                                    aria-hidden="true"
-                                />
+                                <i className="gatepick__dot" style={island ? { background: `var(--${island.color})` } : undefined} aria-hidden="true" />
                                 {code}
                             </button>
                         );
                     })}
                 </div>
-                {!disabled && (
-                    <p className="dock__guide" role="status">
-                        {toGuide(draft, selection, changed)}
-                    </p>
-                )}
             </div>
 
             {draft === null ? (
-                <p className="dock__empty">편집할 아일랜드를 위의 차트에서 선택해주세요.</p>
+                <p className="dock__empty">편집할 아일랜드가 없습니다.</p>
             ) : (
                 <>
                     <div className="dock__cols">
                         <section className="dock__col">
                             <p className="dsec__title">
                                 {draft.label} 아일랜드 {assignedBoothCount(draft)}대 / {ISLAND_BOOTHS}대
-                                <span className="dsec__hint">부스 × 시간(1시간) 칸을 끌어서 선택 · 머리글을 누르면 줄 전체</span>
                             </p>
 
-                            <BoothMatrix booths={draft.booths} airlines={airlines} selection={selection} onSelect={onSelectCells} disabled={disabled} />
+                            <div className="booths">
+                                <div className="booths__row">
+                                    <span className="booths__side">L</span>
+                                    <BoothGrid booths={draft.booths} side="L" selected={selectedBoothNos} onSelect={selectBooths} disabled={disabled} />
+                                </div>
 
-                            {!disabled && <AirlinePalette airlines={airlines} count={cellCount(selection)} onPick={assignAirline} />}
+                                <span className="booths__spine" aria-hidden="true" />
+
+                                <div className="booths__row">
+                                    <span className="booths__side">R</span>
+                                    <BoothGrid booths={draft.booths} side="R" selected={selectedBoothNos} onSelect={selectBooths} disabled={disabled} />
+                                </div>
+                            </div>
                         </section>
 
                         <section className="dock__col">
                             <p className="dsec__title">
-                                셀프 서비스<span className="dsec__hint">아일랜드별</span>
+                                운영시간 / 항공사
+                                <button type="button" className="dsec__more" onClick={() => setDetailOpen(true)}>
+                                    상세 보기
+                                </button>
                             </p>
-                            <CountStepper label="셀프체크인 키오스크" value={draft.kiosk} onChange={(kiosk) => onPatch({ kiosk })} disabled={disabled} />
+
+                            {current && <BoothTimeline island={draft} airlines={airlines} selection={current} onPickHours={pickHours} disabled={disabled} />}
+
+                            {!disabled && <AirlinePalette airlines={airlines} ready={hasHours} onPick={assignAirline} />}
+                        </section>
+
+                        <section className="dock__col">
+                            <p className="dsec__title">
+                                셀프 서비스
+                            </p>
+                            <CountStepper label="셀프체크인" value={draft.kiosk} onChange={(kiosk) => onPatch({ kiosk })} disabled={disabled} />
                             <CountStepper label="셀프백드롭" value={draft.bagdrop} onChange={(bagdrop) => onPatch({ bagdrop })} disabled={disabled} />
-                            <p className="dock__note">키오스크 · 셀프백드롭의 운영시간과 항공사는 일일 시뮬레이션 정책을 따릅니다.</p>
                         </section>
                     </div>
 
@@ -159,6 +161,8 @@ export function CheckinCounterEditDock({
                     </div>
                 </>
             )}
+
+            {detailOpen && draft && <BoothMatrixModal island={draft} airlines={airlines} onClose={() => setDetailOpen(false)} />}
         </section>
     );
 }

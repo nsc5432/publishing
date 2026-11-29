@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { T1WhiteIcon, T2WhiteIcon } from '@/components/icons';
 import { CountStepper } from '../../../components/CountStepper';
 import { TimeBar } from '../../../components/TimeBar';
-import { formatOperating } from '../../../format';
 import { useDockHeight } from '../../../hooks/useDockHeight';
 import type { TerminalKind } from '../../../types';
 import type { DepartureGate } from '../types';
@@ -23,12 +22,6 @@ const GATE_NOS: Record<TerminalKind, number[]> = {
     T1: [1, 2, 3, 4, 5, 6],
     T2: [1, 2],
 };
-
-function toGuide(draft: DepartureGate, changed: boolean) {
-    if (draft.off) return `${draft.no}번 출국장은 미사용입니다. 사용으로 바꾸면 운영시간을 정할 수 있습니다.`;
-    if (changed) return '변경한 내용은 적용을 눌러 반영하세요.';
-    return `${draft.no}번 출국장의 운영시간을 끌어서 정하고 검색대 수를 조정하세요.`;
-}
 
 export function DepartureEditDock({ disabled, terminal, gates, draft, changed, onSelect, onPatch, onConfirm, onCancel }: DepartureEditDockProps) {
     const dockRef = useRef<HTMLElement>(null);
@@ -63,12 +56,6 @@ export function DepartureEditDock({ disabled, terminal, gates, draft, changed, o
                         );
                     })}
                 </div>
-                {!disabled && (
-                    <p className="dock__guide" role="status">
-                        {toGuide(draft, changed)}
-                    </p>
-                )}
-                <span className="dock__hint">{formatOperating(terminal, draft.ranges)}</span>
             </div>
 
             <div className="dock__cols">
@@ -101,14 +88,14 @@ export function DepartureEditDock({ disabled, terminal, gates, draft, changed, o
 
                 <section className="dock__col">
                     <p className="dsec__title">
-                        운영시간<span className="dsec__hint">1시간 단위</span>
+                        운영시간
                     </p>
                     <TimeBar label="선택 범위" ranges={draft.ranges} onChange={(ranges) => onPatch({ ranges })} disabled={disabled || draft.off} />
                 </section>
 
                 <section className="dock__col">
                     <p className="dsec__title">
-                        검색대 구성<span className="dsec__hint">{draft.no}번 출국장 소속</span>
+                        검색대 구성
                     </p>
                     <CountStepper label="일반" value={draft.gnrlSrchCntom} onChange={(gnrlSrchCntom) => onPatch({ gnrlSrchCntom })} disabled={disabled} />
                     <CountStepper
