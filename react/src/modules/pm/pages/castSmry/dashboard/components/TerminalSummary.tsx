@@ -300,7 +300,7 @@ export function TerminalSummary({ terminal, data, hhmm, category, titleCategory,
                     </div>
                 </div>
 
-                <div className="fclt-cards">
+                <div className="fclt-cards" data-terminal={terminal}>
                     {view.fcltCards.map((fcltCard) => (
                         <FcltCard
                             key={fcltCard.fcltType}

@@ -2343,6 +2343,14 @@ html[data-page='dashboard'] .fclt-gauge-ribbon {
     pointer-events: none;
 }
 
+html[data-page='dashboard'] .fclt-cards[data-terminal='T1'] .fclt-gauge-case:not(.is-rec) .fclt-gauge-ribbon {
+    background: #2563eb;
+}
+
+html[data-page='dashboard'] .fclt-cards[data-terminal='T2'] .fclt-gauge-case:not(.is-rec) .fclt-gauge-ribbon {
+    background: #0d9488;
+}
+
 html[data-page='dashboard'] .fclt-gauge-case.is-rec .fclt-gauge-ribbon {
     background: #e00000;
 }
