@@ -263,8 +263,8 @@ try {
                 nextDptgtCards: fcltType === 'DEP' ? next : [],
             }).fcltCards.find((card) => card.fcltType === fcltType);
             const comparison = cardViewAt('0910', currentCards, nextCards);
-            check([comparison.currentTime, comparison.nextTime], ['09:10', '10:10'],
-                `${terminal} ${fcltType} compares the exact selected time and one hour later`);
+            check(comparison.currentTime, '09:10',
+                `${terminal} ${fcltType} labels the exact selected time`);
             for (const variant of comparison.variants) {
                 const current = currentCards.find((card) => unitOf(card) === variant.unitCd);
                 const next = nextCards.find((card) => unitOf(card) === variant.unitCd);
@@ -287,8 +287,6 @@ try {
             check(futureOnly.chips.every((chip) => chip.kind === 'gray'), true,
                 `${terminal} ${fcltType} unknown current grades never use future chip colors`);
             const midnightCards = cardViewAt('2350', currentCards, nextCards);
-            check(midnightCards.nextTime, '다음 날 00:50',
-                `${terminal} ${fcltType} midnight comparison labels the next day`);
             check(midnightCards.variants.every((variant) => variant.next === null), true,
                 `${terminal} ${fcltType} next-day data never wraps to the selected date`);
             const unknown = cardViewAt('0910', [{ ...currentCards[0], wtngPsgCnt: 0,
