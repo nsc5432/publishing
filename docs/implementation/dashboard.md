@@ -16,9 +16,10 @@
 - 상단 '일일 운항계획' 카드(`HeaderInfoCards`)는 체크인 배정 조건을 걸지 않은 대상 편 전체다(`CastDsbdMapper.retrieveFltPlanSmry`, 2026-11-29). 운항편 = 출발 + 도착이 맞도록 출발 · 총계를 함께 바꿨다.
   터미널 패널의 운항편 · 여객수 · 전일 · 전주 비교 · 탑승률도 같은 쿼리를 터미널별(`getFltTmnlIdList`)로 읽어 T1 + T2 = 상단 출발이 된다(2026-11-30).
   시간대 차트 · 요약 구간은 계산 기준(`retrieveFltSmry`, 배정 없는 출발편 제외)을 그대로 쓴다. 패널 값과 차트 합의 차이가 배정 누락으로 빠진 국제선 출발편이다.
-- Topbar 의 `실행경과` 버튼(`.btn-run`)은 일일 · 사용자 실행을 조회할 때 보인다(일자 제한 없음).
+- Topbar 의 `실행경과` 버튼(`.btn-run`)은 사용자 실행, 그리고 **금일 일자** 일일 실행을 조회할 때 보인다
+  (서버도 지난 일자 일일 실행 조회는 오류로 돌려준다).
   배지는 `DsbdBaseInfoDto.exclFltCnt`(빠진 출발편 수)이고 팝업과 같은 현재 원천 조회로 센다.
-  원천을 읽지 못하면 null(배지 없음)이고 기준정보 조회는 실패하지 않는다(`CastSmryServiceImpl.retrieveExclFltCnt`).
+  지난 일자 일일 실행이거나 원천을 읽지 못하면 null(배지 없음)이고 기준정보 조회는 실패하지 않는다(`CastSmryServiceImpl.retrieveExclFltCnt`).
 - 팝업(`SmltExcnRptModal`, 시안 B)은 `/smry/retrieveSmltExcnRpt` 한 번으로 받는다. 터미널별로 출발편(반영 · 제외) · 아일랜드별 배정 카운터 · 출국장 운영 · 출국장별 보안검색대를 같은 24시간 축에 쌓고,
   시각을 누르면 오른쪽 패널이 그 시각의 편 · 제외 사유 · 운영 수량으로 바뀐다. 제외 편 전체는 아래 접이식 표다.
 - 원천: 일일은 운영 원천을 실행 일자로 다시 읽은 운항편 · 체크인 배정(FS001 · CA001 과 같은 조각), 사용자는 발행 원천(`SCHDL_ATRB` · `CKNCT_ATRB`)이다([실행경과 조회 원천](cast-integration.md#실행경과-조회-원천)).

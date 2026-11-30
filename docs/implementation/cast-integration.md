@@ -37,7 +37,7 @@ FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되
 2026-11-29 에 응답 행을 `TN_PM_SMLT_DALY_*` 에 남기는 기록을 두었다가 2026-11-30 에 걷어냈다([제거 DDL](../../java/ddl/2026-11-30-remove-daly-rsrc-snap.sql)).
 리소스별 마지막 1건만 둘 수 있어 이미 결과와 어긋날 수 있었고, CAST 응답마다 수천 행 INSERT 가 붙었다.
 
-- 일일 실행경과는 운영 원천을 실행 일자(`EXCN_YMD`)로 다시 읽는다. 운항편은 FS001 렌더 조각(`dailyFlightScheduleRows`), 체크인 배정은 CA001 원천(`cknctDailyAlotRows`)이다
+- 일일 실행경과는 금일 일자 실행만 열고, 운영 원천을 실행 일자(`EXCN_YMD`)로 다시 읽는다. 운항편은 FS001 렌더 조각(`dailyFlightScheduleRows`), 체크인 배정은 CA001 원천(`cknctDailyAlotRows`)이다
   (`CastSmltExcnRptMapper.retrieveFltList` · `retrieveChknHourList`, `daily = true`). 실행 이후 예측 시각 · 여객수 · 배정이 바뀐 편은 CAST 가 받은 자료와 다르다.
   FS001 조각을 그대로 돌리므로 조회가 FS001 응답만큼 걸린다.
 - 제외 편은 일일 · 사용자 모두 저장하지 않고, 조회할 때 같은 판정 조각(`CastSmltExcnRptMapper.fltExclBase`)을 실행 일자로 돌린다(`exclFltRows`).
