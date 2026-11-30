@@ -4092,7 +4092,7 @@ html[data-page='dashboard'] .trow.sel {
 .exr-head {
     display: flex;
     flex: none;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
     padding: 18px 26px 12px;
@@ -4116,32 +4116,6 @@ html[data-page='dashboard'] .trow.sel {
 .exr-title strong {
     font-size: 20px;
     font-weight: 700;
-}
-
-.exr-meta {
-    color: var(--exr-muted);
-    font-size: 13px;
-}
-
-.exr-meta b {
-    color: var(--exr-ink);
-    font-weight: 500;
-}
-
-.exr-rsrc {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.exr-rsrc span {
-    padding: 1px 7px;
-    border: 1px solid var(--exr-line);
-    border-radius: 6px;
-    color: var(--exr-muted);
-    background: var(--exr-soft);
-    font-family: ui-monospace, Consolas, monospace;
-    font-size: 11.5px;
 }
 
 .exr-head-side {
@@ -4276,14 +4250,6 @@ html[data-page='dashboard'] .trow.sel {
     font-weight: 500;
 }
 
-.exr-kpi-s {
-    overflow: hidden;
-    color: var(--exr-faint);
-    font-size: 12px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .exr-kpi.is-bad {
     border-color: #f3c4c4;
     background: #fffafa;
@@ -4375,6 +4341,31 @@ html[data-page='dashboard'] .trow.sel {
     margin-top: 2px;
     padding-top: 0;
     border-top: 0;
+}
+
+.exr-legend {
+    display: inline-flex;
+    gap: 10px;
+}
+
+.exr-legend > span {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.exr-legend i {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+}
+
+.exr-legend-in {
+    background: var(--exr-purple);
+}
+
+.exr-legend-ex {
+    background: var(--exr-bad);
 }
 
 .exr-row-empty {
@@ -4491,33 +4482,6 @@ html[data-page='dashboard'] .trow.sel {
 .exr-mini b {
     font-size: 16px;
     font-variant-numeric: tabular-nums;
-}
-
-.exr-side-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-.exr-alns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-.exr-alns span {
-    padding: 0 6px;
-    border-radius: 4px;
-    color: var(--exr-muted);
-    background: var(--exr-soft);
-    font-size: 11.5px;
-}
-
-.exr-alns b {
-    color: var(--exr-ink);
-    font-family: ui-monospace, Consolas, monospace;
-    font-weight: 500;
 }
 
 .exr-list {
@@ -4648,12 +4612,6 @@ html[data-page='dashboard'] .trow.sel {
     font-variant-numeric: tabular-nums;
 }
 
-.exr-table .exr-why {
-    min-width: 260px;
-    color: var(--exr-muted);
-    white-space: normal;
-}
-
 .exr-state {
     display: flex;
     flex: 1;
@@ -4680,15 +4638,10 @@ html[data-page='dashboard'] .trow.sel {
     display: flex;
     flex: none;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 12px;
     padding: 10px 26px;
     border-top: 1px solid var(--exr-line);
-}
-
-.exr-foot-note {
-    color: var(--exr-faint);
-    font-size: 12px;
 }
 
 .exr-close {

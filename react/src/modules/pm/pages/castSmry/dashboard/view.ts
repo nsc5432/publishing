@@ -20,10 +20,7 @@ import type {
 import { toDsbdSummaryInfo, toDsbdSummaryTip } from '@/modules/pm/summary';
 import { formatCount, formatDateTime, formatDiff, formatHhmm, formatMinutes, formatYmd, pad2, stepHhmm } from '@/lib/format';
 import {
-    EXCN_EXCL_REASON_LABEL,
-    EXCN_EXCL_REASON_SHORT,
     FCLT_QUEUE_LABEL,
-    SIMULATION_LABEL,
     SMRY_INTRVL_MIN,
     SUMMARY_SCOPE,
     SUMMARY_TARGET_LABEL,
@@ -828,7 +825,6 @@ export function toQueueBarDetail(view: FcltQueueScenarioView, bar: QueueBarView)
 
 const EXCN_HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const EXCN_MIN_PER_DAY = 24 * 60;
-const RSRC_ID_PREFIX = 'FacilityOpeningTable_';
 
 interface ExcnFltSrc {
     tmnlId: string;
@@ -871,20 +867,6 @@ function toExclReasons(dto: SmltExcnExclFltDto): ExcnExclReason[] {
     if (reasons.length === 0) reasons.push('changed');
 
     return reasons;
-}
-
-function toExclBasis(dto: SmltExcnExclFltDto, reasons: ExcnExclReason[], tmnl: TerminalKind, windowText: string): string {
-    return reasons
-        .map((reason) => {
-            if (reason === 'seat') return '좌석수 0 또는 미입력';
-            if (reason === 'psg') return '실탑승 · 예약 여객 모두 0';
-            if (reason === 'changed') return '지금 원천으로는 좌석 · 여객 · 체크인 배정 조건을 모두 충족';
-
-            const scope = dto.tmnlId === 'P02' ? `탑승동은 T1 배정으로 판정 · T1 ${dto.alnCd}` : `${tmnl} ${dto.alnCd}`;
-
-            return dto.alnCknctAlotYn === 'Y' ? `${scope} 배정이 체크인 구간 ${windowText}과 겹치지 않음` : `${scope} 배정이 당일 없음`;
-        })
-        .join(' · ');
 }
 
 function toExcnFltBase(dto: ExcnFltSrc, excnYmd: string) {
@@ -965,7 +947,7 @@ function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
         .forEach((flt) => {
             const { baseMin, view } = toExcnFltBase(flt, dto.excnYmd);
             const psgCnt = flt.psgCnt ?? 0;
-            sorted.push({ baseMin, view: { ...view, psgCnt, psgText: `${formatCount(psgCnt)}명`, excluded: false, reasons: [], basisText: '' } });
+            sorted.push({ baseMin, view: { ...view, psgCnt, psgText: `${formatCount(psgCnt)}명`, excluded: false, reasons: [] } });
         });
 
     dto.exclFltList
@@ -974,8 +956,7 @@ function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
             const { baseMin, view } = toExcnFltBase(flt, dto.excnYmd);
             const reasons = toExclReasons(flt);
             const psgCnt = Math.max(flt.brdgPsgCnt ?? 0, flt.rsvtPsgCnt ?? 0);
-            const basisText = toExclBasis(flt, reasons, tmnl, view.chknWindowText);
-            sorted.push({ baseMin, view: { ...view, psgCnt, psgText: `${formatCount(psgCnt)}명`, excluded: true, reasons, basisText } });
+            sorted.push({ baseMin, view: { ...view, psgCnt, psgText: `${formatCount(psgCnt)}명`, excluded: true, reasons } });
         });
 
     sorted.sort((a, b) => a.baseMin - b.baseMin || a.view.fltNm.localeCompare(b.view.fltNm));
@@ -991,34 +972,14 @@ function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
     const counterByHour = EXCN_HOURS.map((hour) => islands.reduce((acc, row) => acc + row.counts[hour], 0));
     const counterPeak = Math.max(0, ...counterByHour);
     const openGates = gates.filter((gate) => gate.open.some(Boolean));
-    const psgSum = included.reduce((acc, flt) => acc + flt.psgCnt, 0);
-    const reasonSub = (Object.keys(EXCN_EXCL_REASON_LABEL) as ExcnExclReason[])
-        .filter((reason) => reason !== 'changed' || reasonCounts.changed > 0)
-        .map((reason) => `${EXCN_EXCL_REASON_SHORT[reason]} ${reasonCounts[reason]}`)
-        .join(' · ');
 
     const kpis: ExcnKpi[] = [
-        {
-            label: '계산 반영 출발편',
-            value: formatCount(included.length),
-            unit: '편',
-            sub: `여객 ${formatCount(psgSum)}명 · 항공사 ${new Set(included.map((flt) => flt.alnCd)).size}곳`,
-        },
+        { label: '반영 출발편', value: formatCount(included.length), unit: '편' },
         dto.exclRcrdYn === 'Y'
-            ? { label: '제외 출발편', value: formatCount(excluded.length), unit: '편', sub: reasonSub, tone: excluded.length > 0 ? 'bad' : undefined }
-            : { label: '제외 출발편', value: '-', unit: '', sub: '기록 없음' },
-        {
-            label: '체크인카운터 배정',
-            value: formatCount(counterPeak),
-            unit: '대',
-            sub: counterPeak > 0 ? `최대 ${pad2(counterByHour.indexOf(counterPeak))}시 · 아일랜드 ${islands.length}개` : '배정 없음',
-        },
-        {
-            label: '출국장 · 보안검색',
-            value: formatCount(openGates.length),
-            unit: '곳',
-            sub: `보안검색대 ${formatCount(openGates.reduce((acc, gate) => acc + gate.scshCntom, 0))}대`,
-        },
+            ? { label: '제외 출발편', value: formatCount(excluded.length), unit: '편', tone: excluded.length > 0 ? 'bad' : undefined }
+            : { label: '제외 출발편', value: '-', unit: '' },
+        { label: '체크인카운터 배정', value: formatCount(counterPeak), unit: '대' },
+        { label: '출국장 · 보안검색대', value: formatCount(openGates.length), unit: '곳' },
     ];
 
     return {
@@ -1034,7 +995,6 @@ function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
         flights,
         excluded,
         reasonCounts,
-        reasonSummary: reasonSub,
     };
 }
 
@@ -1067,18 +1027,9 @@ export function toSmltExcnRptView(dto: SmltExcnRptDto): SmltExcnRptView {
     }
 
     const tmnls: Record<TerminalKind, ExcnTmnlView> = { T1: toExcnTmnlView('T1', dto), T2: toExcnTmnlView('T2', dto) };
-    const planEnd = dto.planEndDt && dto.planEndDt.length === 14 ? formatDateTime(dto.planEndDt).slice(11) : '';
 
     return {
-        simulationLabel: SIMULATION_LABEL[toSimulationType(dto.smltType)],
-        excnYmdText: formatYmd(dto.excnYmd, '-'),
-        planText: dto.planBgngDt ? `${formatDateTime(dto.planBgngDt)}${planEnd ? ` ~ ${planEnd}` : ''}` : '-',
-        rsrcIds: dto.rsrcIdList.map((rsrcId) => rsrcId.replace(RSRC_ID_PREFIX, '')),
         notices,
-        footNote:
-            dto.smltType === 'USER'
-                ? '운항편 · 체크인 배정 · 출국장 · 보안검색은 이 실행이 발행한 리소스, 제외 출발편은 현재 운항 원천 기준입니다. 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.'
-                : '운항편 · 체크인 배정 · 제외 판정은 마지막 FS001 · CA001 응답 때의 원천 기준입니다. 출국장 운영시간 · 보안검색대 수는 운영자료를 지금 다시 읽은 값이고, 보안검색대는 시간대 구분 없이 운영 시간 동안 같은 수량입니다.',
         exclRcrd: dto.exclRcrdYn === 'Y',
         tmnls,
         defaultTmnl: tmnls.T1.hasData || !tmnls.T2.hasData ? 'T1' : 'T2',

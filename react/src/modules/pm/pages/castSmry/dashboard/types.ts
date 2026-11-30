@@ -327,14 +327,6 @@ export const EXCN_EXCL_REASON_LABEL: Record<ExcnExclReason, string> = {
     changed: '실행 후 원천 변경',
 };
 
-/** KPI 한 줄 요약용 */
-export const EXCN_EXCL_REASON_SHORT: Record<ExcnExclReason, string> = {
-    alot: '배정 누락',
-    seat: '좌석 없음',
-    psg: '여객 없음',
-    changed: '원천 변경',
-};
-
 export interface ExcnFltView {
     key: string;
     fltNm: string;
@@ -354,8 +346,6 @@ export interface ExcnFltView {
     psgCnt: number;
     excluded: boolean;
     reasons: ExcnExclReason[];
-    /** 사유별 근거 문장 */
-    basisText: string;
 }
 
 export interface ExcnIslandRow {
@@ -378,7 +368,6 @@ export interface ExcnKpi {
     label: string;
     value: string;
     unit: string;
-    sub: string;
     tone?: 'bad';
 }
 
@@ -396,17 +385,10 @@ export interface ExcnTmnlView {
     flights: ExcnFltView[];
     excluded: ExcnFltView[];
     reasonCounts: Record<ExcnExclReason, number>;
-    /** 사유별 건수 한 줄 (원천 변경은 있을 때만) */
-    reasonSummary: string;
 }
 
 export interface SmltExcnRptView {
-    simulationLabel: string;
-    excnYmdText: string;
-    planText: string;
-    rsrcIds: string[];
     notices: string[];
-    footNote: string;
     /** 제외 운항편 기록 유무 — 없으면 '0편' 이 아니라 '기록 없음' 이다 */
     exclRcrd: boolean;
     tmnls: Record<TerminalKind, ExcnTmnlView>;

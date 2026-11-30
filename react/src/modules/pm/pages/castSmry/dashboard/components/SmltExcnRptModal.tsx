@@ -53,9 +53,7 @@ function reasonText(flt: ExcnFltView): string {
 }
 
 /**
- * 요약보기 '실행경과' — 24시간 통합 타임라인(시안 B).
- * 왼쪽은 출발편(반영 · 제외) · 아일랜드별 배정 카운터 · 출국장 운영 · 보안검색대를 같은 시간축으로 쌓고,
- * 시각을 누르면 오른쪽 패널이 그 시각의 편 · 제외 사유 · 운영 수량으로 바뀐다. 제외 편 전체는 아래 접이식 표에 둔다.
+ * 실행경과
  */
 export function SmltExcnRptModal({ smltId, smltType, onClose }: SmltExcnRptModalProps) {
     const { view, error, retry } = useSmltExcnRpt(smltId, smltType);
@@ -80,25 +78,7 @@ export function SmltExcnRptModal({ smltId, smltType, onClose }: SmltExcnRptModal
                             <DialogTitle asChild>
                                 <strong>실행경과</strong>
                             </DialogTitle>
-                            {view && (
-                                <>
-                                    <span className="exr-chip exr-chip--p">{view.simulationLabel}</span>
-                                    <span className="exr-meta">
-                                        기준일자 <b>{view.excnYmdText}</b>
-                                    </span>
-                                    <span className="exr-meta">
-                                        실행 <b>{view.planText}</b>
-                                    </span>
-                                </>
-                            )}
                         </div>
-                        {view && (
-                            <div className="exr-rsrc" aria-label="사용한 리소스">
-                                {view.rsrcIds.map((rsrcId) => (
-                                    <span key={rsrcId}>{rsrcId}</span>
-                                ))}
-                            </div>
-                        )}
                     </div>
                     <div className="exr-head-side">
                         <div className="exr-seg" role="group" aria-label="터미널">
@@ -125,7 +105,6 @@ export function SmltExcnRptModal({ smltId, smltType, onClose }: SmltExcnRptModal
                                             {kpi.value}
                                             {kpi.unit && <small>{kpi.unit}</small>}
                                         </span>
-                                        <span className="exr-kpi-s">{kpi.sub}</span>
                                     </div>
                                 ))}
                             </div>
@@ -163,7 +142,6 @@ export function SmltExcnRptModal({ smltId, smltType, onClose }: SmltExcnRptModal
                 )}
 
                 <footer className="exr-foot">
-                    <span className="exr-foot-note">{view?.footNote ?? ''}</span>
                     <DialogClose className="exr-close">닫기</DialogClose>
                 </footer>
             </DialogContent>
@@ -175,7 +153,6 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
     const fltMax = Math.max(1, ...HOURS.map((item) => tv.hourIncl[item] + tv.hourExcl[item]));
     const sel = (item: number) => (item === hour ? ' is-sel' : '');
 
-    // 칸이 수백 개라 칸마다 핸들러를 달지 않고 data-h 로 위임한다. 키보드는 시각 머리글 버튼으로 고른다
     const handleClick = (event: MouseEvent<HTMLDivElement>) => {
         const cell = (event.target as HTMLElement).closest<HTMLElement>('[data-h]');
         if (cell?.dataset.h) onSelect(Number(cell.dataset.h));
@@ -191,7 +168,17 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
             ))}
 
             <div className="exr-grp exr-grp--first">
-                출발편 <span>보라 반영 · 빨강 제외</span>
+                출발편
+                <span className="exr-legend">
+                    <span>
+                        <i className="exr-legend-in" />
+                        반영
+                    </span>
+                    <span>
+                        <i className="exr-legend-ex" />
+                        제외
+                    </span>
+                </span>
             </div>
             <span className="exr-rl">편수</span>
             {HOURS.map((item) => {
@@ -208,7 +195,7 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
             })}
 
             <div className="exr-grp">
-                체크인카운터 <span>아일랜드별 배정 카운터 수 · 칸에 올리면 배정 항공사</span>
+                체크인카운터
             </div>
             {tv.islands.length === 0 && <div className="exr-row-empty">배정 기록이 없습니다.</div>}
             {tv.islands.map((row) => (
@@ -234,7 +221,7 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
             ))}
 
             <div className="exr-grp">
-                출국장 운영 <span>빗금은 미운영</span>
+                출국장 운영
             </div>
             {tv.gates.length === 0 && <div className="exr-row-empty">출국장 조건이 없습니다.</div>}
             {tv.gates.map((gate) => (
@@ -254,7 +241,7 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
             ))}
 
             <div className="exr-grp">
-                보안검색 <span>출국장별 보안검색대 수 · 운영 시간 동안 같은 수량</span>
+                보안검색
             </div>
             {tv.gates.map((gate) => (
                 <Fragment key={gate.dptgtNo}>
@@ -276,15 +263,9 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
 
 function HourPanel({ tv, hour }: HourPanelProps) {
     const flights = tv.flights.filter((flt) => flt.hour === hour);
-    const included = flights.filter((flt) => !flt.excluded);
-    const exclCnt = flights.length - included.length;
     const counters = tv.islands.reduce((acc, row) => acc + row.counts[hour], 0);
     const openGates = tv.gates.filter((gate) => gate.open[hour]);
     const lanes = openGates.reduce((acc, gate) => acc + gate.scshCntom, 0);
-
-    const alnCounts = new Map<string, number>();
-    included.forEach((flt) => alnCounts.set(flt.alnCd, (alnCounts.get(flt.alnCd) ?? 0) + 1));
-    const alnList = [...alnCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
     return (
         <aside className="exr-side" aria-live="polite">
@@ -306,20 +287,6 @@ function HourPanel({ tv, hour }: HourPanelProps) {
                         <b>{formatCount(lanes)}대</b>
                     </div>
                 </div>
-                <div className="exr-side-chips">
-                    <span className="exr-chip exr-chip--p">반영 {included.length}편</span>
-                    {exclCnt > 0 && <span className="exr-chip exr-chip--bad">제외 {exclCnt}편</span>}
-                    <span className="exr-muted">여객 {formatCount(included.reduce((acc, flt) => acc + flt.psgCnt, 0))}명</span>
-                </div>
-                {alnList.length > 0 && (
-                    <div className="exr-alns">
-                        {alnList.map(([alnCd, count]) => (
-                            <span key={alnCd}>
-                                <b>{alnCd}</b> {count}
-                            </span>
-                        ))}
-                    </div>
-                )}
             </div>
             <ul className="exr-list">
                 {flights.length === 0 && <li className="exr-list-empty">이 시각에 출발편이 없습니다.</li>}
@@ -333,9 +300,7 @@ function HourPanel({ tv, hour }: HourPanelProps) {
                         </span>
                         <FltTime flt={flt} />
                         {flt.excluded ? (
-                            <span className="exr-fl-why">
-                                {reasonText(flt)} · {flt.basisText}
-                            </span>
+                            <span className="exr-fl-why">{reasonText(flt)}</span>
                         ) : (
                             <span className="exr-fl-note">
                                 체크인 {flt.chknWindowText} · 여객 {flt.psgText}
@@ -354,12 +319,7 @@ function ExclList({ tv, recorded }: ExclListProps) {
             <summary>
                 제외 출발편
                 {recorded ? (
-                    <>
-                        <span className={`exr-chip ${tv.excluded.length > 0 ? 'exr-chip--bad' : 'exr-chip--g'}`}>{tv.excluded.length}편</span>
-                        <span className="exr-muted">
-                            {tv.tmnl} · {tv.reasonSummary}
-                        </span>
-                    </>
+                    <span className={`exr-chip ${tv.excluded.length > 0 ? 'exr-chip--bad' : 'exr-chip--g'}`}>{tv.excluded.length}편</span>
                 ) : (
                     <span className="exr-muted">기록 없음</span>
                 )}
@@ -375,7 +335,6 @@ function ExclList({ tv, recorded }: ExclListProps) {
                                 <th>체크인 구간</th>
                                 <th className="num">여객</th>
                                 <th>제외 사유</th>
-                                <th>근거</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -398,7 +357,6 @@ function ExclList({ tv, recorded }: ExclListProps) {
                                             </span>
                                         ))}
                                     </td>
-                                    <td className="exr-why">{flt.basisText}</td>
                                 </tr>
                             ))}
                         </tbody>
