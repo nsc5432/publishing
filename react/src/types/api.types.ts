@@ -395,15 +395,6 @@ export interface SmltExcnRptDto extends JsonResponse {
     planBgngDt: string | null;
     planEndDt: string | null;
     rsrcIdList: string[];
-    /** 운항편 기록 유무 (일일: FS001 응답 기록, 사용자: 항상 Y) */
-    fltRcrdYn: YnFlag;
-    /** 기록의 기준일자. 실행 일자와 다르면 CAST 가 이전 기준일자 자료로 계산했다 */
-    fltRcrdCrtrYmd: string | null;
-    fltRcrdDt: string | null;
-    /** 일일 결과 등록 시각. fltRcrdDt 가 더 늦으면 다음 계산용으로 CAST 가 다시 받은 자료다 */
-    rsltRegDt?: string | null;
-    alotRcrdYn: YnFlag;
-    exclRcrdYn: YnFlag;
     exclFltCnt: number | null;
     fltList: SmltExcnFltDto[];
     exclFltList: SmltExcnExclFltDto[];

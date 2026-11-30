@@ -389,8 +389,6 @@ export interface ExcnTmnlView {
 
 export interface SmltExcnRptView {
     notices: string[];
-    /** 제외 운항편 기록 유무 — 없으면 '0편' 이 아니라 '기록 없음' 이다 */
-    exclRcrd: boolean;
     tmnls: Record<TerminalKind, ExcnTmnlView>;
     defaultTmnl: TerminalKind;
 }

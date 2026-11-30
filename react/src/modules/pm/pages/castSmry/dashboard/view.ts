@@ -975,9 +975,7 @@ function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
 
     const kpis: ExcnKpi[] = [
         { label: '반영 출발편', value: formatCount(included.length), unit: '편' },
-        dto.exclRcrdYn === 'Y'
-            ? { label: '제외 출발편', value: formatCount(excluded.length), unit: '편', tone: excluded.length > 0 ? 'bad' : undefined }
-            : { label: '제외 출발편', value: '-', unit: '' },
+        { label: '제외 출발편', value: formatCount(excluded.length), unit: '편', tone: excluded.length > 0 ? 'bad' : undefined },
         { label: '체크인카운터 배정', value: formatCount(counterPeak), unit: '대' },
         { label: '출국장 · 보안검색대', value: formatCount(openGates.length), unit: '곳' },
     ];
@@ -999,38 +997,16 @@ function toExcnTmnlView(tmnl: TerminalKind, dto: SmltExcnRptDto): ExcnTmnlView {
 }
 
 export function toSmltExcnRptView(dto: SmltExcnRptDto): SmltExcnRptView {
-    const notices: string[] = [];
-
-    if (dto.fltRcrdYn !== 'Y') {
-        notices.push('운항편 · 체크인 배정 응답 기록이 없습니다. 기록 기능 적용 전 실행이거나 기록에 실패했습니다. 출국장 · 보안검색 조건만 표시합니다.');
-    } else {
-        if (dto.alotRcrdYn !== 'Y') notices.push('체크인 배정 응답 기록이 없어 체크인카운터 줄을 비웁니다.');
-        if (dto.exclRcrdYn !== 'Y') notices.push('제외 운항편 기록이 없습니다. 기록 기능 적용 전 실행이거나 기록에 실패했습니다.');
-    }
-
-    if (dto.fltRcrdDt && dto.rsltRegDt && dto.fltRcrdDt > dto.rsltRegDt) {
-        notices.push(
-            `이 결과 등록(${formatDateTime(dto.rsltRegDt)}) 뒤 CAST 가 다음 계산용으로 운항편 · 체크인 배정을 다시 받았습니다(${formatDateTime(dto.fltRcrdDt)}). 응답 기록은 마지막 1건만 두므로 이 결과가 받은 자료와 다를 수 있습니다.`,
-        );
-    }
-
-    if (dto.smltType === 'USER') {
-        notices.push(
-            "제외 출발편은 현재 원천 기준입니다. 지금 운항 원천과 이 실행의 운항편을 비교해 다시 계산하므로 실행 당시와 다를 수 있고, 지금은 조건을 채우는 편은 '실행 후 원천 변경'으로 표시합니다.",
-        );
-    }
-
-    if (dto.fltRcrdCrtrYmd && dto.fltRcrdCrtrYmd !== dto.excnYmd) {
-        notices.push(
-            `CAST 가 ${formatYmd(dto.fltRcrdCrtrYmd, '-')} 기준 자료로 계산했습니다(실행 일자 ${formatYmd(dto.excnYmd, '-')}). 리소스가 바뀌지 않아 다시 받지 않았을 수 있습니다.`,
-        );
-    }
+    const notices: string[] = [
+        dto.smltType === 'USER'
+            ? "제외 출발편은 현재 원천 기준입니다. 지금 운항 원천과 이 실행의 운항편을 비교해 다시 계산하므로 실행 당시와 다를 수 있고, 지금은 조건을 채우는 편은 '실행 후 원천 변경'으로 표시합니다."
+            : '운항편 · 체크인 배정 · 제외 출발편은 현재 원천 기준입니다. 지금 운영 원천을 실행 일자로 다시 읽으므로 CAST 가 실행 때 받은 자료와 다를 수 있습니다.',
+    ];
 
     const tmnls: Record<TerminalKind, ExcnTmnlView> = { T1: toExcnTmnlView('T1', dto), T2: toExcnTmnlView('T2', dto) };
 
     return {
         notices,
-        exclRcrd: dto.exclRcrdYn === 'Y',
         tmnls,
         defaultTmnl: tmnls.T1.hasData || !tmnls.T2.hasData ? 'T1' : 'T2',
     };

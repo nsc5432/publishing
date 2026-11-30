@@ -123,19 +123,17 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
             CastReqGetResourceDto resourceDto = new CastReqGetResourceDto();
             resourceList(root, null, resourceDto);
             return resourceDto;
-        }, context, true);
+        }, context);
     }
 
-    // GET _Test 경로. 일일 리소스 응답 기록을 남기지 않는다 — 기록이 실행 사이에 끼면 그 실행이 받은 기록으로 읽힌다
     @Override
     public String retrieveResource(CastReqGetResourceDto resourceDto) {
-        return retrieveResource(() -> resourceDto, new CastApiContext(), false);
+        return retrieveResource(() -> resourceDto, new CastApiContext());
     }
 
     private String retrieveResource(
         ResourceRequestParser<CastReqGetResourceDto> requestParser,
-        CastApiContext context,
-        boolean recordDaily
+        CastApiContext context
     ) {
         try {
 
@@ -157,7 +155,7 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
                     throw new IllegalStateException("등록되지 않은 사용자 PropertySet입니다.");
             }
 
-            return renderResource(resourceDto, context, recordDaily);
+            return renderResource(resourceDto, context);
         } catch (IllegalStateException | ParserConfigurationException | SAXException | IOException e) {
             context.addException(e);
         }
@@ -165,13 +163,13 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
         return INVALID_REQUEST;
     }
 
-    private String renderResource(CastReqGetResourceDto idto, CastApiContext context, boolean recordDaily) {
+    private String renderResource(CastReqGetResourceDto idto, CastApiContext context) {
         String type = idto.getResourceType();
         switch (type) {
             case FLIGHT_SCHEDULE:
             case COUNTER_ALLOCATION:
             case GENERIC_TABLE:
-                Optional<String> table = resourceRenderer.renderTable(type, idto, context, recordDaily);
+                Optional<String> table = resourceRenderer.renderTable(type, idto);
                 if (table.isPresent()) {
                     return table.get();
                 }

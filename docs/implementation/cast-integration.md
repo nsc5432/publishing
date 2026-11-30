@@ -27,31 +27,26 @@ CAST 는 `REQ_GetResource` 요청에 날짜를 싣지 않는다 — 본문이 `@
 
 시설 운영시간 3종(`retrieveFcltyOpngTblDptg` · `..Immig` · `..TrnstScrtyCntrl`)은 날짜를
 `TN_PM_SMLT_SCHDL_ATRB` 의 그룹 행에서 꺼내는데, **일일(`001`) 그룹을 채우는 주체가 없어**
-(응답 기록은 별도 테이블이라 이 그룹을 채우지 않는다)
 `NVL(…, #{baseYmd})` 로 받는다. NVL 을 걷어내면 서브쿼리가 NULL → `BETWEEN` 이 false 라
 운영시간표가 **에러 없이 빈 채로** 발행된다.
 
-## 일일 리소스 응답 기록
+## 실행경과 조회 원천
 
-FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되고 어디에도 저장되지 않는다(2026-11-29 확인).
+FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되고 어디에도 저장되지 않는다. CAST 가 실행 때 받은 행은 남지 않는다.
 `TN_PM_SMLT_SCHDL_ATRB` · `CKNCT_ATRB` · `SBD_ATRB` 에 쓰는 곳은 사용자 발행(`CastUserSnapshotMapper`, 002~999)뿐이다.
-그래서 응답할 때 보낸 행을 남긴다 (`CastResourceRenderer.renderTable` → `CastDalyRsrcSnapService`, [DDL](../../java/ddl/2026-11-29-daly-rsrc-snap.sql)).
+2026-11-29 에 응답 행을 `TN_PM_SMLT_DALY_*` 에 남기는 기록을 두었다가 2026-11-30 에 걷어냈다([제거 DDL](../../java/ddl/2026-11-30-remove-daly-rsrc-snap.sql)).
+리소스별 마지막 1건만 둘 수 있어 이미 결과와 어긋날 수 있었고, CAST 응답마다 수천 행 INSERT 가 붙었다.
 
-- 기록 1건(`TN_PM_SMLT_DALY_RSRC_SNAP`)이 응답 1회이고 **리소스별 마지막 응답 1건만 둔다** — 응답할 때마다 그 리소스의 이전 기록을 지우고(자식 행 CASCADE) 같은 트랜잭션에서 새로 넣는다.
-  날마다 쌓이지 않게 하려는 것이고, 그래서 실행경과는 금일 일자 일일 실행만 연다. FS001 은 보낸 운항편(`…_DALY_FLT_SNAP`)과 그때 빠진 출발편 · 사유(`…_DALY_FLT_EXCL`),
-  CA001 · SBD001 은 보낸 배정(`…_DALY_ALOT_SNAP`)을 담는다. 응답 행은 CAST 에 보낸 DTO 목록을 그대로 저장한다 — 같은 SQL 을 다시 돌리면 그 사이 원천이 바뀔 수 있다.
-- 제외 편은 FS001 과 같은 조각(`gdDataPaxCond` · `gdDataChknAlotCond`)을 통과한 ROWID 로 판정해 FS001 과 갈리지 않는다. 다만 응답 직후 별도 문장이라
-  그 몇 초 사이 원천이 바뀐 편은 어긋날 수 있다. 좌석 · 여객 사유 칸은 `gdDataPaxCond` 를 둘로 나눠 적었으므로 그 조각을 바꾸면 `insertFltExcl` 도 바꾼다.
-- 기록은 `REQUIRES_NEW` 이고 실패(테이블 없음 포함)는 서버 로그와 CAST API errorMsg 에만 남기고 응답은 그대로 보낸다. GET `_Test` 호출은 기록하지 않는다.
-- 기록을 실행 ID 에 묶지 않는다. CAST 가 `LastModified` 를 보고 리소스를 다시 받지 않을 수 있어서다. 기록의 `CRTR_YMD` 가 실행의 `EXCN_YMD` 와 다르면
-  CAST 가 이전 기준일자 자료로 계산한 것이다. 기록이 결과 등록(`STNG.FRST_REG_DT`)보다 늦으면 다음 계산용으로 다시 받은 자료라 팝업이 알린다.
-- 일일 결과 정리 배치는 이 기록을 다루지 않는다(리소스별 1건).
-- 사용자 실행의 제외 편은 저장하지 않는다. 조회할 때 같은 판정 조각(`CastDalyRsrcSnapMapper.fltExclBase`)을 실행 일자로 돌려 지금 운항 원천의 대상 출발편 중
-  그 실행의 사용자 FS(`SCHDL_ATRB`, 편명 · 운항 일자 · 계획 시분)에 없는 편을 고른다(`CastSmltExcnRptMapper.userExclRows`). 실행 당시가 아니라 **현재 원천 기준**이라
-  실행 뒤 배정 · 시각 · 여객이 바뀐 편은 어긋날 수 있고, 지금은 세 조건을 모두 채우는 편은 '실행 후 원천 변경'으로 표시한다.
-  실행 대상 터미널은 따로 저장돼 있지 않아 그 실행이 발행한 출국장 리소스(`FCLTY_OPNG_DPTGT_ATRB`)의 터미널로 본다.
-- 요약보기 '실행경과' 팝업이 이 기록 · 계산을 읽는다([요약보기](dashboard.md#실행경과-팝업과-상단-운항계획), `CastSmltExcnRptMapper`).
-- 응답 지연이 늘어난다: FS001 은 약 1천 행 INSERT 와 제외 편 판정 1문장(체크인 배정 원천을 한 번 더 읽는다), CA001 은 수천 행 INSERT. 실연계에서 CAST 응답 시간을 확인한다.
+- 일일 실행경과는 운영 원천을 실행 일자(`EXCN_YMD`)로 다시 읽는다. 운항편은 FS001 렌더 조각(`dailyFlightScheduleRows`), 체크인 배정은 CA001 원천(`cknctDailyAlotRows`)이다
+  (`CastSmltExcnRptMapper.retrieveFltList` · `retrieveChknHourList`, `daily = true`). 실행 이후 예측 시각 · 여객수 · 배정이 바뀐 편은 CAST 가 받은 자료와 다르다.
+  FS001 조각을 그대로 돌리므로 조회가 FS001 응답만큼 걸린다.
+- 제외 편은 일일 · 사용자 모두 저장하지 않고, 조회할 때 같은 판정 조각(`CastSmltExcnRptMapper.fltExclBase`)을 실행 일자로 돌린다(`exclFltRows`).
+  - 일일: 기본 대상 출발편 중 FS001 조건(좌석 · 여객 · 체크인 배정)에서 빠진 편이다. FS001 과 같은 조각(`gdDataPaxCond` · `gdDataChknAlotCond`)을 통과한 ROWID 로 판정한다.
+    좌석 · 여객 사유 칸은 `gdDataPaxCond` 를 둘로 나눠 적었으므로 그 조각을 바꾸면 `fltExclBase` 도 바꾼다.
+  - 사용자: 지금 운항 원천의 대상 출발편 중 그 실행의 사용자 FS(`SCHDL_ATRB`, 편명 · 운항 일자 · 계획 시분)에 없는 편이다. 실행 당시가 아니라 **현재 원천 기준**이라
+    실행 뒤 배정 · 시각 · 여객이 바뀐 편은 어긋날 수 있고, 지금은 세 조건을 모두 채우는 편은 '실행 후 원천 변경'으로 표시한다.
+    실행 대상 터미널은 따로 저장돼 있지 않아 그 실행이 발행한 출국장 리소스(`FCLTY_OPNG_DPTGT_ATRB`)의 터미널로 본다.
+- 요약보기 '실행경과' 팝업과 버튼 배지가 이 조회를 읽는다([요약보기](dashboard.md#실행경과-팝업과-상단-운항계획)).
 
 ## 리소스 번호와 PropertySet
 

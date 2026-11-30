@@ -24,7 +24,6 @@ interface HourPanelProps {
 
 interface ExclListProps {
     tv: ExcnTmnlView;
-    recorded: boolean;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -124,7 +123,7 @@ export function SmltExcnRptModal({ smltId, smltType, onClose }: SmltExcnRptModal
                             <HourPanel tv={tv} hour={activeHour} />
                         </div>
 
-                        <ExclList key={activeTmnl} tv={tv} recorded={view.exclRcrd} />
+                        <ExclList key={activeTmnl} tv={tv} />
                     </>
                 ) : (
                     <div className="exr-state" aria-live="polite">
@@ -197,7 +196,7 @@ function Timeline({ tv, hour, onSelect }: TimelineProps) {
             <div className="exr-grp">
                 체크인카운터
             </div>
-            {tv.islands.length === 0 && <div className="exr-row-empty">배정 기록이 없습니다.</div>}
+            {tv.islands.length === 0 && <div className="exr-row-empty">배정이 없습니다.</div>}
             {tv.islands.map((row) => (
                 <Fragment key={row.island}>
                     <span className="exr-rl">아일랜드 {row.island}</span>
@@ -313,18 +312,14 @@ function HourPanel({ tv, hour }: HourPanelProps) {
     );
 }
 
-function ExclList({ tv, recorded }: ExclListProps) {
+function ExclList({ tv }: ExclListProps) {
     return (
         <details className="exr-ex">
             <summary>
                 제외 출발편
-                {recorded ? (
-                    <span className={`exr-chip ${tv.excluded.length > 0 ? 'exr-chip--bad' : 'exr-chip--g'}`}>{tv.excluded.length}편</span>
-                ) : (
-                    <span className="exr-muted">기록 없음</span>
-                )}
+                <span className={`exr-chip ${tv.excluded.length > 0 ? 'exr-chip--bad' : 'exr-chip--g'}`}>{tv.excluded.length}편</span>
             </summary>
-            {recorded && tv.excluded.length > 0 && (
+            {tv.excluded.length > 0 && (
                 <div className="exr-ex-scroll">
                     <table className="exr-table">
                         <thead>

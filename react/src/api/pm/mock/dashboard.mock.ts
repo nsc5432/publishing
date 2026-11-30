@@ -1257,7 +1257,7 @@ export const dashboardMock = {
      * 지목된 smltId 가 있으면 그대로 되돌려주고, 모니터링 목업의 ID 규칙(`STD-` / `USR-`)으로
      * 시뮬레이션 구분을 정한다 — 그래야 일일/사용자 두 경로를 목업으로 다 볼 수 있다.
      */
-    // 실서버처럼 조회 일자를 그대로 돌려준다. 실행경과 버튼이 금일 일자 비교로 열린다
+    // 실서버처럼 조회 일자를 그대로 돌려준다
     getBaseInfo: (ymd: string, smltId?: string): DsbdBaseInfoDto =>
         smltId
             ? { ...BASE_INFO, ymd, smltId, smltType: smltId.startsWith('USR') ? 'USER' : 'DAILY' }

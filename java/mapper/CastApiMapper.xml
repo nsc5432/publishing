@@ -399,7 +399,8 @@
 
     <!-- ===================== 운항 스케줄 (FlightSchedule) ===================== -->
 
-    <!-- 사용자 FS 발행(insertSchdlAtrbFromDaily)이 이 행을 그대로 저장하므로 컬럼을 바꾸면 그쪽도 맞춘다 -->
+    <!-- 사용자 FS 발행(insertSchdlAtrbFromDaily)이 이 행을 그대로 저장하므로 컬럼을 바꾸면 그쪽도 맞춘다.
+         실행경과 일일 조회(CastSmltExcnRptMapper.retrieveFltList)도 이 컬럼을 읽는다 -->
     <sql id="dailyFlightScheduleRows">
         <bind name="alotYmd" value="fsYmd"/>
         WITH

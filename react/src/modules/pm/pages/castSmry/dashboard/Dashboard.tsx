@@ -206,8 +206,7 @@ function Dashboard() {
     };
 
     const executor = execDetail ? { dept: execDetail.deptNm, name: execDetail.userNm } : undefined;
-    const canViewExcnRpt = baseInfo !== null && isBaseInfoForQuery && (isUserSmlt || baseInfo.ymd === todayYmd());
-    const excnRptSmltId = canViewExcnRpt ? baseInfo.smltId : '';
+    const excnRptSmltId = baseInfo !== null && isBaseInfoForQuery ? baseInfo.smltId : '';
 
     return (
         <>

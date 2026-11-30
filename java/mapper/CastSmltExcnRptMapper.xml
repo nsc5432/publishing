@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<!-- 요약보기 '실행경과' 팝업. 일일은 응답 기록(TN_PM_SMLT_DALY_*), 사용자는 발행 원천(ATRB)을 읽고
-     제외 편은 지금 운항 원천과 사용자 FS 를 비교해 계산한다. 공용 조회는 rsrcSnapId(일일) 또는 리소스 ID(사용자) 한쪽만 받는다 -->
+<!-- 요약보기 '실행경과' 팝업. 일일(daily)은 운영 원천을 실행 일자로 다시 읽고(FS001 · CA001 과 같은 조각),
+     사용자는 발행 원천(ATRB)을 읽는다. 제외 편은 둘 다 지금 운항 원천으로 판정한다(실행 당시가 아니라 조회 시점 기준) -->
 <mapper namespace="aoms.pm.cast.mapper.CastSmltExcnRptMapper">
 
     <sql id="alnNmJoin">
@@ -14,36 +14,87 @@
             ON N.ALN_CD = R.ALN_CD
     </sql>
 
-    <!-- 기록은 리소스별 마지막 응답 1건이다(응답 때 DELETE 후 INSERT). 결과 등록(STNG.FRST_REG_DT) 뒤에 들어온 기록이면
-         다음 계산용으로 CAST 가 다시 받아 간 자료라 이 결과와 다를 수 있다 — 화면이 두 시각을 비교해 알린다 -->
-    <select id="retrieveDalyRsrcSnap" resultType="aoms.pm.cast.dto.SmltExcnRsrcSnapDto">
-        /* CastSmltExcnRptMapper.retrieveDalyRsrcSnap */
-        SELECT S.RSRC_SNAP_ID
-             , S.CRTR_YMD
-             , TO_CHAR(S.FRST_REG_DT, 'YYYYMMDDHH24MISS') AS REG_DT
-             , S.SNAP_ROW_CNT
-             , S.EXCL_ROW_CNT
-             , (
-                SELECT TO_CHAR(MIN(T.FRST_REG_DT), 'YYYYMMDDHH24MISS')
-                  FROM PMOWN.TN_PM_SMLT_STNG T
-                 WHERE T.SMLT_ID = #{smltId}
-               ) AS RSLT_REG_DT
-          FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP S
-         WHERE S.RSRC_SNAP_ID = (
-                SELECT MAX(S2.RSRC_SNAP_ID)
-                  FROM PMOWN.TN_PM_SMLT_DALY_RSRC_SNAP S2
-                 WHERE S2.RSRC_ID = #{rsrcId}
-               )
-    </select>
+    <!-- FS(dailyFlightScheduleRows)의 기본 대상 출발편과 좌석 · 여객 · 체크인 배정 판정. 판정은 FS 와 같은 조각
+         (gdDataPaxCond · gdDataChknAlotCond)을 통과한 행의 ROWID 로 하므로 FS001 과 갈리지 않는다.
+         좌석 · 여객 사유 칸은 gdDataPaxCond 의 두 조건을 나눠 적은 것이라 그 조각을 바꾸면 함께 바꾼다.
+         호출부가 #{baseYmd}(편 일자)와 #{alotYmd}(= baseYmd) 를 묶고, 이 조각 뒤에 WHERE 를 붙인다 (exclFltRows) -->
+    <sql id="fltExclBase">
+        WITH
+        <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>,
+        /* FS 의 기본 대상 출발편 (dailyFlightScheduleRows.FLT_SRC 에서 좌석 · 여객 · 배정 조건만 뺀 것) */
+        FLT_BASE AS (
+            SELECT A.ROWID AS RID
+                 , A.DOM_INTL_SE_CD
+                 , A.TMNL_ID
+                 , CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END AS TMNL_GRP_ID
+                 , A.ALN_CD
+                 , A.FLTNM
+                 , A.GD_SE_YMD
+                 , A.SCHDL_HM
+                 , TO_DATE(A.GD_SE_YMD, 'YYYYMMDD')
+                   + (TO_NUMBER(SUBSTR(A.SCHDL_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.SCHDL_HM, 3, 2))) / 1440 AS SCHDL_DT
+                 , CASE WHEN TRIM(A.PREDC_HM) IS NOT NULL
+                        THEN <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/>
+                   END AS PREDC_DT
+                 , <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/> AS DEP_BASE_DT
+                 , TO_NUMBER(TRIM(A.ARCFT_STGCP)) AS ARCFT_STGCP
+                 , TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) AS BRDG_BDPSG_CNT
+                 , TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)) AS RSVT_BDPSG_CNT
+              FROM GOOWN.TN_GO_GD_DATA A
+             WHERE A.GD_SE_YMD = #{baseYmd}
+               AND A.ARR_DEP_SE_CD = 'D'
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+        ),
+        PAX_OK AS (
+            SELECT A.ROWID AS RID
+              FROM GOOWN.TN_GO_GD_DATA A
+             WHERE A.GD_SE_YMD = #{baseYmd}
+               AND A.ARR_DEP_SE_CD = 'D'
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataPaxCond"/>
+        ),
+        CHKN_OK AS (
+            SELECT A.ROWID AS RID
+              FROM GOOWN.TN_GO_GD_DATA A
+             WHERE A.GD_SE_YMD = #{baseYmd}
+               AND A.ARR_DEP_SE_CD = 'D'
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+        )
+        SELECT B.*
+             , CASE WHEN NVL(B.ARCFT_STGCP, 0) > 0 THEN 'N' ELSE 'Y' END AS SEAT_MSNG_YN
+             , CASE WHEN B.BRDG_BDPSG_CNT > 0 OR NVL(B.RSVT_BDPSG_CNT, 0) > 0 THEN 'N' ELSE 'Y' END AS PSG_MSNG_YN
+             , CASE WHEN C.RID IS NULL THEN 'Y' ELSE 'N' END AS CKNCT_ALOT_MSNG_YN
+             /* 시간대 밖 배정만 있는지, 그 항공사 배정 자체가 없는지 구분하는 근거 */
+             , CASE WHEN EXISTS (
+                        SELECT 1
+                          FROM CHKN_ALOT AL
+                         WHERE AL.TMNL_ID = B.TMNL_GRP_ID
+                           AND AL.ALN_CD = B.ALN_CD
+                    ) THEN 'Y' ELSE 'N'
+               END AS ALN_CKNCT_ALOT_YN
+          FROM FLT_BASE B
+          LEFT JOIN PAX_OK P
+            ON P.RID = B.RID
+          LEFT JOIN CHKN_OK C
+            ON C.RID = B.RID
+    </sql>
 
-    <!-- 사용자 실행 제외 편 = 지금 운항 원천(실행 일자 · 실행 대상 터미널 그룹)의 FS 기본 대상 출발편 중 사용자 FS 에 없는 편.
-         사유는 지금 원천으로 다시 판정하므로 세 사유가 모두 'N' 이면 실행 이후 원천이 바뀌어 지금은 조건을 채우는 편이다.
+    <!-- 일일 제외 편 = 기본 대상 출발편 중 FS001 조건(좌석 · 여객 · 체크인 배정)에서 빠진 편.
+         사용자 제외 편 = 실행 대상 터미널 그룹의 기본 대상 출발편 중 사용자 FS 에 없는 편. 사유를 지금 원천으로 다시 판정하므로
+         세 사유가 모두 'N' 이면 실행 이후 원천이 바뀌어 지금은 조건을 채우는 편이다.
          실행 대상 터미널은 저장돼 있지 않아 실행이 발행한 출국장 리소스의 터미널로 본다(꺼진 터미널은 출국장도 싣지 않는다).
          사용자 FS(insertSchdlAtrbFromDaily)는 편명 · 운항 일자 · 계획 시분을 원천 그대로 저장한다 -->
-    <sql id="userExclRows">
+    <sql id="exclFltRows">
         <bind name="baseYmd" value="excnYmd"/>
         <bind name="alotYmd" value="excnYmd"/>
-        <include refid="aoms.pm.castapi.mapper.CastDalyRsrcSnapMapper.fltExclBase"/>
+        <include refid="fltExclBase"/>
+        <choose>
+            <when test="daily">
+         WHERE P.RID IS NULL
+            OR C.RID IS NULL
+            </when>
+            <otherwise>
          WHERE B.TMNL_GRP_ID IN (
                 SELECT D.TMNL_ID
                   FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB D
@@ -58,36 +109,39 @@
                    AND S.DEP_ARR_YMD = B.GD_SE_YMD
                    AND S.DEP_ARR_HM = B.SCHDL_HM
                )
+            </otherwise>
+        </choose>
     </sql>
 
-    <select id="retrieveUserExclFltCnt" resultType="int">
-        /* CastSmltExcnRptMapper.retrieveUserExclFltCnt */
+    <select id="retrieveExclFltCnt" resultType="int">
+        /* CastSmltExcnRptMapper.retrieveExclFltCnt */
         SELECT COUNT(*)
           FROM (
-            <include refid="userExclRows"/>
+            <include refid="exclFltRows"/>
           ) X
     </select>
 
-    <!-- 사용자 FS 의 예측 시각은 시분만 있어 일자는 운항 일자를 붙인다(일일 기록은 12시간 규칙이 적용된 일시) -->
+    <!-- 일일은 FS001 렌더 조각(dailyFlightScheduleRows)을 실행 일자로 다시 읽는다. 터미널은 FS001 의 DepArrTerminal(게이트 기준)이다.
+         사용자 FS 의 예측 시각은 시분만 있어 일자는 운항 일자를 붙인다(일일은 12시간 규칙이 적용된 일시) -->
     <select id="retrieveFltList" resultType="aoms.pm.cast.dto.SmltExcnFltDto">
         /* CastSmltExcnRptMapper.retrieveFltList */
         SELECT R.*
              , N.ALN_NM
           FROM (
             <choose>
-                <when test="rsrcSnapId != null">
-                SELECT F.TMNL_ID
+                <when test="daily">
+                <bind name="fsYmd" value="excnYmd"/>
+                SELECT F.DepArrTerminal AS TMNL_ID
                      , F.DOM_INTL_SE_CD
-                     , F.ALN_CD
-                     , F.FLTNM AS FLT_NM
-                     , TO_CHAR(F.SCHDL_DT, 'YYYYMMDDHH24MI') AS SCHDL_DT
-                     , TO_CHAR(F.PREDC_DT, 'YYYYMMDDHH24MI') AS PREDC_DT
-                     , F.ARCFT_STGCP AS SEAT_CNT
-                     , F.BDPSG_CNT AS PSG_CNT
-                     , F.TRNS_BDPSG_CNT AS TRNS_PSG_CNT
-                     , F.CKNCT_RANGE_CN
-                  FROM PMOWN.TN_PM_SMLT_DALY_FLT_SNAP F
-                 WHERE F.RSRC_SNAP_ID = #{rsrcSnapId}
+                     , F.AirlineCode AS ALN_CD
+                     , F.FlightNumber AS FLT_NM
+                     , F.GD_SE_YMD || F.SCHDL_HM AS SCHDL_DT
+                     , TO_CHAR(TO_DATE(SUBSTR(F.EstimatedTime, 1, 16), 'YYYY-MM-DD"T"HH24:MI'), 'YYYYMMDDHH24MI') AS PREDC_DT
+                     , F.Seats AS SEAT_CNT
+                     , F.PaxCount AS PSG_CNT
+                     , F.TransferPax AS TRNS_PSG_CNT
+                     , F.CheckinRange AS CKNCT_RANGE_CN
+                  FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.dailyFlightScheduleRows"/>) F
                 </when>
                 <otherwise>
                 SELECT A.TMNL_ID
@@ -120,32 +174,6 @@
              , TO_CHAR(R.SCHDL_DT, 'YYYYMMDDHH24MI') AS SCHDL_DT
              , TO_CHAR(R.PREDC_DT, 'YYYYMMDDHH24MI') AS PREDC_DT
              , R.ARCFT_STGCP AS SEAT_CNT
-             , R.BDPSG_CNT AS BRDG_PSG_CNT
-             , R.RSVT_BDPSG_CNT AS RSVT_PSG_CNT
-             , R.SEAT_MSNG_YN
-             , R.PSG_MSNG_YN
-             , R.CKNCT_ALOT_MSNG_YN
-             , R.ALN_CKNCT_ALOT_YN
-          FROM (
-            SELECT E.*
-              FROM PMOWN.TN_PM_SMLT_DALY_FLT_EXCL E
-             WHERE E.RSRC_SNAP_ID = #{rsrcSnapId}
-          ) R
-        <include refid="alnNmJoin"/>
-         ORDER BY R.ROW_SN
-    </select>
-
-    <!-- 칸 이름은 일일 기록(retrieveExclFltList)과 같다 -->
-    <select id="retrieveUserExclFltList" resultType="aoms.pm.cast.dto.SmltExcnExclFltDto">
-        /* CastSmltExcnRptMapper.retrieveUserExclFltList */
-        SELECT R.TMNL_ID
-             , R.DOM_INTL_SE_CD
-             , R.ALN_CD
-             , N.ALN_NM
-             , R.FLTNM AS FLT_NM
-             , TO_CHAR(R.SCHDL_DT, 'YYYYMMDDHH24MI') AS SCHDL_DT
-             , TO_CHAR(R.PREDC_DT, 'YYYYMMDDHH24MI') AS PREDC_DT
-             , R.ARCFT_STGCP AS SEAT_CNT
              , R.BRDG_BDPSG_CNT AS BRDG_PSG_CNT
              , R.RSVT_BDPSG_CNT AS RSVT_PSG_CNT
              , R.SEAT_MSNG_YN
@@ -153,13 +181,14 @@
              , R.CKNCT_ALOT_MSNG_YN
              , R.ALN_CKNCT_ALOT_YN
           FROM (
-            <include refid="userExclRows"/>
+            <include refid="exclFltRows"/>
           ) R
         <include refid="alnNmJoin"/>
          ORDER BY R.TMNL_ID, R.DEP_BASE_DT, R.FLTNM
     </select>
 
-    <!-- 실행 일자 0 ~ 24시를 시간 칸으로 나눠 배정 구간이 겹치는 카운터를 센다. 환승 체크인 블록은 뺀다.
+    <!-- 실행 일자 0 ~ 24시를 시간 칸으로 나눠 배정 구간이 겹치는 카운터를 센다. 환승 체크인 블록은 원천에 없어 세지 않는다.
+         일일은 CA001 과 같은 배정 원천(cknctDailyAlotRows)을 실행 일자로 다시 읽는다.
          사용자 CA 의 종료 2359 는 24시다(CastResourceConditionMapper.retrieveBooths 와 같은 해석) -->
     <select id="retrieveChknHourList" resultType="aoms.pm.cast.dto.SmltExcnChknHourDto">
         /* CastSmltExcnRptMapper.retrieveChknHourList */
@@ -170,18 +199,15 @@
         ),
         R AS (
             <choose>
-                <when test="rsrcSnapId != null">
+                <when test="daily">
+                <bind name="alotYmd" value="excnYmd"/>
                 SELECT A.TMNL_ID
                      , SUBSTR(A.CKNCT_ID, 1, 1) AS ISLAND
                      , A.CKNCT_ID
-                     , A.ALN_CD_LIST AS ALN_CD
-                     , A.ALOT_BGNG_DT AS BGN_DT
-                     , A.ALOT_END_DT AS END_DT
-                  FROM PMOWN.TN_PM_SMLT_DALY_ALOT_SNAP A
-                 WHERE A.RSRC_SNAP_ID = #{rsrcSnapId}
-                   AND A.BLCK_ID NOT LIKE '%Transfer%'
-                   AND A.ALOT_BGNG_DT IS NOT NULL
-                   AND A.ALOT_END_DT IS NOT NULL
+                     , A.ALN_CD
+                     , A.BGN_DT
+                     , A.END_DT
+                  FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) A
                 </when>
                 <otherwise>
                 SELECT A.TMNL_ID

@@ -19,15 +19,10 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import org.apache.commons.text.StringEscapeUtils;
-import org.apache.ibatis.exceptions.PersistenceException;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.TransactionException;
 
 import aoms.framework.cmmn.util.FileUtil;
-import aoms.pm.castapi.log.CastApiContext;
 import aoms.pm.castapi.mapper.CastApiMapper;
-import aoms.pm.castapi.service.CastDalyRsrcSnapService;
 import aoms.pm.castapi.service.statics.CastApiFieldMaps.FieldInfo;
 import aoms.pm.cmmn.dto.CastCheckInCounterServiceTimeDto;
 import aoms.pm.cmmn.dto.CastCheckinTypeDto;
@@ -46,9 +41,7 @@ import aoms.pm.cmmn.dto.CastSelfCheckInCountAndBagDropDto;
 import aoms.pm.cmmn.dto.CastWhatIfCntrlDto;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CastResourceRenderer {
@@ -160,12 +153,8 @@ public class CastResourceRenderer {
     }
 
     private static final DateTimeFormatter LAST_MODIFIED_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
-    private static final String DAILY_FS_RSRC_ID = "FS001";
-    private static final String DAILY_CA_RSRC_ID = "CA001";
-    private static final String DAILY_SBD_RSRC_ID = "SBD001";
 
     private final CastApiMapper castApiMapper;
-    private final CastDalyRsrcSnapService dalyRsrcSnapService;
 
     public String renderResourceInformation(List<Object> results, boolean result) {
         StringBuilder sb = new StringBuilder();
@@ -208,29 +197,15 @@ public class CastResourceRenderer {
     }
 
     // FlightSchedule · CounterAllocation · GenericTable. 리소스 ID 에 맞는 GenericTable 이 없으면 비어 있다.
-    // 일일 FS001 · CA001 · SBD001 은 원천에서 바로 렌더되므로 recordDaily 이면 보낸 행을 남긴다(CastDalyRsrcSnapService).
-    public Optional<String> renderTable(String type, CastReqGetResourceDto idto, CastApiContext context, boolean recordDaily) {
+    public Optional<String> renderTable(String type, CastReqGetResourceDto idto) {
         String resourceId = idto.getResourceID();
         if (FLIGHT_SCHEDULE.equals(type)) {
-            List<CastFlightScheduleDto> rows = FLIGHT_SCHEDULE_SPEC.query.apply(castApiMapper, idto);
-            if (recordDaily && DAILY_FS_RSRC_ID.equals(resourceId)) {
-                saveDailySnap(context, () -> dalyRsrcSnapService.saveFlightSchedule(idto.getBaseYmd(), rows, remoteAddrOrNull()));
-            }
-            return Optional.of(renderRows(FLIGHT_SCHEDULE_SPEC, idto, rows));
+            return Optional.of(renderTable(FLIGHT_SCHEDULE_SPEC, idto));
         }
         if (COUNTER_ALLOCATION.equals(type)) {
-            if (resourceId.contains("CA")) {
-                List<CastCounterAllocationDto> rows = COUNTER_ALLOCATION_SPEC.query.apply(castApiMapper, idto);
-                if (recordDaily && DAILY_CA_RSRC_ID.equals(resourceId)) {
-                    saveDailySnap(context, () -> dalyRsrcSnapService.saveCounterAllocation(idto.getBaseYmd(), rows, remoteAddrOrNull()));
-                }
-                return Optional.of(renderRows(COUNTER_ALLOCATION_SPEC, idto, rows));
-            }
-            List<CastSelfCheckInCountAndBagDropDto> rows = SBD_ALLOCATION_SPEC.query.apply(castApiMapper, idto);
-            if (recordDaily && DAILY_SBD_RSRC_ID.equals(resourceId)) {
-                saveDailySnap(context, () -> dalyRsrcSnapService.saveSbdAllocation(idto.getBaseYmd(), rows, remoteAddrOrNull()));
-            }
-            return Optional.of(renderRows(SBD_ALLOCATION_SPEC, idto, rows));
+            return Optional.of(resourceId.contains("CA")
+                    ? renderTable(COUNTER_ALLOCATION_SPEC, idto)
+                    : renderTable(SBD_ALLOCATION_SPEC, idto));
         }
         for (Map.Entry<String, TableSpec<?>> entry : GENERIC_TABLE_SPECS.entrySet()) {
             if (resourceId.contains(entry.getKey())) {
@@ -275,26 +250,9 @@ public class CastResourceRenderer {
         return sb.toString();
     }
 
-    // 기록 실패는 CAST 응답을 막지 않는다. 기록은 별도 트랜잭션이라 응답 트랜잭션에 영향이 없다.
-    private static void saveDailySnap(CastApiContext context, Runnable save) {
-        try {
-            save.run();
-        } catch (DataAccessException | TransactionException | PersistenceException e) {
-            log.error("일일 CAST 리소스 응답 기록에 실패했습니다.", e);
-            context.addException(e);
-        }
-    }
-
-    private static String remoteAddrOrNull() {
-        return CastApiXml.remoteAddr().orElse(null);
-    }
-
-    private <T> String renderTable(TableSpec<T> spec, CastReqGetResourceDto idto) {
-        return renderRows(spec, idto, spec.query.apply(castApiMapper, idto));
-    }
-
     // CAST 테이블은 열 단위다. 필드마다 모든 행의 값을 쉼표로 이어 m:col 하나에 싣는다.
-    private <T> String renderRows(TableSpec<T> spec, CastReqGetResourceDto idto, List<T> rows) {
+    private <T> String renderTable(TableSpec<T> spec, CastReqGetResourceDto idto) {
+        List<T> rows = spec.query.apply(castApiMapper, idto);
         List<String> tags = new ArrayList<>(spec.fields.keySet());
         List<FieldInfo<T>> fields = new ArrayList<>(spec.fields.values());
         StringBuilder[] values = new StringBuilder[fields.size()];

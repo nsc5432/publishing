@@ -8,29 +8,22 @@ import org.egovframe.rte.psl.dataaccess.mapper.Mapper;
 import aoms.pm.cast.dto.SmltExcnChknHourDto;
 import aoms.pm.cast.dto.SmltExcnExclFltDto;
 import aoms.pm.cast.dto.SmltExcnFltDto;
-import aoms.pm.cast.dto.SmltExcnRsrcSnapDto;
 
 /**
- * 요약보기 '실행경과' 조회. 일일은 rsrcSnapId(응답 기록), 사용자는 실행이 발행한 리소스 ID 로 고른다 — 한쪽만 넘긴다.
- * 일일 기록 테이블은 ddl/2026-11-29-daly-rsrc-snap.sql
+ * 요약보기 '실행경과' 조회. daily 이면 운영 원천을 실행 일자로 다시 읽고(리소스 ID 는 null),
+ * 아니면 실행이 발행한 리소스 ID 로 고른다. 제외 편은 둘 다 지금 운항 원천으로 판정한다.
  */
 @Mapper
 public interface CastSmltExcnRptMapper {
-    /** 일일 리소스의 마지막 응답 기록(리소스별 1건)과 그 실행의 결과 등록 시각 */
-    SmltExcnRsrcSnapDto retrieveDalyRsrcSnap(@Param("smltId") String smltId, @Param("rsrcId") String rsrcId);
+    int retrieveExclFltCnt(@Param("daily") boolean daily, @Param("excnYmd") String excnYmd,
+            @Param("fsId") String fsId, @Param("depId") String depId);
 
-    /** 사용자 실행 제외 운항편 수 — 지금 운항 원천과 사용자 FS 비교 */
-    int retrieveUserExclFltCnt(@Param("excnYmd") String excnYmd, @Param("fsId") String fsId, @Param("depId") String depId);
+    List<SmltExcnFltDto> retrieveFltList(@Param("daily") boolean daily, @Param("excnYmd") String excnYmd,
+            @Param("fsId") String fsId);
 
-    List<SmltExcnFltDto> retrieveFltList(@Param("rsrcSnapId") Long rsrcSnapId, @Param("fsId") String fsId);
+    List<SmltExcnExclFltDto> retrieveExclFltList(@Param("daily") boolean daily, @Param("excnYmd") String excnYmd,
+            @Param("fsId") String fsId, @Param("depId") String depId);
 
-    /** 일일 실행 제외 운항편 — FS001 응답 때 기록 */
-    List<SmltExcnExclFltDto> retrieveExclFltList(@Param("rsrcSnapId") Long rsrcSnapId);
-
-    /** 사용자 실행 제외 운항편 — 지금 운항 원천과 사용자 FS 비교 */
-    List<SmltExcnExclFltDto> retrieveUserExclFltList(@Param("excnYmd") String excnYmd, @Param("fsId") String fsId,
-            @Param("depId") String depId);
-
-    List<SmltExcnChknHourDto> retrieveChknHourList(@Param("rsrcSnapId") Long rsrcSnapId, @Param("caId") String caId,
-            @Param("excnYmd") String excnYmd);
+    List<SmltExcnChknHourDto> retrieveChknHourList(@Param("daily") boolean daily, @Param("excnYmd") String excnYmd,
+            @Param("caId") String caId);
 }
