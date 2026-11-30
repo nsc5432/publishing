@@ -326,7 +326,7 @@ function QueueBarChart({ view, selected, pending, onSelect }: QueueBarChartProps
                 <ul className="fqs-legend">
                     <li className="met">목표 달성</li>
                     <li className="miss">목표보다 늦음</li>
-                    <li className="unreachable">해소 불가</li>
+                    <li className="unreachable">{view.unreachableText}</li>
                 </ul>
             </div>
         </div>

@@ -316,7 +316,7 @@ try {
                 ['혼잡요소 없음', '없음', '없음', 'done', 'done', undefined],
                 `${terminal} ${fcltType} no congestion shows none for both counts`);
             check(clearOf({ cgnClearRate: 50, cgnClearTime: '0925', oprCgnClearTime: '', oprCgnClearMin: null,
-                recommend: { ...currentCards[0].recommend, reqCnt: 9 } }).current, '해소 불가',
+                recommend: { ...currentCards[0].recommend, reqCnt: 9 } }).current, '10:10 이후',
                 `${terminal} ${fcltType} current count without clearance is unreachable when a recommendation exists`);
             const unreachable = clearOf({ cgnClearRate: 50, cgnClearTime: '0925', oprCgnClearTime: '', oprCgnClearMin: null,
                 recommend: { ...currentCards[0].recommend, reqCnt: 9 } });

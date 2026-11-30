@@ -120,6 +120,8 @@ const WTNG_WINDOW_MIN = 10;
 const MIN_PER_DAY = 24 * 60;
 const CLEAR_TARGET_MIN = 30;
 const CLEAR_AXIS_MIN = 60;
+// 서버 WaitAvgForecast.judgeMinOf(목표 30분) 결과. 카드와 COUNT 응답은 목표가 30분 고정이다
+const CLEAR_JUDGE_MIN = 60;
 
 const QUEUE_BAR_MAX = 15;
 const QUEUE_BAR_PAD = 3;
@@ -237,6 +239,13 @@ function toClearTrack(clearMin: number | null, unreachable: boolean): FcltCardCl
     return { kind: clearMin <= CLEAR_TARGET_MIN ? 'inTarget' : 'overTarget', pos: clearMin / CLEAR_AXIS_MIN };
 }
 
+/** HHmm 에서 minute 분 뒤의 HH:mm. 자정을 넘기면 다음 날 시각으로 돈다 */
+function toClockAfter(hhmm: string, minute: number): string {
+    const minuteOfDay = (toMinuteOfDay(hhmm) + minute) % MIN_PER_DAY;
+
+    return formatHhmm(`${pad2(Math.floor(minuteOfDay / 60))}${pad2(minuteOfDay % 60)}`);
+}
+
 function toClearSaving(currentMin: number | null, recommendMin: number | null, currentUnreachable: boolean): string | undefined {
     if (recommendMin === null) return undefined;
     if (currentUnreachable) return '해소 가능';
@@ -245,7 +254,7 @@ function toClearSaving(currentMin: number | null, recommendMin: number | null, c
     return `${formatCount(currentMin - recommendMin)}분 단축`;
 }
 
-// 운영 수량 해소값이 없는데 추천은 나왔다면 원천은 있다는 뜻이라 하루 안에 해소되지 않는 경우다
+// 운영 수량 해소값이 없는데 추천은 나왔다면 원천은 있다는 뜻이라 60분 판정 구간 안에 지속 해소되지 않는 경우다
 function toFcltCardClear(card: DsbdFcltCardDto, hhmm: string): FcltCardClear {
     const targetPos = CLEAR_TARGET_MIN / CLEAR_AXIS_MIN;
 
@@ -256,7 +265,7 @@ function toFcltCardClear(card: DsbdFcltCardDto, hhmm: string): FcltCardClear {
 
     const oprClearMin = card.oprCgnClearMin ?? null;
     const currentUnreachable = oprClearMin === null && card.recommend.reqCnt !== null;
-    const current = oprClearMin === 0 ? '없음' : oprClearMin !== null ? formatHhmm(card.oprCgnClearTime) : currentUnreachable ? '해소 불가' : '-';
+    const current = oprClearMin === 0 ? '없음' : oprClearMin !== null ? formatHhmm(card.oprCgnClearTime) : currentUnreachable ? `${toClockAfter(hhmm, CLEAR_JUDGE_MIN)} 이후` : '-';
     // 단축 분이 표시 시각의 차와 같도록 두 값 모두 HHmm 에서 구한다
     const currentMin = oprClearMin === 0 ? 0 : oprClearMin === null ? null : toClearMin(card.oprCgnClearTime, hhmm);
     const recommendMin = toClearMin(card.cgnClearTime, hhmm);
@@ -634,12 +643,7 @@ function toQueueTimeline(item: FcltQueueCntClearDto, arvlList: FcltQueueArvlDto[
 function toQueueTimeAxis(dto: FcltQueueScenarioDto, targetMin: number): QueueTimeAxis | null {
     if (dto.clearJudgeMin === null) return null;
 
-    const baseMinute = toMinuteOfDay(dto.baseDt.slice(8, 12));
-    const clockAt = (minute: number) => {
-        const minuteOfDay = (baseMinute + minute) % MIN_PER_DAY;
-
-        return formatHhmm(`${pad2(Math.floor(minuteOfDay / 60))}${pad2(minuteOfDay % 60)}`);
-    };
+    const clockAt = (minute: number) => toClockAfter(dto.baseDt.slice(8, 12), minute);
 
     return {
         judgeMin: dto.clearJudgeMin,
@@ -750,6 +754,7 @@ export function toFcltQueueScenarioView(dto: FcltQueueScenarioDto): FcltQueueSce
     }));
     const anchors = [currentCnt, reqCnt].filter((cnt): cnt is number => cnt !== null);
     const { bars, targetHeight } = toScaledBars(toVisibleBars(allBars, anchors), targetMin);
+    const judgeEndClock = toClockAfter(dto.baseDt.slice(8, 12), dto.clearJudgeMin ?? CLEAR_JUDGE_MIN);
 
     return {
         label,
@@ -758,6 +763,8 @@ export function toFcltQueueScenarioView(dto: FcltQueueScenarioDto): FcltQueueSce
         targetShort: toTargetShort(dto.normalUpperExclusiveSec),
         targetMin,
         targetRange: { min: dto.minTargetMin, max: dto.maxTargetMin },
+        judgeEndClock,
+        unreachableText: `${judgeEndClock}까지 미해소`,
         currentCnt,
         current: toQueueBar(currentCnt ?? 0, dto.current, dto.baseDt, false, allBars.find((bar) => bar.isCurrent)?.timeline ?? []),
         calm: dto.current.cgnClearMin === 0,
@@ -791,7 +798,7 @@ function toQueueBarDetailSub(view: FcltQueueScenarioView, bar: QueueBarView): st
 
     const { current } = view;
 
-    if (current.kind === 'unreachable') return '지금은 해소 불가 → 해소 가능';
+    if (current.kind === 'unreachable') return `지금은 ${view.unreachableText} → 해소 가능`;
     if (current.minutes === null || bar.minutes === null) return '';
 
     const diff = current.minutes - bar.minutes;
@@ -807,7 +814,7 @@ export function toQueueBarDetail(view: FcltQueueScenarioView, bar: QueueBarView)
 
     if (bar.kind === 'value') mainText = `${bar.valueText} 후 해소 · ${bar.clockText}`;
     else if (bar.kind === 'none') mainText = '이미 해소 상태';
-    else if (bar.kind === 'unreachable') mainText = '해소 불가';
+    else if (bar.kind === 'unreachable') mainText = `${view.judgeEndClock}까지 해소되지 않음`;
 
     return {
         title: `${formatCount(bar.cnt)}개 운영 시`,

@@ -34,5 +34,5 @@
 ## 차트 요청과 응답
 
 - 팝업은 초기 진입과 목표 스테퍼 변경 때 TIME 모드로 조회한다. `cntClearList`는 1부터 최대수까지 전달한다. 최대수를 모르면 현재·추천 수량 중 큰 값을 쓰고 목록은 최대 60개다. `goalMetYn`는 `FcltQueueClearance.goalMetOf` → `WaitAvgForecast.verify`로 추천과 같은 판정을 쓴다. 15개를 넘으면 `view.ts`의 `toVisibleBars`로 현재·추천 주변을 보여 준다.
-- 막대 선택은 받아 둔 해당 수량의 `fcstList`(`fcstDt`, `fcstWtngSec`, `wtngPsgCnt`)를 사용한다. 위 차트는 10분 간격 평균 대기·해소 기준·목표 시각, 아래 차트는 `arvlList`(`secEndDt`, `arvlPsgCnt`)의 10분 유입이다. `clearJudgeMin`과 `arvlProfileYn`도 TIME 응답에 포함한다. `λ`, `μ`, 대기확률, 새로 줄 서면 대기 등은 '계산 근거'에 표시한다.
+- 막대 선택은 받아 둔 해당 수량의 `fcstList`(`fcstDt`, `fcstWtngSec`, `wtngPsgCnt`)를 사용한다. 위 차트는 10분 간격 평균 대기·해소 기준·목표 시각, 아래 차트는 `arvlList`(`secEndDt`, `arvlPsgCnt`)의 10분 유입이다. `clearJudgeMin`과 `arvlProfileYn`도 TIME 응답에 포함한다. `UNREACHABLE`은 판정 구간 끝 시각(`baseDt` + `clearJudgeMin`, 없으면 60분)으로 범례 'HH:mm까지 미해소', 막대 상세 'HH:mm까지 해소되지 않음'을 표시한다. `λ`, `μ`, 대기확률, 새로 줄 서면 대기 등은 '계산 근거'에 표시한다.
 - COUNT API는 유지한다. 요청마다 원천을 다시 읽으므로 `contextVersion`·`ctxChgYn`은 사용하지 않는다.

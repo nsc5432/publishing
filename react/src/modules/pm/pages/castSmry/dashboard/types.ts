@@ -270,6 +270,10 @@ export interface FcltQueueScenarioView {
     targetShort: string;
     targetMin: number;
     targetRange: { min: number; max: number };
+    /** 판정 구간 끝 시각 HH:mm (예: 12:00) */
+    judgeEndClock: string;
+    /** 판정 구간 안에 지속 해소되지 않는 상태 문구 (예: 12:00까지 미해소) */
+    unreachableText: string;
     currentCnt: number | null;
     current: QueueBarView;
     /** 현재 평균 대기가 이미 해소 기준 미만 */
