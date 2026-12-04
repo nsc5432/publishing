@@ -12,10 +12,10 @@ MAPPER_DIR = ROOT / "java" / "mapper"
 API_NAMESPACE = "aoms.pm.castapi.mapper.CastApiMapper"
 WINDOW_FRAGMENT = "cknctDailyAlotWindowRows"
 ACTUAL_FRAGMENT = "cknctDailyAlotActualRows"
-STA_PATTERN = re.compile(r"(CASE\s+WHEN A\.EST_BGNG_HM IS NOT NULL[^,]*?END)\s+AS ALOT_STA_HM")
-END_PATTERN = re.compile(r"(CASE\s+WHEN A\.EST_BGNG_HM IS NOT NULL[^,]*?END)\s+AS ALOT_END_HM")
-BGN_MIN_PATTERN = re.compile(r"(CASE WHEN REGEXP_LIKE(?:(?!\sAS ALOT_)[\s\S])*?END)\s+AS ALOT_BGN_MIN")
-END_MIN_PATTERN = re.compile(r"(CASE WHEN REGEXP_LIKE(?:(?!\sAS ALOT_)[\s\S])*?END)\s+AS ALOT_END_MIN")
+STA_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_STA_HM\s*$", re.M)
+END_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_END_HM\s*$", re.M)
+BGN_MIN_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+(?:AS\s+)?ALOT_BGN_MIN\s*$", re.M)
+END_MIN_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+(?:AS\s+)?ALOT_END_MIN\s*$", re.M)
 BGN_DT_PATTERN = re.compile(r"(TO_DATE\(L\.OPER_YMD, 'YYYYMMDD'\)[^,]*?)\s+AS ALOT_BGN_DT")
 END_DT_PATTERN = re.compile(r"(TO_DATE\(L\.OPER_YMD, 'YYYYMMDD'\)[^,]*?)\s+AS ALOT_END_DT")
 HHMI_CONCAT_PATTERN = re.compile(r"TO_DATE\(\s*\w+\.OPER_YMD\s*\|\|")
@@ -25,6 +25,7 @@ SOURCES = (
     ("dashboard", "CastDsbdMapper.xml", "retrieveChknAlnAssignmentList"),
 )
 DEFAULT_HOURS = ("CastChknMapper.xml", "retrieveChknList")
+DEFAULT_HOURS_COLUMNS = ("A.ALOT_STA_HM AS STA_HM", "A.ALOT_END_HM AS END_HM")
 STATEMENT_TAGS = ("select", "insert", "update", "delete")
 MINUTE_FORMAT = "%Y%m%d%H%M"
 OPER_YMD = "20261023"
@@ -108,10 +109,6 @@ def from_days(value):
     return (datetime.fromordinal(days) + timedelta(minutes=minutes)).strftime(MINUTE_FORMAT)
 
 
-def regexp_like(value, pattern):
-    return value is not None and re.search(pattern, value) is not None
-
-
 def evaluate(connection, expression, alias, values):
     columns = ", ".join(f"? AS {column}" for column in values)
     return connection.execute(
@@ -149,13 +146,12 @@ ALOT_COLUMNS = (
     "OPER_YMD", "TMNL_ID", "CKNCT_ID", "ALN_CD", "ALOT_SN", "DOM_INTL_SE_CD", "CHKN_TYPE_CD", "USE_YN",
     "EST_BGNG_HM", "EST_END_HM", "LAST_BGNG_HM", "LAST_END_HM",
 )
-ALOT_TIMES = ("0800", "1000", "1200", "2200", "0100", "0000", "2400", "08:0", None)
+ALOT_TIMES = ("0800", "1000", "1200", "2200", "0100", "0000", "2400")
+LAST_TIMES = ALOT_TIMES + ("08:0", None)
 
 
 def reference_minutes(row):
-    sta, end = (row[8], row[9]) if row[8] is not None and row[9] is not None else (row[10], row[11])
-    if not all(value is not None and re.fullmatch(r"[0-9]{4}", value) for value in (sta, end)):
-        return None, None
+    sta, end = row[8], row[9]
     bgn = int(sta[:2]) * 60 + int(sta[2:])
     return bgn, int(end[:2]) * 60 + int(end[2:]) + (1440 if int(sta) > int(end) else 0)
 
@@ -195,7 +191,6 @@ def check_actual_rows(mappers):
     connection.execute(f"CREATE TABLE GOOWN.TI_GO_CKNCT_DALY_ALOT ({', '.join(ALOT_COLUMNS)})")
     connection.create_function("TO_NUMBER", 1, lambda value: None if value is None else int(value))
     connection.create_function("TO_DATE", 2, lambda value, fmt: None)
-    connection.create_function("REGEXP_LIKE", 2, regexp_like)
     rng = random.Random(20261126)
     checks = 0
     for _ in range(500):
@@ -205,8 +200,9 @@ def check_actual_rows(mappers):
             rows.append((
                 rng.choice(("20261021", "20261022", "20261023")), "P01", rng.choice(("A01", "A02")),
                 rng.choice(("KE", "OZ")), alot_sn, "I", rng.choice(("C", "C", "D")),
+                # 예정 시각은 원천 NOT NULL 이다. 최종 시각은 판정에 쓰지 않음을 보려고 빈 값 · 형식 오류를 섞는다
                 rng.choice(("Y", "Y", "N")), rng.choice(ALOT_TIMES), rng.choice(ALOT_TIMES),
-                rng.choice(ALOT_TIMES), rng.choice(ALOT_TIMES),
+                rng.choice(LAST_TIMES), rng.choice(LAST_TIMES),
             ))
         connection.execute("DELETE FROM GOOWN.TI_GO_CKNCT_DALY_ALOT")
         connection.executemany(f"INSERT INTO GOOWN.TI_GO_CKNCT_DALY_ALOT VALUES ({', '.join('?' * len(ALOT_COLUMNS))})", rows)
@@ -234,39 +230,34 @@ def main():
     with_statements = check_chkn_alot_with(mappers)
     actual_checks = check_actual_rows(mappers)
 
-    default_sql = statement_sql(mappers, *DEFAULT_HOURS)
-    for label, expression in (("start", sta_expression), ("end", end_expression)):
-        if normalize(expression) not in normalize(default_sql):
-            raise AssertionError(f"{DEFAULT_HOURS[1]}: {label} time selection differs from CA001")
+    default_sql = normalize(statement_sql(mappers, *DEFAULT_HOURS))
+    for column in DEFAULT_HOURS_COLUMNS:
+        if column not in default_sql:
+            raise AssertionError(f"{DEFAULT_HOURS[1]}: does not read shared {column}")
 
     connection = sqlite3.connect(":memory:")
     connection.create_function("TO_NUMBER", 1, lambda value: None if value is None else int(value))
     connection.create_function("TO_DATE", 2, to_days)
-    connection.create_function("REGEXP_LIKE", 2, regexp_like)
     columns = ("EST_BGNG_HM", "EST_END_HM", "EST_RON_YN", "LAST_BGNG_HM", "LAST_END_HM", "LAST_RON_YN")
     cases = [
         ("same day", ("0800", "1000", "N", None, None, None), ("202610230800", "202610231000")),
         ("crosses midnight", ("2200", "0100", "N", None, None, None), ("202610232200", "202610240100")),
         ("RON flag ignored when same day", ("0800", "1000", "Y", None, None, None), ("202610230800", "202610231000")),
         ("null flag ignored", ("0800", "1000", None, None, None, None), ("202610230800", "202610231000")),
-        ("estimated pair wins", ("0800", "1000", "N", "2200", "0100", "Y"), ("202610230800", "202610231000")),
-        ("last pair fallback", (None, None, "Y", "2200", "0100", "N"), ("202610232200", "202610240100")),
-        ("partial estimate uses last pair", ("0900", None, "N", "0700", "1200", "N"), ("202610230700", "202610231200")),
-        ("partial estimate crosses midnight", (None, "0300", "N", "2300", "0100", "N"), ("202610232300", "202610240100")),
+        ("last pair ignored", ("0800", "1000", "N", "2200", "0100", "Y"), ("202610230800", "202610231000")),
         ("24:00 end", ("2200", "2400", "N", None, None, None), ("202610232200", "202610240000")),
         ("whole day to 24:00", ("0000", "2400", "N", None, None, None), ("202610230000", "202610240000")),
         ("same start and end excluded", ("0800", "0800", "N", None, None, None), None),
-        ("malformed time excluded", ("08:0", "1000", "N", None, None, None), None),
-        ("missing time excluded", (None, None, None, None, "1000", None), None),
     ]
     checks = 0
     for label, inputs, expected in cases:
         values = dict(zip(columns, inputs))
         sta = evaluate(connection, sta_expression, "A", values)
         end = evaluate(connection, end_expression, "A", values)
-        window = {"ALOT_STA_HM": sta, "ALOT_END_HM": end}
-        bgn_min = evaluate(connection, bgn_min_expression, "T", window)
-        end_min = evaluate(connection, end_min_expression, "T", window)
+        if (sta, end) != (values["EST_BGNG_HM"], values["EST_END_HM"]):
+            raise AssertionError(f"{label}: ALOT_STA_HM/ALOT_END_HM is not the estimated pair")
+        bgn_min = evaluate(connection, bgn_min_expression, "A", values)
+        end_min = evaluate(connection, end_min_expression, "A", values)
         minutes = {
             "OPER_YMD": OPER_YMD,
             "ALOT_BGN_MIN": None if bgn_min is None else float(bgn_min),

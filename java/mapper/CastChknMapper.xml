@@ -137,8 +137,8 @@
                     SUBSTR(A.CKNCT_ID, 0, 1) AS ISLAND,
                     TO_NUMBER(SUBSTR(A.CKNCT_ID, 2, 2)) AS COUNTER_NUM,
                     A.ALN_CD,
-                    CASE WHEN A.EST_BGNG_HM IS NOT NULL AND A.EST_END_HM IS NOT NULL THEN A.EST_BGNG_HM ELSE A.LAST_BGNG_HM END AS STA_HM,
-                    CASE WHEN A.EST_BGNG_HM IS NOT NULL AND A.EST_END_HM IS NOT NULL THEN A.EST_END_HM ELSE A.LAST_END_HM END AS END_HM
+                    A.ALOT_STA_HM AS STA_HM,
+                    A.ALOT_END_HM AS END_HM
                 FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotLatestRows"/>) A
                 WHERE 1 = 1
                 AND A.OPER_YMD = #{ymd}
