@@ -42,7 +42,7 @@ public final class FcltWtngIntrvl {
 				dep.getIntvPrcsPsgCnt(),
 				chkn.getArvlPsgCnt(),
 				dep.getPrcsPsgCnt(),
-				sumOrNull(chkn.getWtngSecSum(), dep.getWtngSecSum()),
+				sumOrNullDouble(chkn.getWtngSecSum(), dep.getWtngSecSum()),
 				sumOrNull(chkn.getWtngPrcsPsgCnt(), dep.getWtngPrcsPsgCnt()));
 	}
 
@@ -59,7 +59,7 @@ public final class FcltWtngIntrvl {
 		return first + second;
 	}
 
-	private static Double sumOrNull(Double first, Double second) {
+	private static Double sumOrNullDouble(Double first, Double second) {
 		if (first == null || second == null) {
 			return first == null ? second : first;
 		}
