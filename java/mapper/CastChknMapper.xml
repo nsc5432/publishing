@@ -86,7 +86,7 @@
                 A.CKNCT_ID,
                 A.ALOT_BGN_DT AS BGN_DT,
                 A.ALOT_END_DT AS END_DT
-            FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotLatestRows"/>) A
+            FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>) A
                 INNER JOIN CAOWN.TN_CA_CKNCT CIC
                 ON A.CKNCT_ID = CIC.CKNCT_ID
                 AND A.TMNL_ID = CIC.TMNL_ID
@@ -139,7 +139,7 @@
                     A.ALN_CD,
                     A.ALOT_STA_HM AS STA_HM,
                     A.ALOT_END_HM AS END_HM
-                FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotLatestRows"/>) A
+                FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>) A
                 WHERE 1 = 1
                 AND A.OPER_YMD = #{ymd}
                 AND A.TMNL_ID = #{tmnlId}
@@ -156,7 +156,7 @@
         /* CastChknMapper.retrieveAlnCdList */
         <bind name="alotYmd" value="ymd"/>
         SELECT DISTINCT A.ALN_CD
-        FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotLatestRows"/>) A
+        FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>) A
         WHERE 1 = 1
         AND A.OPER_YMD = #{ymd}
         AND A.TMNL_ID = #{tmnlId}

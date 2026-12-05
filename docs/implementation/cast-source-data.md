@@ -17,7 +17,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
 - 체크인 기본 운영시간(`CastChknMapper.retrieveChknList`)은 일일 CA001과 같은 시각을 쓰고
   NULL·시작=종료 행을 빼며, 종료 시가 시작 시 이하면 24로 올린다.
   일일 CA001 · 체크인 운영 부스(`retrieveChknBoothOperList`) · 기본 운영시간 · 대시보드 항공사 배정(`CastDsbdMapper.retrieveChknAlnAssignmentList`)은
-  공용 조각 `cknctDailyAlotWindowRows` 의 예정 시작 · 종료(`EST_BGNG_HM` · `EST_END_HM`)만 읽는다(2026-12-04). 원천에서 두 칸은 NOT NULL 이다.
+  공용 조각 `cknctDailyAlotActualRows` 의 예정 시작 · 종료(`EST_BGNG_HM` · `EST_END_HM`)만 읽는다(2026-12-04). 원천에서 두 칸은 NOT NULL 이다.
   이전에는 예정 시작 · 종료가 둘 다 있으면 예정, 아니면 최종 한 벌을 읽었다(2026-11-22, 그 전은 칸별 NVL(EST, LAST) · 대시보드는 최종 우선).
   익일 종료는 원천 `*_RON_YN` 대신 시작 > 종료로 판정한다 — 시각과 어긋난 플래그가 08:00~익일 10:00 같은 26시간 배정을 만들었다.
   배정 일시는 공용 조각의 `ALOT_BGN_DT` · `ALOT_END_DT`(일자 + 분)만 읽는다(2026-11-26). `TO_DATE(OPER_YMD || HHMI)` 는 종료 `2400` 에서 실패한다.
@@ -25,7 +25,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   시 단위 내림 · 올림으로 겹친 칸은 시작이 늦은 구간의 항공사로 정한다. 사용자 SBD 는 일일 SBD001 과 같은 조각 `CastApiMapper.dailySbdIslandRows`
   (아일랜드 정책 항공사 출발편 첫 편 −5시간 ~ 마지막 편 −1시간)의 시각 · 항공사, 키오스크는 전날 12:00 ~ 당일 23:59 이고 사용자는 대수만 정한다.
   정책 항공사 출발편이 없는 아일랜드는 SBD 를 발행하지 않는다.
-- 원천 `GOOWN.TI_GO_CKNCT_DALY_ALOT` 는 재전송마다 INSERT 되므로 위 네 조회와 사용자 탭 항공사 목록은 공용 조각 `CastApiMapper.cknctDailyAlotLatestRows` 로
+- 원천 `GOOWN.TI_GO_CKNCT_DALY_ALOT` 는 재전송마다 INSERT 되므로 위 네 조회와 사용자 탭 항공사 목록은 공용 조각 `CastApiMapper.cknctDailyAlotActualRows` 로
   키 `(OPER_YMD, TMNL_ID, CKNCT_ID, ALN_CD)` 안에서 구간이 겹치는(같은 구간 포함) 나중 `ALOT_SN` 행이 있으면 앞 행을 버리고, 남은 행이 `CHKN_TYPE_CD = 'C'` · `USE_YN = 'Y'` 일 때만 쓴다. 편 기준(`'D'`)은 쓰지 않는다.
   이 판정은 원천을 한 번 읽은 CTE(`ALOT_SRC`)를 같은 키끼리 조인해 덮인 `(키, ALOT_SN)` 을 빼는 방식이다(2026-11-26). 행마다 `NOT EXISTS` 로 원천을 다시 읽으면 이 조각만 4초가 걸렸다.
   `ALOT_SN` 이 등록 키라 유일하다는 전제이고, 조각이 WITH 로 시작하므로 `FROM (…)` 인라인 뷰로만 include 한다.

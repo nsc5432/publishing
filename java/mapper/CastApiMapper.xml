@@ -63,36 +63,27 @@
         )
     </sql>
 
-    <sql id="cknctDailyAlotWindowRows">
-        SELECT A.*
-            , A.EST_BGNG_HM AS ALOT_STA_HM
-            , A.EST_END_HM AS ALOT_END_HM
-            , TO_NUMBER(SUBSTR(A.EST_BGNG_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.EST_BGNG_HM, 3, 2)) ALOT_BGN_MIN
-            , TO_NUMBER(SUBSTR(A.EST_END_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.EST_END_HM, 3, 2)) + CASE WHEN A.EST_BGNG_HM > A.EST_END_HM THEN 1440 ELSE 0 END AS ALOT_END_MIN
-        FROM GOOWN.TI_GO_CKNCT_DALY_ALOT A
-        WHERE A.OPER_YMD BETWEEN TO_CHAR(TO_DATE(#{alotYmd}, 'YYYYMMDD') - 1, 'YYYYMMDD') AND #{alotYmd}
-    </sql>
-
     <sql id="cknctDailyAlotActualRows">
         WITH ALOT_SRC AS (
             SELECT
-                   W.OPER_YMD
-                 , W.TMNL_ID
-                 , W.CKNCT_ID
-                 , W.ALN_CD
-                 , W.ALOT_SN
-                 , W.DOM_INTL_SE_CD
-                 , W.CHKN_TYPE_CD
-                 , W.USE_YN
-                 , W.EST_BGNG_HM
-                 , W.EST_END_HM
-                 , W.LAST_BGNG_HM
-                 , W.LAST_END_HM
-                 , W.ALOT_STA_HM
-                 , W.ALOT_END_HM
-                 , W.ALOT_BGN_MIN
-                 , W.ALOT_END_MIN
-              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotWindowRows"/>) W
+                   A.OPER_YMD
+                 , A.TMNL_ID
+                 , A.CKNCT_ID
+                 , A.ALN_CD
+                 , A.ALOT_SN
+                 , A.DOM_INTL_SE_CD
+                 , A.CHKN_TYPE_CD
+                 , A.USE_YN
+                 , A.EST_BGNG_HM
+                 , A.EST_END_HM
+                 , A.LAST_BGNG_HM
+                 , A.LAST_END_HM
+                 , A.EST_BGNG_HM AS ALOT_STA_HM
+                 , A.EST_END_HM AS ALOT_END_HM
+                 , TO_NUMBER(SUBSTR(A.EST_BGNG_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.EST_BGNG_HM, 3, 2)) AS ALOT_BGN_MIN
+                 , TO_NUMBER(SUBSTR(A.EST_END_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.EST_END_HM, 3, 2)) + CASE WHEN A.EST_BGNG_HM > A.EST_END_HM THEN 1440 ELSE 0 END AS ALOT_END_MIN
+              FROM GOOWN.TI_GO_CKNCT_DALY_ALOT A
+             WHERE A.OPER_YMD BETWEEN TO_CHAR(TO_DATE(#{alotYmd}, 'YYYYMMDD') - 1, 'YYYYMMDD') AND #{alotYmd}
         ),
         ALOT_SPRSD AS (
             SELECT  DISTINCT
@@ -142,12 +133,6 @@
            AND S.ALOT_SN IS NULL
     </sql>
 
-    <!-- 체크인카운터 일일 배정 = 실배정만. 배정이 없는 출발편은 카운터를 만들지 않고 운항편에서 뺀다(gdDataChknAlotCond).
-         FS CheckinRange · CA001 · 사용자 기본 부스 배정 · 대시보드가 모두 이 조각을 읽어 같은 부스를 본다 -->
-    <sql id="cknctDailyAlotLatestRows">
-        <include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>
-    </sql>
-
     <!-- 셀프백드롭 아일랜드별 운영. 기준일 하루와 겹치는 아일랜드 정책 항공사의 출발편(전날 · 당일) 첫 편 −5시간 ~ 마지막 편 −1시간.
          SBD001 과 사용자 SBD 발행(CastUserSnapshotMapper.insertSbdAtrb)이 같이 쓴다. 정책 항공사 출발편이 없는 아일랜드는 행이 없다 -->
     <sql id="dailySbdIslandRows">
@@ -195,7 +180,7 @@
              , A.CHKN_TYPE_CD
              , A.ALOT_BGN_DT AS BGN_DT
              , A.ALOT_END_DT AS END_DT
-          FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotLatestRows"/>) A
+          FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>) A
           JOIN CAOWN.TN_CA_CKNCT CIC
             ON A.CKNCT_ID = CIC.CKNCT_ID AND A.TMNL_ID = CIC.TMNL_ID
          WHERE CIC.USE_YN = 'Y'

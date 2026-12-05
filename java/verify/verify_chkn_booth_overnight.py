@@ -10,7 +10,6 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 MAPPER_DIR = ROOT / "java" / "mapper"
 API_NAMESPACE = "aoms.pm.castapi.mapper.CastApiMapper"
-WINDOW_FRAGMENT = "cknctDailyAlotWindowRows"
 ACTUAL_FRAGMENT = "cknctDailyAlotActualRows"
 STA_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_STA_HM\s*$", re.M)
 END_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_END_HM\s*$", re.M)
@@ -217,12 +216,11 @@ def check_actual_rows(mappers):
 
 def main():
     mappers = load_mappers()
-    window_sql = fragment_sql(mappers, WINDOW_FRAGMENT)
     actual_sql = fragment_sql(mappers, ACTUAL_FRAGMENT)
-    sta_expression = search(STA_PATTERN, window_sql, WINDOW_FRAGMENT)
-    end_expression = search(END_PATTERN, window_sql, WINDOW_FRAGMENT)
-    bgn_min_expression = search(BGN_MIN_PATTERN, window_sql, WINDOW_FRAGMENT)
-    end_min_expression = search(END_MIN_PATTERN, window_sql, WINDOW_FRAGMENT)
+    sta_expression = search(STA_PATTERN, actual_sql, ACTUAL_FRAGMENT)
+    end_expression = search(END_PATTERN, actual_sql, ACTUAL_FRAGMENT)
+    bgn_min_expression = search(BGN_MIN_PATTERN, actual_sql, ACTUAL_FRAGMENT)
+    end_min_expression = search(END_MIN_PATTERN, actual_sql, ACTUAL_FRAGMENT)
     bgn_dt_expression = search(BGN_DT_PATTERN, actual_sql, ACTUAL_FRAGMENT)
     end_dt_expression = search(END_DT_PATTERN, actual_sql, ACTUAL_FRAGMENT)
 
