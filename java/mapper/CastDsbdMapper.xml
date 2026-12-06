@@ -90,7 +90,11 @@
         <include refid="fltSmryCols"/>
         FROM GOOWN.TN_GO_GD_DATA A
         <include refid="fltSmryCond"/>
-        <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+        <!-- 체크인 배정 조건은 출발편에만 건다. 도착편은 그대로 센다 -->
+        AND (
+            A.ARR_DEP_SE_CD != 'D'
+            OR <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+        )
     </select>
 
     <!-- 상단 '일일 운항계획' 카드. 체크인 배정 조건(gdDataChknAlotCond)을 걸지 않은 대상 편 전체다(2026-11-29).

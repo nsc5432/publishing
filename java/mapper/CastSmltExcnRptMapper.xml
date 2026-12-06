@@ -97,7 +97,7 @@
                AND A.PSG_CGO_SE_CD = 'Y'
                AND A.FRY_YN = 'N'
                AND A.LCRFT_YN = 'N'
-               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+               AND <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
         )
         SELECT B.*
              , CASE WHEN NVL(B.ARCFT_STGCP, 0) > 0 THEN 'N' ELSE 'Y' END AS SEAT_MSNG_YN

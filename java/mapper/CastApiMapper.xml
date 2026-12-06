@@ -5,23 +5,21 @@
     <!-- ===================== 공통 조각 ===================== -->
     <!-- 출발편은 출발 기준 시각 −3시간 ~ −1시간과 겹치는 체크인 배정이 있어야 한다. -->
     <sql id="gdDataChknAlotCond">
-        AND (
-            A.ARR_DEP_SE_CD != 'D'
-            OR EXISTS (
-                SELECT 1
-                FROM CHKN_ALOT AL
-                WHERE AL.TMNL_ID = CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END
-                AND AL.ALN_CD = A.ALN_CD
-                AND AL.BGN_DT &lt; TO_DATE(A.GD_SE_YMD || NVL(TRIM(A.PREDC_HM), A.SCHDL_HM), 'YYYYMMDDHH24MI')
-                                    + CASE WHEN TO_NUMBER(TRIM(A.PREDC_HM)) + 1200 &lt; TO_NUMBER(A.SCHDL_HM) THEN 1 ELSE 0 END
-                                    - 60 / 1440
-                AND AL.END_DT > TO_DATE(A.GD_SE_YMD || NVL(TRIM(A.PREDC_HM), A.SCHDL_HM), 'YYYYMMDDHH24MI')
+        EXISTS (
+            SELECT 1
+            FROM CHKN_ALOT AL
+            WHERE AL.TMNL_ID = CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END
+            AND AL.ALN_CD = A.ALN_CD
+            AND AL.BGN_DT &lt; TO_DATE(A.GD_SE_YMD || NVL(TRIM(A.PREDC_HM), A.SCHDL_HM), 'YYYYMMDDHH24MI')
                                 + CASE WHEN TO_NUMBER(TRIM(A.PREDC_HM)) + 1200 &lt; TO_NUMBER(A.SCHDL_HM) THEN 1 ELSE 0 END
-                                - 180 / 1440
-            )
+                                - 60 / 1440
+            AND AL.END_DT > TO_DATE(A.GD_SE_YMD || NVL(TRIM(A.PREDC_HM), A.SCHDL_HM), 'YYYYMMDDHH24MI')
+                            + CASE WHEN TO_NUMBER(TRIM(A.PREDC_HM)) + 1200 &lt; TO_NUMBER(A.SCHDL_HM) THEN 1 ELSE 0 END
+                            - 180 / 1440
         )
     </sql>
 
+    <!-- TI_GO_CKNCT_DALY_ALOT은 재전송마다 INSERT 되므로 겹치는 ALOT_SN 이 있으면 앞 행을 버린다.-->
     <sql id="cknctDailyAlotActualRows">
         WITH ALOT_SRC AS (
             SELECT
@@ -404,7 +402,7 @@
                     TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) > 0
                     OR NVL(TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)), 0) > 0
                 )
-               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
+               AND <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
         ),
         /* 기준 운항 + 터미널 그룹(P02 탑승동은 P01) · 시각 · 여객수 */
         FLT AS (
