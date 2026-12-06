@@ -7,9 +7,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import aoms.framework.cmmn.service.SessionService;
 import aoms.pm.cast.dto.ChknBoothAltmntDto;
@@ -28,16 +26,29 @@ import aoms.pm.cast.dto.UserSmltRsrcSnapshotDto.OperHrRow;
 import aoms.pm.cast.mapper.CastDepMapper;
 import aoms.pm.cast.mapper.CastExecutionMapper;
 import aoms.pm.cast.mapper.CastUserSnapshotMapper;
-
-import aoms.pm.cast.service.CastUserSnapshotService;
 import aoms.pm.utils.SessionUtils;
 
 import lombok.RequiredArgsConstructor;
 
-@Service
+/**
+ * @Classname : CastUserSnapshotPublisher.java
+ * @Description : 사용자 조건 → CAST 입력 리소스 snapshot 발행 (CastUserSmltServiceImpl 전용)
+ *
+ * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
+ * <pre>
+ * -----------------------------------------------------------------------------------
+ * Modification Information
+ * -----------------------------------------------------------------------------------
+ * 수정일 / 수정자 / 수정내용
+ * 2026. 08. 27. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastUserSnapshotService · CastUserSnapshotServiceImpl 을 CastUserSmltService 아래로 통합
+ * -----------------------------------------------------------------------------------
+ *
+ * </pre>
+ */
+@Component
 @RequiredArgsConstructor
-@Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
-public class CastUserSnapshotServiceImpl implements CastUserSnapshotService {
+class CastUserSnapshotPublisher {
     private static final String DAILY_FLT_SCHDL_RSRC_ID = "FS001";
     private static final String FS = "FS";
     private static final String CA = "CA";
@@ -63,7 +74,6 @@ public class CastUserSnapshotServiceImpl implements CastUserSnapshotService {
     private final CastExecutionMapper executionMapper;
     private final CastDepMapper castDepMapper;
 
-    @Override
     public UserSmltRsrcSnapshotDto publish(String smltId, String excnYmd, List<UserSmltCustomCondDto> customCondList) {
         UserSmltRsrcSnapshotDto snapshot = getSnapshot(smltId, excnYmd);
         for (UserSmltCustomCondDto cond : customCondList) addRows(snapshot, cond);

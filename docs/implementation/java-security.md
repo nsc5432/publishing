@@ -91,3 +91,10 @@ dbf.setExpandEntityReferences(false);
 - 싱글톤 빈(`@Controller` · `@Service` · `@Component` · `@Repository`)과 서블릿에 요청마다 바뀌는 값을 멤버 필드로 두지 않는다.
   필드는 `final` 주입 의존성과 불변 상수만 둔다.
 - 요청 처리 중 메서드 사이에 나눌 상태는 지역 변수 · 파라미터 · 요청 단위 객체로 넘긴다.
+
+## 서비스 계층 구성
+
+- `cast/service` 인터페이스는 컨트롤러와 1:1이다(`CastConfig` · `CastFclt` · `CastMntr` · `CastSmry` · `CastUserSmlt` · `User`). 컨트롤러는 자기 서비스 하나만 주입한다.
+- 한 서비스만 쓰는 조립 · 조건 로직은 `service/impl` 의 package-private `@Component`(`*Assembler` · `*Cond` · `CastUserSnapshotPublisher`)로 두고, 트랜잭션은 진입 서비스 메서드에 선언한다.
+- 여러 서비스나 castapi 가 함께 쓰는 조회 · 계산은 `service/support` 의 `Cast*Support` `@Component` 로 두고 인터페이스를 만들지 않는다.
+  서비스끼리는 서로 주입하지 않는다. 예외는 매출 권한 확인용 `UserService.retrieveRoleIdList` 를 쓰는 `CastSmryDtlAssembler` 하나다.

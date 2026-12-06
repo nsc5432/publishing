@@ -5,8 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import aoms.pm.cast.dto.DepGateDto;
 import aoms.pm.cast.dto.SmltExcnDto;
@@ -18,30 +17,30 @@ import aoms.pm.cast.enums.SmltType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastSmltExcnRptMapper;
 import aoms.pm.cast.mapper.CastSmltMapper;
-import aoms.pm.cast.service.CastDepService;
-import aoms.pm.cast.service.CastSmltExcnRptService;
+import aoms.pm.cast.service.support.CastBaseRsrcSupport;
+import aoms.pm.cast.service.support.CastExecutionSupport;
+import aoms.pm.cast.service.support.CastResourceConditionSupport;
 
 import lombok.RequiredArgsConstructor;
 
 /**
+ * 요약보기 '실행경과' — 실행이 CAST 에 보낸 운항편 · 체크인 배정, 빠진 출발편과 사유, 출국장 · 보안검색 조건 (CastSmryServiceImpl 전용).
  * 일일 실행은 금일 일자만, 운항편 · 체크인 배정을 운영 원천에서 실행 일자로 다시 읽고(FS001 · CA001 과 같은 조각), 사용자 실행은 발행 원천을 읽는다.
  * 제외 편은 둘 다 저장하지 않고 지금 운항 원천으로 판정한다(실행 당시가 아니라 조회 시점 기준).
  * 출국장 운영시간 · 보안검색대 수는 일일이 운영자료(운영계 운영시간 + SecurityControl001)를 지금 다시 읽고,
  * 사용자는 실행이 발행한 리소스를 읽는다(사용자 조건 화면 mode=view 와 같은 조회).
  */
-@Service
+@Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true, rollbackFor = Exception.class)
-public class CastSmltExcnRptServiceImpl implements CastSmltExcnRptService {
+class CastSmltExcnRptAssembler {
 	private static final String RESOURCE_TERMINAL = "P01";
 
 	private final CastSmltMapper castSmltMapper;
 	private final CastSmltExcnRptMapper excnRptMapper;
-	private final CastExecutionService executionService;
-	private final CastResourceConditionService resourceConditionService;
-	private final CastDepService castDepService;
+	private final CastExecutionSupport executionSupport;
+	private final CastResourceConditionSupport resourceConditionSupport;
+	private final CastBaseRsrcSupport castBaseRsrcSupport;
 
-	@Override
 	public SmltExcnRptDto retrieveSmltExcnRpt(String smltId) {
 		SmltExcnRptDto result = new SmltExcnRptDto();
 
@@ -62,7 +61,7 @@ public class CastSmltExcnRptServiceImpl implements CastSmltExcnRptService {
 			return result;
 		}
 
-		SmltStngDto refs = executionService.resources(smltId, RESOURCE_TERMINAL);
+		SmltStngDto refs = executionSupport.resources(smltId, RESOURCE_TERMINAL);
 
 		result.setSmltId(smltId);
 		result.setSmltType(smltType);
@@ -98,8 +97,8 @@ public class CastSmltExcnRptServiceImpl implements CastSmltExcnRptService {
 		for (TerminalKind tmnlId : TerminalKind.getList()) {
 			String fcltTmnlId = tmnlId.getFcltTmnlId();
 			List<DepGateDto> dptgtList = smltType == SmltType.DAILY
-					? castDepService.retrieveBaseGateList(excnYmd, fcltTmnlId)
-					: resourceConditionService.gates(refs, fcltTmnlId);
+					? castBaseRsrcSupport.retrieveBaseGateList(excnYmd, fcltTmnlId)
+					: resourceConditionSupport.gates(refs, fcltTmnlId);
 
 			SmltExcnTmnlDto tmnl = new SmltExcnTmnlDto();
 			tmnl.setTmnlId(tmnlId);

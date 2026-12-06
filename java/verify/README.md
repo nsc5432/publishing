@@ -18,12 +18,12 @@ javac -encoding UTF-8 -classpath "$env:PM_VERIFY_CLASSPATH;$env:PM_VERIFY_LOMBOK
     java/cast/domains/wtng/FcltWtngSec.java `
     java/cast/domains/wtng/FcltWtngSecs.java `
     java/cast/dto/FcltWtngRsltDto.java `
-    java/cast/service/impl/FcltWtngRsltRows.java `
+    java/cast/service/support/FcltWtngRsltRows.java `
     java/verify/FcltWtngRegression.java `
     java/verify/FcltWtngRsltRowsRegression.java
 if ($LASTEXITCODE -ne 0) { throw 'Java 회귀 검사 컴파일 실패' }
 java -cp "$verifyOut;$env:PM_VERIFY_CLASSPATH" aoms.pm.cast.verify.FcltWtngRegression
-java -cp "$verifyOut;$env:PM_VERIFY_CLASSPATH" aoms.pm.cast.service.impl.FcltWtngRsltRowsRegression
+java -cp "$verifyOut;$env:PM_VERIFY_CLASSPATH" aoms.pm.cast.service.support.FcltWtngRsltRowsRegression
 python java/verify/verify_chkn_booth_overnight.py
 ```
 

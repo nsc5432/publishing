@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.support;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import aoms.pm.cast.dto.SmltKpiDto;
@@ -15,14 +15,13 @@ import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.dto.SmltStngSearchDto;
 import aoms.pm.cast.dto.WaitPsgDto;
 import aoms.pm.cast.mapper.CastSmltMapper;
-import aoms.pm.cast.service.CastSmltService;
 import aoms.pm.utils.TimeBucketUtils;
 
 import lombok.RequiredArgsConstructor;
 
 /**
- * @Classname : CastSmltServiceImpl.java
- * @Description : Cast 시뮬레이션 ServiceImpl
+ * @Classname : CastSmltSupport.java
+ * @Description : Cast 시뮬레이션 설정 · 대기 · KPI 공용 조회
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
  * <pre>
@@ -31,26 +30,25 @@ import lombok.RequiredArgsConstructor;
  * -----------------------------------------------------------------------------------
  * 수정일 / 수정자 / 수정내용
  * 2026. 03. 12. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastSmltService · CastSmltServiceImpl 을 공용 컴포넌트로 통합
  * -----------------------------------------------------------------------------------
  *
  * </pre>
  */
-@Service("castSmltService")
+@Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastSmltServiceImpl implements CastSmltService {
+public class CastSmltSupport {
 	private static final int SEC_PER_MIN = 60; // _HR 컬럼(초) → 화면 표시 단위(분)
 
 	private final CastSmltMapper castSmltMapper;
 
-	@Override
 	public SmltStngDto retrieveSmltStngByKey(String smltId) {
 		SmltStngSearchDto stngSearchDto = new SmltStngSearchDto();
 		stngSearchDto.setSmltId(smltId);
 		return castSmltMapper.retrieveSmltStng(stngSearchDto).get(0);
 	}
 
-	@Override
 	public SmltStngDto retrieveSmltStngByModel(String smltId, int smltMdlSn) {
 		SmltStngSearchDto stngSearchDto = new SmltStngSearchDto();
 		stngSearchDto.setSmltId(smltId);
@@ -59,7 +57,7 @@ public class CastSmltServiceImpl implements CastSmltService {
 		return requireSingle(castSmltMapper.retrieveSmltStng(stngSearchDto), "smltId=" + smltId + ", smltMdlSn=" + smltMdlSn);
 	}
 
-	@Override
+	/** 실행의 모델이 하나일 때만 그 설정을 돌려준다. 여럿이면 임의로 고르지 않고 실패한다 */
 	public SmltStngDto retrieveUniqueSmltStng(String smltId) {
 		SmltStngSearchDto stngSearchDto = new SmltStngSearchDto();
 		stngSearchDto.setSmltId(smltId);
@@ -79,7 +77,6 @@ public class CastSmltServiceImpl implements CastSmltService {
 		return stngList.get(0);
 	}
 
-	@Override
 	public List<WaitPsgDto> retrieveWaitPsgList(String smltId, String tmnlId, List<String> upPsgFcltCdList) {
 		Map<Integer, WaitPsgDto> waitPsgMap = castSmltMapper.retrieveWaitPsgList(smltId, tmnlId, upPsgFcltCdList)
 				.stream().collect(Collectors.toMap(WaitPsgDto::getHour, Function.identity(), (first, ignored) -> first));
@@ -96,7 +93,6 @@ public class CastSmltServiceImpl implements CastSmltService {
 		return result;
 	}
 
-	@Override
 	public SmltKpiDto retrieveSmltKpi(String smltId, String tmnlId, List<String> upPsgFcltCdList) {
 		SmltKpiDto result = new SmltKpiDto();
 		SmltKpiRawDto raw = castSmltMapper.retrieveSmltKpiRaw(smltId, tmnlId, upPsgFcltCdList);

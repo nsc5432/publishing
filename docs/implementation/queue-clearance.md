@@ -4,7 +4,7 @@
 
 | 역할 | 구현 |
 |---|---|
-| 정책·응답 조립 | `CastFcltQueueScenarioServiceImpl` |
+| 정책·응답 조립 | `CastFcltQueueScenarioAssembler` (`CastSmryService` 진입) |
 | 공용 평가기 | `domains/wtng/FcltQueueClearance` → `domains/queue` 계산기 |
 | 원천 어댑터 | `FcltWtngDay.sourceOf` |
 | 팝업·조회 경쟁 처리 | `dashboard/components/FcltQueueScenarioModal.tsx` · `dashboard/hooks/useFcltQueueScenario.ts` |

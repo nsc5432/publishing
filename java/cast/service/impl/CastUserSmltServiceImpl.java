@@ -12,6 +12,7 @@ import aoms.pm.cast.dto.*;
 import aoms.pm.cast.enums.*;
 import aoms.pm.cast.mapper.*;
 import aoms.pm.cast.service.*;
+import aoms.pm.cast.service.support.CastExecutionSupport;
 import aoms.pm.utils.SessionUtils;
 import lombok.RequiredArgsConstructor;
 
@@ -20,22 +21,46 @@ import lombok.RequiredArgsConstructor;
 @Transactional(rollbackFor = Exception.class)
 public class CastUserSmltServiceImpl implements CastUserSmltService {
     private static final String EMPTY = "";
-    private final CastExecutionService executionService;
+    private final CastExecutionSupport executionSupport;
     private final CastUserReqMapper castUserReqMapper;
-    private final CastUserSnapshotService castUserSnapshotService;
-    private final CastFltPsgService fltService;
-    private final CastChknService chknService;
-    private final CastDepService depService;
+    private final CastUserSnapshotPublisher snapshotPublisher;
+    private final CastUserFltPsgCond fltPsgCond;
+    private final CastUserChknCond chknCond;
+    private final CastUserDepCond depCond;
     private final SessionService sessionService;
 
     @Override
     public UserSmltInfoDto retrieveUserSmltInfo(UserSmltInfoSearchDto scope) {
-        executionService.scope(scope);
+        executionSupport.scope(scope);
         UserSmltInfoDto result = new UserSmltInfoDto();
         result.setYmd(scope.getYmd());
-        result.setSaveDt(executionService.saveDt(scope));
+        result.setSaveDt(executionSupport.saveDt(scope));
         result.setSmltFlfmtSttsCd(EMPTY);
         return result;
+    }
+    @Override
+    public UserSmltFltPsgDto retrieveFltPsgInfo(UserSmltFltPsgSearchDto searchDto) {
+        return fltPsgCond.retrieveFltPsgInfo(searchDto);
+    }
+    @Override
+    public UserSmltChknDto retrieveChknCounterInfo(UserSmltChknSearchDto searchDto) {
+        return chknCond.retrieveChknCounterInfo(searchDto);
+    }
+    @Override
+    public UserSmltDepDto retrieveDepInfo(UserSmltDepSearchDto searchDto) {
+        return depCond.retrieveDepInfo(searchDto);
+    }
+    @Override
+    public JsonResponse saveFltPsgInfo(UserSmltFltPsgSaveDto saveDto) {
+        return fltPsgCond.saveFltPsgInfo(saveDto);
+    }
+    @Override
+    public JsonResponse saveChknCounterInfo(UserSmltChknSaveDto saveDto) {
+        return chknCond.saveChknCounterInfo(saveDto);
+    }
+    @Override
+    public JsonResponse saveDepInfo(UserSmltDepSaveDto saveDto) {
+        return depCond.saveDepInfo(saveDto);
     }
     @Override
     public UserSmltFcltMapDto retrieveFcltMap(UserSmltFcltMapSearchDto searchDto) {
@@ -48,22 +73,22 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
     }
     @Override
     public UserSmltExecDto executeUserSmlt(UserSmltExecSearchDto request) {
-        executionService.validateYmd(request.getYmd());
+        executionSupport.validateYmd(request.getYmd());
         List<TerminalKind> targets = targetTerminals(request.getTmnlIdList());
         validateEdits(request.getFltPsgList(), request.getYmd(), targets);
         validateEdits(request.getChknList(), request.getYmd(), targets);
         validateEdits(request.getDepList(), request.getYmd(), targets);
         
         for (UserSmltFltPsgSaveDto edit : list(request.getFltPsgList())) 
-            requireSuccess(fltService.saveFltPsgInfo(edit));
+            requireSuccess(fltPsgCond.saveFltPsgInfo(edit));
 
         for (UserSmltChknSaveDto edit : list(request.getChknList())) 
-            requireSuccess(chknService.saveChknCounterInfo(edit));
+            requireSuccess(chknCond.saveChknCounterInfo(edit));
         
         for (UserSmltDepSaveDto edit : list(request.getDepList())) 
-            requireSuccess(depService.saveDepInfo(edit));
+            requireSuccess(depCond.saveDepInfo(edit));
 
-        String id = executionService.nextId();
+        String id = executionSupport.nextId();
         List<UserSmltCustomCondDto> customCondList = new ArrayList<>();
 
         for (TerminalKind terminal : targets)
@@ -72,9 +97,9 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         if (customCondList.stream().allMatch(cond -> cond.getFlt().getFltCnt() == 0))
             throw new IllegalStateException(terminalLabel(targets) + " " + request.getYmd() + " 운항 운영자료가 없습니다.");
 
-        UserSmltRsrcSnapshotDto snapshot = castUserSnapshotService.publish(id, request.getYmd(), customCondList);
+        UserSmltRsrcSnapshotDto snapshot = snapshotPublisher.publish(id, request.getYmd(), customCondList);
         
-        String reqId = executionService.requestId(id);
+        String reqId = executionSupport.requestId(id);
         castUserReqMapper.insertUserReq(getUserReq(id, reqId, request.getYmd(), snapshot));
         
         UserSmltExecDto result = new UserSmltExecDto();
@@ -97,9 +122,9 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         depQuery.setYmd(ymd);
         depQuery.setTmnlId(terminal);
         
-        UserSmltFltPsgDto flt = fltService.retrieveFltPsgInfo(fltQuery);
-        UserSmltChknDto chkn = chknService.retrieveChknCounterInfo(chknQuery);
-        UserSmltDepDto dep = depService.retrieveDepInfo(depQuery);
+        UserSmltFltPsgDto flt = fltPsgCond.retrieveFltPsgInfo(fltQuery);
+        UserSmltChknDto chkn = chknCond.retrieveChknCounterInfo(chknQuery);
+        UserSmltDepDto dep = depCond.retrieveDepInfo(depQuery);
         
         requireSuccess(flt);
         requireSuccess(chkn);
@@ -109,10 +134,10 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         if (flt.getFltCnt() == 0)
             return new UserSmltCustomCondDto(terminal, flt, chkn, dep);
 
-        if (!executionService.hasCurrentConditions(chknQuery, "CHKN") && chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
+        if (!executionSupport.hasCurrentConditions(chknQuery, "CHKN") && chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
             throw new IllegalStateException(terminal.getValue() + " 체크인 운영자료가 없습니다.");
         
-        if (!executionService.hasCurrentConditions(depQuery, "DEP") && dep.getDptgtList().stream().noneMatch(gate -> !gate.getOprTimeList().isEmpty())) 
+        if (!executionSupport.hasCurrentConditions(depQuery, "DEP") && dep.getDptgtList().stream().noneMatch(gate -> !gate.getOprTimeList().isEmpty()))
             throw new IllegalStateException(terminal.getValue() + " 출국장 운영자료가 없습니다.");
         
         return new UserSmltCustomCondDto(terminal, flt, chkn, dep);

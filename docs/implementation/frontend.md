@@ -140,7 +140,7 @@ PM 화면 API는 공통 접두어 `/pm/cast`에 `POST`로 요청한다. 화면�
 - 서버는 `UserDto.roleIdList` 로 **롤 ID 원본만** 내려준다. 메뉴·경로는 화면 개념이라 서버가 모른다.
 - 롤이 하나도 없는 사용자는 오류가 아니다. `roleIdList: []` 를 정상 응답으로 받고 화면이
   `NoAccess` 를 그린다.
-- **매출은 화면에서 감추는 게 아니라 서버가 응답에서 뺀다.** `CastSmryDtlServiceImpl.getChknInfoList()`
+- **매출은 화면에서 감추는 게 아니라 서버가 응답에서 뺀다.** `CastSmryDtlAssembler.getChknInfoList()`
   가 `PmRole.SALES` 를 확인해 `MapChknInfoDto.sales` 를 null 로 내리고, 화면은 `sales == null`
   만 본다 — 같은 규칙이 두 곳에 중복되지 않는다.
 - 매출 외 다른 API 에는 서버 권한 검사가 없다. 라우트 가드는 화면 접근을 제한하며 API 요청의 권한 검사는 별도로 적용해야 한다.

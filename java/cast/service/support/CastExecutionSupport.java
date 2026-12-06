@@ -1,10 +1,10 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.support;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import aoms.framework.cmmn.service.SessionService;
 import aoms.pm.cast.dto.UserSmltCurrentDto;
@@ -13,10 +13,10 @@ import aoms.pm.utils.SessionUtils;
 import aoms.pm.cast.dto.SmltStngDto;
 import lombok.RequiredArgsConstructor;
 
-@Service
+@Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastExecutionService {
+public class CastExecutionSupport {
     private final CastExecutionMapper mapper;
     private final SessionService sessionService;
 

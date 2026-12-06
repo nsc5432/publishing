@@ -1,10 +1,10 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.support;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import aoms.pm.cast.dto.ChknBoothAltmntDto;
 import aoms.pm.cast.dto.ChknBoothDto;
 import aoms.pm.cast.dto.ChknIslandDto;
@@ -14,9 +14,9 @@ import aoms.pm.cast.dto.UserChknBoothAltmntRawDto;
 import aoms.pm.cast.mapper.CastResourceConditionMapper;
 import lombok.RequiredArgsConstructor;
 
-@Service
+@Component
 @RequiredArgsConstructor
-public class CastResourceConditionService {
+public class CastResourceConditionSupport {
     private final CastResourceConditionMapper mapper;
 
     public List<ChknIslandDto> islands(SmltStngDto refs, String terminal) {

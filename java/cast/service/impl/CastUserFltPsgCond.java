@@ -9,8 +9,7 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import aoms.pm.cast.dto.FltPsgChartDto;
 import aoms.pm.cast.dto.FltPsgChartItemDto;
@@ -25,17 +24,31 @@ import aoms.pm.cast.dto.UserSmltFltPsgSearchDto;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastFltPsgMapper;
 import aoms.pm.cast.mapper.CastResourceConditionMapper;
-import aoms.pm.cast.service.CastFltPsgService;
-import aoms.pm.cast.service.CastSmltService;
+import aoms.pm.cast.service.support.CastExecutionSupport;
 
 import aoms.pm.utils.TimeBucketUtils;
 
 import lombok.RequiredArgsConstructor;
 
-@Service
+/**
+ * @Classname : CastUserFltPsgCond.java
+ * @Description : 사용자 시뮬레이션 운항편 / 여객수 조건 조회 / 저장 (CastUserSmltServiceImpl 전용)
+ *
+ * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
+ * <pre>
+ * -----------------------------------------------------------------------------------
+ * Modification Information
+ * -----------------------------------------------------------------------------------
+ * 수정일 / 수정자 / 수정내용
+ * 2026. 08. 07. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastFltPsgService · CastFltPsgServiceImpl 을 CastUserSmltService 아래로 통합
+ * -----------------------------------------------------------------------------------
+ *
+ * </pre>
+ */
+@Component
 @RequiredArgsConstructor
-@Transactional(rollbackFor = Exception.class)
-public class CastFltPsgServiceImpl implements CastFltPsgService {
+class CastUserFltPsgCond {
     private static final List<String> CHART_HOUR_LIST =
             List.of("00", "02", "04", "06", "08", "10", "12", "14", "16", "18", "20", "22");
     private static final int CHART_HOUR_STEP = 2;
@@ -46,17 +59,15 @@ public class CastFltPsgServiceImpl implements CastFltPsgService {
     private static final int AJMT_RT_MAX = 100;
     private static final int AJMT_RT_STEP = 5;
 
-    private final CastSmltService castSmltService;
     private final CastFltPsgMapper castFltPsgMapper;
-    private final CastExecutionService executionService;
+    private final CastExecutionSupport executionSupport;
     private final CastResourceConditionMapper resourceConditionMapper;
 
-    @Override
     public UserSmltFltPsgDto retrieveFltPsgInfo(UserSmltFltPsgSearchDto searchDto) {
         if (searchDto.getTmnlId() == null) throw new IllegalStateException("터미널을 지정해주세요.");
         SmltStngDto refs = searchDto.getSmltId() != null && !searchDto.getSmltId().isBlank()
-                ? executionService.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
-        if (refs == null) executionService.scope(searchDto);
+                ? executionSupport.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
+        if (refs == null) executionSupport.scope(searchDto);
         else searchDto.setYmd(refs.getExcnYmd());
         UserSmltFltPsgDto result = new UserSmltFltPsgDto();
         TerminalKind tmnlId = searchDto.getTmnlId();
@@ -84,9 +95,8 @@ public class CastFltPsgServiceImpl implements CastFltPsgService {
         return result;
     }
 
-    @Override
     public JsonResponse saveFltPsgInfo(UserSmltFltPsgSaveDto saveDto) {
-        executionService.scope(saveDto);
+        executionSupport.scope(saveDto);
 
         JsonResponse validationError = validate(saveDto);
 

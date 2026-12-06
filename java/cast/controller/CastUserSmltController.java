@@ -22,9 +22,6 @@ import aoms.pm.cast.dto.UserSmltFltPsgSaveDto;
 import aoms.pm.cast.dto.UserSmltFltPsgSearchDto;
 import aoms.pm.cast.dto.UserSmltInfoDto;
 import aoms.pm.cast.dto.UserSmltInfoSearchDto;
-import aoms.pm.cast.service.CastChknService;
-import aoms.pm.cast.service.CastDepService;
-import aoms.pm.cast.service.CastFltPsgService;
 import aoms.pm.cast.service.CastUserSmltService;
 import aoms.pm.utils.ResponseUtils;
 
@@ -35,9 +32,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CastUserSmltController {
 	private final CastUserSmltService castUserSmltService;
-	private final CastFltPsgService castFltPsgService;
-	private final CastChknService castChknService;
-	private final CastDepService castDepService;
 
 	@PostMapping(value = "/retrieveUserSmltInfo")
 	public ResponseEntity<UserSmltInfoDto> retrieveUserSmltInfo(@RequestBody UserSmltInfoSearchDto searchDto) {
@@ -46,32 +40,32 @@ public class CastUserSmltController {
 
 	@PostMapping(value = "/retrieveFltPsgInfo")
 	public ResponseEntity<UserSmltFltPsgDto> retrieveFltPsgInfo(@RequestBody UserSmltFltPsgSearchDto searchDto) {
-		return ResponseUtils.res(castFltPsgService.retrieveFltPsgInfo(searchDto));
+		return ResponseUtils.res(castUserSmltService.retrieveFltPsgInfo(searchDto));
 	}
 
 	@PostMapping(value = "/retrieveChknCounterInfo")
 	public ResponseEntity<UserSmltChknDto> retrieveChknCounterInfo(@RequestBody UserSmltChknSearchDto searchDto) {
-		return ResponseUtils.res(castChknService.retrieveChknCounterInfo(searchDto));
+		return ResponseUtils.res(castUserSmltService.retrieveChknCounterInfo(searchDto));
 	}
 
 	@PostMapping(value = "/retrieveDepInfo")
 	public ResponseEntity<UserSmltDepDto> retrieveDepInfo(@RequestBody UserSmltDepSearchDto searchDto) {
-		return ResponseUtils.res(castDepService.retrieveDepInfo(searchDto));
+		return ResponseUtils.res(castUserSmltService.retrieveDepInfo(searchDto));
 	}
 
 	@PostMapping(value = "/saveFltPsgInfo")
 	public ResponseEntity<JsonResponse> saveFltPsgInfo(@RequestBody UserSmltFltPsgSaveDto saveDto) {
-		return ResponseUtils.res(castFltPsgService.saveFltPsgInfo(saveDto));
+		return ResponseUtils.res(castUserSmltService.saveFltPsgInfo(saveDto));
 	}
 
 	@PostMapping(value = "/saveChknCounterInfo")
 	public ResponseEntity<JsonResponse> saveChknCounterInfo(@RequestBody UserSmltChknSaveDto saveDto) {
-		return ResponseUtils.res(castChknService.saveChknCounterInfo(saveDto));
+		return ResponseUtils.res(castUserSmltService.saveChknCounterInfo(saveDto));
 	}
 
 	@PostMapping(value = "/saveDepInfo")
 	public ResponseEntity<JsonResponse> saveDepInfo(@RequestBody UserSmltDepSaveDto saveDto) {
-		return ResponseUtils.res(castDepService.saveDepInfo(saveDto));
+		return ResponseUtils.res(castUserSmltService.saveDepInfo(saveDto));
 	}
 
 	@PostMapping(value = "/retrieveFcltMap")

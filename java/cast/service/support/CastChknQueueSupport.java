@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.support;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import aoms.pm.cast.domains.chkn.ChknMinuteQueue;
@@ -26,14 +26,13 @@ import aoms.pm.cast.dto.ChknQueueRawDto;
 import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastChknMapper;
-import aoms.pm.cast.service.CastChknQueueService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * @Classname : CastChknQueueServiceImpl.java
- * @Description : 체크인 아일랜드 공용 Queue ServiceImpl
+ * @Classname : CastChknQueueSupport.java
+ * @Description : 체크인 아일랜드 공용 Queue
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
  * <pre>
@@ -42,26 +41,33 @@ import lombok.extern.slf4j.Slf4j;
  * -----------------------------------------------------------------------------------
  * 수정일 / 수정자 / 수정내용
  * 2026. 09. 04. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastChknQueueService · CastChknQueueServiceImpl 을 공용 컴포넌트로 통합
  * -----------------------------------------------------------------------------------
  *
  * </pre>
  */
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastChknQueueServiceImpl implements CastChknQueueService {
+public class CastChknQueueSupport {
+	/** 공용 Queue 대상 아일랜드 — 배정이 없어도 미운영 0 으로 계산한다 */
+	private static final List<String> CHKN_ISLAND_CD_LIST = List.of("A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N");
+
+	/** CAST 결과 구간(INTERVAL) 길이(분). 결과 시각은 구간 끝이다 */
+	private static final int CAST_SLOT_MIN = 10;
+
 	private static final String YMD_FORMAT = "yyyyMMdd";
 	private static final int MINUTE_PER_DAY = ChknQueueSeries.MINUTE_PER_DAY;
 
 	private final CastChknMapper castChknMapper;
 
-	@Override
+	/** 차트 / 일일 KPI 용 1분 Queue. 기존 차트 경로처럼 모델을 거르지 않는다 */
 	public ChknQueueDay retrieveChknQueueDay(SmltStngDto smltStng, TerminalKind tmnlId) {
 		return new ChknQueueDay(calculate(smltStng, tmnlId, null));
 	}
 
-	@Override
+	/** smltStng 의 모델 결과만으로 계산한 1분 Queue. 혼잡등급 기준표를 읽지 않는다 */
 	public ChknMinuteQueue calculateChknQueue(SmltStngDto smltStng, TerminalKind tmnlId) {
 		return calculate(smltStng, tmnlId, smltStng.getSmltMdlSn());
 	}

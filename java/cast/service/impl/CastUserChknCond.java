@@ -4,14 +4,12 @@ import static java.util.stream.Collectors.toList;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import aoms.pm.cast.dto.ChknBoothAltmntDto;
 import aoms.pm.cast.dto.ChknBoothDto;
@@ -23,7 +21,6 @@ import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.dto.SlfDeviceCntRawDto;
 import aoms.pm.cast.dto.SmltKpiDto;
 import aoms.pm.cast.dto.UserChknBoothAltmntRawDto;
-import aoms.pm.cast.dto.UserConfigChknDto;
 import aoms.pm.cast.dto.UserSmltChknDto;
 import aoms.pm.cast.dto.UserSmltChknSaveDto;
 import aoms.pm.cast.dto.UserSmltChknSearchDto;
@@ -31,18 +28,35 @@ import aoms.pm.cast.dto.WaitPsgDto;
 import aoms.pm.cast.enums.SlfType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastChknMapper;
-import aoms.pm.cast.service.CastChknService;
-import aoms.pm.cast.service.CastSlfchknService;
-import aoms.pm.cast.service.CastSmltService;
+import aoms.pm.cast.service.support.CastBaseRsrcSupport;
+import aoms.pm.cast.service.support.CastExecutionSupport;
+import aoms.pm.cast.service.support.CastResourceConditionSupport;
+import aoms.pm.cast.service.support.CastSmltSupport;
 
 import aoms.pm.utils.TimeBucketUtils;
 
 import lombok.RequiredArgsConstructor;
 
-@Service
+/**
+ * @Classname : CastUserChknCond.java
+ * @Description : 사용자 시뮬레이션 체크인카운터 조건 조회 / 저장 (CastUserSmltServiceImpl 전용)
+ *
+ * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
+ * <pre>
+ * -----------------------------------------------------------------------------------
+ * Modification Information
+ * -----------------------------------------------------------------------------------
+ * 수정일 / 수정자 / 수정내용
+ * 2026. 03. 12. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastChknService · CastChknServiceImpl 을 CastUserSmltService 아래로 통합,
+ *                          일일 체크인 배정 조회(retrieveChknMapGroupByIsland)는 CastBaseRsrcSupport 로 이동
+ * -----------------------------------------------------------------------------------
+ *
+ * </pre>
+ */
+@Component
 @RequiredArgsConstructor
-@Transactional(rollbackFor = Exception.class)
-public class CastChknServiceImpl implements CastChknService {
+class CastUserChknCond {
     private static final List<String> UP_PSG_FCLT_CD_LIST = List.of("CC");
     private static final int PERCENT = 100;
     private static final int HOURS = 24;
@@ -51,53 +65,17 @@ public class CastChknServiceImpl implements CastChknService {
 
     private static final int ISLAND_BOOTHS = SIDE_BOOTHS * 2;
 
-    private static final List<String> ISLAND_CD_LIST =
-            List.of("A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N");
-
-    private final CastSmltService castSmltService;
-    private final CastSlfchknService castSlfchknService;
+    private final CastSmltSupport castSmltSupport;
+    private final CastBaseRsrcSupport castBaseRsrcSupport;
     private final CastChknMapper castChknMapper;
-    private final CastExecutionService executionService;
-    private final CastResourceConditionService resourceConditionService;
+    private final CastExecutionSupport executionSupport;
+    private final CastResourceConditionSupport resourceConditionSupport;
 
-    @Override
-    public Map<String, List<UserConfigChknDto>> retrieveChknMapGroupByIsland(String ymd, String tmnlId) {
-        List<ChknRawDto> chknList = castChknMapper.retrieveChknList(ymd, tmnlId);
-        Map<String, List<UserConfigChknDto>> result = new LinkedHashMap<>();
-
-        for (String islandCd : ISLAND_CD_LIST) {
-            List<ChknRawDto> islandChknList = chknList.stream()
-                    .filter(chkn -> islandCd.equals(chkn.getIsland()))
-                    .collect(toList());
-
-            List<Integer> counterNumList = islandChknList.stream()
-                    .map(ChknRawDto::getCounterNum)
-                    .distinct()
-                    .sorted()
-                    .collect(toList());
-
-            List<UserConfigChknDto> boothList = new ArrayList<>();
-
-            for (Integer counterNum : counterNumList) {
-                List<ChknRawDto> counterChknList = islandChknList.stream()
-                        .filter(chkn -> counterNum.equals(chkn.getCounterNum()))
-                        .collect(toList());
-
-                boothList.add(new UserConfigChknDto().factory(counterChknList));
-            }
-
-            result.put(islandCd, boothList);
-        }
-
-        return result;
-    }
-
-    @Override
     public UserSmltChknDto retrieveChknCounterInfo(UserSmltChknSearchDto searchDto) {
         if (searchDto.getTmnlId() == null) throw new IllegalStateException("터미널을 지정해주세요.");
         SmltStngDto refs = searchDto.getSmltId() != null && !searchDto.getSmltId().isBlank()
-                ? executionService.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
-        if (refs == null) executionService.scope(searchDto);
+                ? executionSupport.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
+        if (refs == null) executionSupport.scope(searchDto);
         else searchDto.setYmd(refs.getExcnYmd());
         UserSmltChknDto result = new UserSmltChknDto();
         TerminalKind tmnlId = searchDto.getTmnlId();
@@ -108,12 +86,12 @@ public class CastChknServiceImpl implements CastChknService {
         List<String> islandCdList = cknctCntList.stream().map(CknctCntRawDto::getIsland).collect(toList());
         List<ChknIslandDto> islandList = refs == null
                 ? getIslandList(searchDto, excnYmd, fcltTmnlId, islandCdList)
-                : resourceConditionService.islands(refs, fcltTmnlId);
+                : resourceConditionSupport.islands(refs, fcltTmnlId);
         List<Integer> hourlyOprBoothCntList = getHourlyOprBoothCntList(islandList);
-        List<WaitPsgDto> waitList = castSmltService.retrieveWaitPsgList(executionService.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
+        List<WaitPsgDto> waitList = castSmltSupport.retrieveWaitPsgList(executionSupport.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
         int totCnt = cknctCntList.stream().mapToInt(CknctCntRawDto::getCknctCnt).sum();
 
-        SmltKpiDto kpi = castSmltService.retrieveSmltKpi(executionService.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
+        SmltKpiDto kpi = castSmltSupport.retrieveSmltKpi(executionSupport.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
         kpi.setUtilRate(getUtilRate(hourlyOprBoothCntList, totCnt));
 
         result.setTmnlId(tmnlId.getValue());
@@ -136,9 +114,8 @@ public class CastChknServiceImpl implements CastChknService {
         return result;
     }
 
-    @Override
     public JsonResponse saveChknCounterInfo(UserSmltChknSaveDto saveDto) {
-        executionService.scope(saveDto);
+        executionSupport.scope(saveDto);
 
         JsonResponse validationError = validate(saveDto);
 
@@ -186,7 +163,7 @@ public class CastChknServiceImpl implements CastChknService {
 
         Map<String, List<ChknRawDto>> allotMap = castChknMapper.retrieveChknList(excnYmd, fcltTmnlId)
                 .stream().collect(Collectors.groupingBy(ChknRawDto::getIsland));
-        Map<String, List<SlfDeviceCntRawDto>> slfDeviceMap = castSlfchknService.retrieveSlfDeviceCntList(fcltTmnlId)
+        Map<String, List<SlfDeviceCntRawDto>> slfDeviceMap = castBaseRsrcSupport.retrieveSlfDeviceCntList(fcltTmnlId)
                 .stream().collect(Collectors.groupingBy(SlfDeviceCntRawDto::getIsland));
 
         return getAllotIslandList(islandCdList, allotMap, slfDeviceMap);

@@ -7,8 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import aoms.pm.cast.domains.CgnGradeScale;
 import aoms.pm.cast.domains.dsbd.DepQueueDay;
@@ -33,15 +32,14 @@ import aoms.pm.cast.enums.FcltQueueScenarioMode;
 import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastDsbdMapper;
-import aoms.pm.cast.service.CastFcltQueueScenarioService;
-import aoms.pm.cast.service.CastFcltWtngService;
-import aoms.pm.cast.service.CastSmltService;
+import aoms.pm.cast.service.support.CastFcltWtngSupport;
+import aoms.pm.cast.service.support.CastSmltSupport;
 
 import lombok.RequiredArgsConstructor;
 
 /**
- * @Classname : CastFcltQueueScenarioServiceImpl.java
- * @Description : 요약보기 시설 카드 혼잡해소 시나리오 팝업 ServiceImpl
+ * @Classname : CastFcltQueueScenarioAssembler.java
+ * @Description : 요약보기 시설 카드 혼잡해소 시나리오 팝업 응답 조립 (CastSmryServiceImpl 전용)
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
  * <pre>
@@ -50,13 +48,13 @@ import lombok.RequiredArgsConstructor;
  * -----------------------------------------------------------------------------------
  * 수정일 / 수정자 / 수정내용
  * 2026. 10. 13. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastFcltQueueScenarioService · CastFcltQueueScenarioServiceImpl 을 CastSmryService 아래로 통합
  * -----------------------------------------------------------------------------------
  * </pre>
  */
-@Service
+@Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
-public class CastFcltQueueScenarioServiceImpl implements CastFcltQueueScenarioService {
+class CastFcltQueueScenarioAssembler {
 	private static final String EMPTY = "";
 	private static final int MIN_PER_HOUR = 60; // 1시간 = 60분
 	private static final double SEC_PER_MIN = 60.0; // 1분 = 60초
@@ -97,10 +95,9 @@ public class CastFcltQueueScenarioServiceImpl implements CastFcltQueueScenarioSe
 			"운영 수량은 실행 리소스 보안검색 운영표의 FCLTY_CNT, 최대 수량은 시설 마스터 SC 수");
 
 	private final CastDsbdMapper castDsbdMapper;
-	private final CastSmltService castSmltService;
-	private final CastFcltWtngService castFcltWtngService;
+	private final CastSmltSupport castSmltSupport;
+	private final CastFcltWtngSupport castFcltWtngSupport;
 
-	@Override
 	public FcltQueueScenarioDto retrieveFcltQueueScenario(FcltQueueScenarioSearchDto searchDto) {
 		String invalid = validate(searchDto);
 
@@ -114,10 +111,10 @@ public class CastFcltQueueScenarioServiceImpl implements CastFcltQueueScenarioSe
 
 		// 모델 선택 실패 / 혼잡등급 기준정보 오류 / 저장 결과 없음은 팝업 오류로 알린다. DB 장애는 그대로 올린다
 		try {
-			SmltStngDto smltStng = castSmltService.retrieveUniqueSmltStng(searchDto.getSmltId());
+			SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(searchDto.getSmltId());
 			// 출국장 카드의 등급은 LGT 지만 추천 / 해소는 보안검색대 큐다
 			FcltType wtngType = searchDto.getFcltType() == FcltType.DEP ? FcltType.SC : searchDto.getFcltType();
-			wtngDay = castFcltWtngService.retrieveFcltWtngDay(smltStng, searchDto.getTmnlId(), wtngType);
+			wtngDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, searchDto.getTmnlId(), wtngType);
 		} catch (IllegalStateException exception) {
 			return fail(exception.getMessage());
 		}

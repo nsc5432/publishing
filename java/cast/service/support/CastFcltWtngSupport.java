@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.support;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import aoms.pm.cast.domains.chkn.ChknWtngSecBuilder;
@@ -22,16 +22,13 @@ import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastFcltWtngRsltMapper;
-import aoms.pm.cast.service.CastCgnGradeService;
-import aoms.pm.cast.service.CastChknQueueService;
-import aoms.pm.cast.service.CastDepQueueService;
-import aoms.pm.cast.service.CastFcltWtngService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * @Classname : CastFcltWtngServiceImpl.java
- * @Description : 체크인 · 출국장 10분 대기 결과 공통 조회 / 계산 ServiceImpl
+ * @Classname : CastFcltWtngSupport.java
+ * @Description : 체크인 · 출국장 10분 대기 결과 공통 조회 / 계산 / 저장
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
  * <pre>
@@ -40,22 +37,70 @@ import lombok.RequiredArgsConstructor;
  * -----------------------------------------------------------------------------------
  * 수정일 / 수정자 / 수정내용
  * 2026. 10. 24. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastFcltWtngService · CastFcltWtngRsltCreateService · CastFcltWtngRsltWriter 통합
  * -----------------------------------------------------------------------------------
  *
  * </pre>
  */
-@Service
+@Slf4j
+@Component
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class CastFcltWtngServiceImpl implements CastFcltWtngService {
+public class CastFcltWtngSupport {
 	private static final String YMD_FORMAT = "yyyyMMdd";
+	private static final List<FcltType> FCLT_TYPE_LIST = List.of(FcltType.CHKN, FcltType.DEP, FcltType.SC);
+	// 행당 바인드 20개 — Oracle 바인드 상한(65535) 아래로 나눈다
+	private static final int INSERT_CHUNK_SIZE = 500;
 
 	private final CastFcltWtngRsltMapper castFcltWtngRsltMapper;
-	private final CastChknQueueService castChknQueueService;
-	private final CastDepQueueService castDepQueueService;
-	private final CastCgnGradeService castCgnGradeService;
+	private final CastSmltSupport castSmltSupport;
+	private final CastChknQueueSupport castChknQueueSupport;
+	private final CastDepQueueSupport castDepQueueSupport;
+	private final CastCgnGradeSupport castCgnGradeSupport;
 
-	@Override
+	/**
+	 * 원천 수신 실행 · 모델의 체크인 / 출국장 10분 대기 결과를 저장 단위(터미널 · 시설유형)마다 한 번 만든다.
+	 * 계산 · DB 실패는 호출자에게 전파하며 원천 저장과 모든 대기 결과를 함께 롤백한다.
+	 */
+	@Transactional(rollbackFor = Exception.class)
+	public void saveFcltWtngRslt(String smltId, int smltMdlSn, String loginIpAddr) {
+		SmltStngDto smltStng = castSmltSupport.retrieveSmltStngByModel(smltId, smltMdlSn);
+
+		for (TerminalKind tmnlId : TerminalKind.getList()) {
+			for (FcltType fcltType : FCLT_TYPE_LIST) {
+				String context = "smltId=" + smltId + ", smltMdlSn=" + smltMdlSn + ", tmnlId=" + tmnlId.getValue() + ", fcltType=" + fcltType.getValue();
+
+				int rowCnt = createSlice(smltStng, tmnlId, fcltType, loginIpAddr);
+
+				log.info("시설 대기 결과 최초 저장: {}, rowCount={}", context, rowCnt);
+			}
+		}
+	}
+
+	private int createSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, String loginIpAddr) {
+		Map<String, List<FcltWtngSec>> secMap = calculateSlice(smltStng, tmnlId, fcltType);
+		List<FcltWtngRsltDto> rowList = FcltWtngRsltRows.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, secMap);
+
+		insertSlice(rowList, loginIpAddr);
+
+		return rowList.size();
+	}
+
+	/**
+	 * 저장 단위 하나의 전체 행을 호출자의 트랜잭션에 넣는다. 기존 행을 지우거나 덮어쓰지 않는다
+	 * 원천 수신 트랜잭션에 참여한다. 중복 키면 PK 위반으로 원천 저장까지 전체가 롤백된다
+	 */
+	private void insertSlice(List<FcltWtngRsltDto> rowList, String loginIpAddr) {
+		for (int fromIndex = 0; fromIndex < rowList.size(); fromIndex += INSERT_CHUNK_SIZE) {
+			castFcltWtngRsltMapper.insertFcltWtngRsltList(rowList.subList(fromIndex, Math.min(fromIndex + INSERT_CHUNK_SIZE, rowList.size())), loginIpAddr);
+		}
+	}
+
+	/**
+	 * 저장된 10분 통계. 저장 결과가 없거나 잘못된 행이 있으면 IllegalStateException.
+	 * 혼잡등급 기준표는 조회 시점 값이다.
+	 * @param smltStng 조회할 실행 · 모델의 설정 (CastSmltSupport.retrieveUniqueSmltStng)
+	 */
 	public FcltWtngDay retrieveFcltWtngDay(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		String context = contextOf(smltStng, tmnlId, fcltType);
 		List<FcltWtngRsltDto> rowList = castFcltWtngRsltMapper.retrieveFcltWtngRsltList(
@@ -73,17 +118,17 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 			throw new IllegalStateException("시설 대기 저장 결과가 잘못됐습니다. " + context + ", " + invalidRow);
 		}
 
-		return new FcltWtngDay(tmnlId, fcltType, baseDateOf(smltStng), FcltWtngRsltRows.toSecMap(rowList), castCgnGradeService.retrieveGradeScale(fcltType, context));
+		return new FcltWtngDay(tmnlId, fcltType, baseDateOf(smltStng), FcltWtngRsltRows.toSecMap(rowList), castCgnGradeSupport.retrieveGradeScale(fcltType, context));
 	}
 
-	@Override
-	public Map<String, List<FcltWtngSec>> calculateSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
+	/** smltStng 의 모델 원천으로 계산한 저장 단위 10분 통계 (시설별) */
+	private Map<String, List<FcltWtngSec>> calculateSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		if (fcltType == FcltType.CHKN) {
-			return ChknWtngSecBuilder.build(castChknQueueService.calculateChknQueue(smltStng, tmnlId));
+			return ChknWtngSecBuilder.build(castChknQueueSupport.calculateChknQueue(smltStng, tmnlId));
 		}
 
 		LocalDate baseDate = baseDateOf(smltStng);
-		DepQueueDay day = castDepQueueService.calculateDepQueueDay(smltStng, tmnlId, fcltType);
+		DepQueueDay day = castDepQueueSupport.calculateDepQueueDay(smltStng, tmnlId, fcltType);
 		List<String> unitCdList = depUnitCdList(day.unitCdList(), day.oprUnitCdList());
 		LocalDateTime rangeStart = DepWtngSecBuilder.rangeStartOf(baseDate, day.firstResultDt());
 		LocalDateTime rangeEnd = DepWtngSecBuilder.rangeEndOf(baseDate);

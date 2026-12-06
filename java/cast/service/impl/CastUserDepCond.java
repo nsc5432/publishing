@@ -3,22 +3,18 @@ package aoms.pm.cast.service.impl;
 import static java.util.stream.Collectors.toList;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import aoms.pm.cast.dto.DepFcltRawDto;
 import aoms.pm.cast.dto.DepGateDto;
-import aoms.pm.cast.dto.DepOperHrRawDto;
 import aoms.pm.cast.dto.JsonResponse;
 import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.dto.OprTimeDto;
-import aoms.pm.cast.dto.ScCntRawDto;
 import aoms.pm.cast.dto.SmltKpiDto;
 
 import aoms.pm.cast.dto.UserDepOperHrRawDto;
@@ -28,37 +24,52 @@ import aoms.pm.cast.dto.UserSmltDepSearchDto;
 import aoms.pm.cast.dto.WaitPsgDto;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastDepMapper;
-import aoms.pm.cast.service.CastDepService;
-import aoms.pm.cast.service.CastOperHrService;
-import aoms.pm.cast.service.CastSmltService;
+import aoms.pm.cast.service.support.CastBaseRsrcSupport;
+import aoms.pm.cast.service.support.CastExecutionSupport;
+import aoms.pm.cast.service.support.CastResourceConditionSupport;
+import aoms.pm.cast.service.support.CastSmltSupport;
 
-import aoms.pm.utils.SmltUtils;
 import aoms.pm.utils.TimeBucketUtils;
 
 import lombok.RequiredArgsConstructor;
 
-@Service
+/**
+ * @Classname : CastUserDepCond.java
+ * @Description : 사용자 시뮬레이션 출국장 조건 조회 / 저장 (CastUserSmltServiceImpl 전용)
+ *
+ * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
+ * <pre>
+ * -----------------------------------------------------------------------------------
+ * Modification Information
+ * -----------------------------------------------------------------------------------
+ * 수정일 / 수정자 / 수정내용
+ * 2026. 03. 12. / 노세찬 / 최초작성
+ * 2026. 12. 07. / 노세찬 / CastDepService · CastDepServiceImpl 을 CastUserSmltService 아래로 통합,
+ *                          일일 운영자료 출국장 조건은 CastBaseRsrcSupport 로 이동
+ * -----------------------------------------------------------------------------------
+ *
+ * </pre>
+ */
+@Component
 @RequiredArgsConstructor
-@Transactional(rollbackFor = Exception.class)
-public class CastDepServiceImpl implements CastDepService {
+class CastUserDepCond {
     private static final List<String> UP_PSG_FCLT_CD_LIST = List.of("LGT");
     private static final String OPR_YN_Y = "Y";
     private static final String OPR_YN_N = "N";
     private static final int HOUR_PER_DAY = 24;
     private static final int PERCENT = 100;
 
-    private final CastSmltService castSmltService;
-    private final CastOperHrService castOperHrService;
+    private final CastSmltSupport castSmltSupport;
+    private final CastBaseRsrcSupport castBaseRsrcSupport;
     private final CastDepMapper castDepMapper;
-    private final CastExecutionService executionService;
-    private final CastResourceConditionService resourceConditionService;
+    private final CastExecutionSupport executionSupport;
+    private final CastResourceConditionSupport resourceConditionSupport;
 
-    @Override
     public UserSmltDepDto retrieveDepInfo(UserSmltDepSearchDto searchDto) {
         if (searchDto.getTmnlId() == null) throw new IllegalStateException("터미널을 지정해주세요.");
         SmltStngDto refs = searchDto.getSmltId() != null && !searchDto.getSmltId().isBlank()
-                ? executionService.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
-        if (refs == null) executionService.scope(searchDto);
+                ? executionSupport.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
+        if (refs == null) executionSupport.scope(searchDto);
         else searchDto.setYmd(refs.getExcnYmd());
         UserSmltDepDto result = new UserSmltDepDto();
         TerminalKind tmnlId = searchDto.getTmnlId();
@@ -66,11 +77,11 @@ public class CastDepServiceImpl implements CastDepService {
 
         List<DepGateDto> dptgtList = refs == null
                 ? getGateList(searchDto, fcltTmnlId)
-                : resourceConditionService.gates(refs, fcltTmnlId);
+                : resourceConditionSupport.gates(refs, fcltTmnlId);
         List<Integer> oprScCntList = getOprScCntList(dptgtList);
-        List<WaitPsgDto> waitList = castSmltService.retrieveWaitPsgList(executionService.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
+        List<WaitPsgDto> waitList = castSmltSupport.retrieveWaitPsgList(executionSupport.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
 
-        SmltKpiDto kpi = castSmltService.retrieveSmltKpi(executionService.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
+        SmltKpiDto kpi = castSmltSupport.retrieveSmltKpi(executionSupport.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
         kpi.setUtilRate(getUtilRate(dptgtList));
 
         result.setTmnlId(tmnlId.getValue());
@@ -83,9 +94,8 @@ public class CastDepServiceImpl implements CastDepService {
         return result;
     }
 
-    @Override
     public JsonResponse saveDepInfo(UserSmltDepSaveDto saveDto) {
-        executionService.scope(saveDto);
+        executionSupport.scope(saveDto);
 
         JsonResponse validationError = validate(saveDto);
 
@@ -114,40 +124,11 @@ public class CastDepServiceImpl implements CastDepService {
 
     private List<DepGateDto> getGateList(UserSmltDepSearchDto scope, String fcltTmnlId) {
         List<DepGateDto> saved = new ArrayList<>(getSavedGateMap(scope).values());
-        if (saved.isEmpty()) return getBaseGateList(scope.getYmd(), fcltTmnlId);
-        Map<String, String> names = getDepFcltList(fcltTmnlId).stream()
+        if (saved.isEmpty()) return castBaseRsrcSupport.retrieveBaseGateList(scope.getYmd(), fcltTmnlId);
+        Map<String, String> names = castBaseRsrcSupport.retrieveDepFcltList(fcltTmnlId).stream()
             .collect(Collectors.toMap(DepFcltRawDto::getDptgtNo, DepFcltRawDto::getDptgtNm));
         saved.forEach(gate -> gate.setDptgtNm(names.getOrDefault(gate.getDptgtNo(), gate.getDptgtNo())));
         return saved;
-    }
-
-    // LGT 시설은 출국장 아래 레인 단위로 등록돼 같은 DPTGT_NO 가 여러 행 나온다. 출국장 화면과 같이 첫 행을 쓴다.
-    private List<DepFcltRawDto> getDepFcltList(String fcltTmnlId) {
-        return new ArrayList<>(castDepMapper.retrieveDepFcltList(fcltTmnlId).stream()
-                .collect(Collectors.toMap(DepFcltRawDto::getDptgtNo, fclt -> fclt, (first, ignored) -> first, LinkedHashMap::new))
-                .values());
-    }
-
-    @Override
-    public List<DepGateDto> retrieveBaseGateList(String ymd, String fcltTmnlId) {
-        return getBaseGateList(ymd, fcltTmnlId);
-    }
-
-    private List<DepGateDto> getBaseGateList(String ymd, String fcltTmnlId) {
-        List<DepFcltRawDto> fcltList = getDepFcltList(fcltTmnlId);
-        Map<String, List<DepOperHrRawDto>> operHrMap = castOperHrService
-                .retrieveDepOperHrMap(fcltTmnlId, ymd);
-        Map<String, Integer> scCntMap = castDepMapper
-                .retrieveScCntList(fcltTmnlId, "FacilityOpeningTable_SecurityControl001")
-                .stream().collect(Collectors.toMap(ScCntRawDto::getDptgtNo, ScCntRawDto::getScshCntom, (first, ignored) -> first));
-        Map<String, DepGateDto> laneCntMap = castDepMapper.retrieveBaseLaneCntList(fcltTmnlId)
-                .stream().collect(Collectors.toMap(DepGateDto::getDptgtNo, lane -> lane, (first, ignored) -> first));
-
-        for (DepFcltRawDto facility : fcltList) {
-            if (operHrMap.containsKey(facility.getDptgtNo()) && !scCntMap.containsKey(facility.getDptgtNo())) throw new IllegalStateException("출국장 " + facility.getDptgtNo() + " 기본 보안검색대 운영자료가 없습니다.");
-            if (operHrMap.containsKey(facility.getDptgtNo()) && !laneCntMap.containsKey(facility.getDptgtNo())) throw new IllegalStateException("출국장 " + facility.getDptgtNo() + " 기본 레인 운영자료가 없습니다.");
-        }
-        return toGateList(fcltList, operHrMap, scCntMap, laneCntMap);
     }
 
     private Map<String, DepGateDto> getSavedGateMap(UserSmltDepSearchDto scope) {
@@ -173,45 +154,6 @@ public class CastDepServiceImpl implements CastDepService {
         }
 
         return result;
-    }
-
-    private List<DepGateDto> toGateList(
-            List<DepFcltRawDto> fcltList,
-            Map<String, List<DepOperHrRawDto>> operHrMap,
-            Map<String, Integer> scCntMap,
-            Map<String, DepGateDto> laneCntMap
-    ) {
-        List<DepGateDto> result = new ArrayList<>();
-
-        for (DepFcltRawDto fclt : fcltList) {
-            String dptgtNo = fclt.getDptgtNo();
-            List<OprTimeDto> oprTimeList = toOprTimeList(operHrMap.getOrDefault(dptgtNo, new ArrayList<>()));
-            int scshCntom = scCntMap.getOrDefault(dptgtNo, 0);
-            DepGateDto laneCnt = laneCntMap.get(dptgtNo);
-
-            DepGateDto gate = new DepGateDto();
-            gate.setDptgtNo(dptgtNo);
-            gate.setDptgtNm(fclt.getDptgtNm());
-            gate.setOprYn(fclt.getUseYn());
-            gate.setScshCntom(scshCntom);
-
-            gate.setGnrlSrchCntom(laneCnt == null ? 0 : laneCnt.getGnrlSrchCntom());
-            gate.setSmartPassSrchCntom(laneCnt == null ? 0 : laneCnt.getSmartPassSrchCntom());
-            gate.setOprTimeList(oprTimeList);
-
-            result.add(gate);
-        }
-
-        return result;
-    }
-
-    private List<OprTimeDto> toOprTimeList(List<DepOperHrRawDto> operHrList) {
-        return operHrList.stream()
-                .map(operHr -> new OprTimeDto()
-                        .withOperBgngHour(SmltUtils.toBgnHour(operHr.getBgnHm()))
-                        .withOperEndHour(SmltUtils.toEndHour(operHr.getBgnHm(), operHr.getEndHm())))
-                .sorted(Comparator.comparingInt(OprTimeDto::getOperBgngHour))
-                .collect(toList());
     }
 
     private List<Integer> getOprScCntList(List<DepGateDto> dptgtList) {
