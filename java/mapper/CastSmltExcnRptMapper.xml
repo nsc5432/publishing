@@ -28,7 +28,7 @@
                  , AL.ALN_CD
                  , AL.BGN_DT
                  , AL.END_DT
-              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) AL
+              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.dailyCknctAlotRows"/>) AL
              WHERE AL.CHKN_TYPE_CD = 'C'
         ),
         /* FS 의 기본 대상 출발편 (dailyFlightScheduleRows.FLT_SRC 에서 좌석 · 여객 · 배정 조건만 뺀 것) */
@@ -226,7 +226,7 @@
     </select>
 
     <!-- 실행 일자 0 ~ 24시를 시간 칸으로 나눠 배정 구간이 겹치는 카운터를 센다. 환승 체크인 블록은 원천에 없어 세지 않는다.
-         일일은 CA001 과 같은 배정 원천(cknctDailyAlotRows)을 실행 일자로 다시 읽는다.
+         일일은 CA001 과 같은 배정 원천(dailyCknctAlotRows)을 실행 일자로 다시 읽는다.
          사용자 CA 의 종료 2359 는 24시다(CastResourceConditionMapper.retrieveBooths 와 같은 해석) -->
     <select id="retrieveChknHourList" resultType="aoms.pm.cast.dto.SmltExcnChknHourDto">
         /* CastSmltExcnRptMapper.retrieveChknHourList */
@@ -245,7 +245,7 @@
                      , A.ALN_CD
                      , A.BGN_DT
                      , A.END_DT
-                  FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) A
+                  FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.dailyCknctAlotRows"/>) A
                 </when>
                 <otherwise>
                 SELECT A.TMNL_ID

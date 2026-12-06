@@ -95,7 +95,7 @@
     </sql>
 
     <!-- 체크인카운터 일일 배정 -->
-    <sql id="cknctDailyAlotRows">
+    <sql id="dailyCknctAlotRows">
         SELECT A.TMNL_ID
              , A.CKNCT_ID
              , A.ALN_CD
@@ -358,7 +358,7 @@
                  , AL.ALN_CD
                  , AL.BGN_DT
                  , AL.END_DT
-              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) AL
+              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.dailyCknctAlotRows"/>) AL
              WHERE AL.CHKN_TYPE_CD = 'C'
         ),
         /* 기준 운항 원천 */
@@ -865,7 +865,7 @@
                  , ' ' AS nonFunctionalStatus
                  , Y.CHKN_TYPE_CD AS checkinAllocType
                  , '"' || Y.ALN_CD || '"' AS checkInAllocDescryption
-              FROM (<include refid="cknctDailyAlotRows"/>) Y
+              FROM (<include refid="dailyCknctAlotRows"/>) Y
             </when>
             <otherwise>
             <bind name="rsrcNo" value="resourceID.replace('CA', '')"/>

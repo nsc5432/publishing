@@ -13,7 +13,7 @@
                  , AL.ALN_CD
                  , AL.BGN_DT
                  , AL.END_DT
-              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) AL
+              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.dailyCknctAlotRows"/>) AL
              WHERE AL.CHKN_TYPE_CD = 'C'
         )
         SELECT
