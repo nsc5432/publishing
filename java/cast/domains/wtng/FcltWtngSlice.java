@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @Classname : FcltWtngScope.java
+ * @Classname : FcltWtngSlice.java
  * @Description : 저장 단위 (실행/모델/터미널/시설유형) 의 기대 시설/범위와 10분 통계
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -22,13 +22,13 @@ import java.util.Map;
  *
  * </pre>
  */
-public final class FcltWtngScope {
+public final class FcltWtngSlice {
 	private final List<String> unitCdList;
 	private final LocalDateTime rangeStart;
 	private final LocalDateTime rangeEnd;
 	private final Map<String, List<FcltWtngSec>> secMap;
 
-	public FcltWtngScope(List<String> unitCdList, LocalDateTime rangeStart, LocalDateTime rangeEnd, Map<String, List<FcltWtngSec>> secMap) {
+	public FcltWtngSlice(List<String> unitCdList, LocalDateTime rangeStart, LocalDateTime rangeEnd, Map<String, List<FcltWtngSec>> secMap) {
 		this.unitCdList = new ArrayList<>(unitCdList);
 		this.rangeStart = rangeStart;
 		this.rangeEnd = rangeEnd;
@@ -56,7 +56,7 @@ public final class FcltWtngScope {
 		return FcltWtngSecs.findGap(candidate, unitCdList, rangeStart, rangeEnd);
 	}
 
-	public boolean hasSameRange(FcltWtngScope other) {
+	public boolean hasSameRange(FcltWtngSlice other) {
 		return unitCdList.size() == other.unitCdList.size()
 				&& unitCdList.containsAll(other.unitCdList)
 				&& rangeStart.equals(other.rangeStart)

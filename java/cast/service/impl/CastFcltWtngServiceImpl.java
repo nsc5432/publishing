@@ -20,7 +20,7 @@ import aoms.pm.cast.domains.chkn.ChknWtngSecBuilder;
 import aoms.pm.cast.domains.dsbd.DepQueueDay;
 import aoms.pm.cast.domains.dsbd.DepWtngSecBuilder;
 import aoms.pm.cast.domains.wtng.FcltWtngDay;
-import aoms.pm.cast.domains.wtng.FcltWtngScope;
+import aoms.pm.cast.domains.wtng.FcltWtngSlice;
 import aoms.pm.cast.domains.wtng.FcltWtngSec;
 import aoms.pm.cast.dto.FcltWtngRsltDto;
 import aoms.pm.cast.dto.FcltWtngSrcDto;
@@ -67,7 +67,7 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 	@Override
 	public FcltWtngDay retrieveFcltWtngDay(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		String context = contextOf(smltStng, tmnlId, fcltType);
-		FcltWtngScope expected = expectedScopeOf(smltStng, tmnlId, fcltType);
+		FcltWtngSlice expected = expectedSliceOf(smltStng, tmnlId, fcltType);
 		List<FcltWtngRsltDto> rowList = castFcltWtngRsltMapper.retrieveFcltWtngRsltList(
 				smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId.getValue(), fcltType.getValue());
 		String gap = FcltWtngRsltRows.findInvalidRow(rowList);
@@ -92,7 +92,7 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 	}
 
 	@Override
-	public FcltWtngScope calculateScope(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
+	public FcltWtngSlice calculateSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		requireSingleExcnDt(smltStng);
 
 		LocalDate baseDate = baseDateOf(smltStng);
@@ -100,7 +100,7 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 		if (fcltType == FcltType.CHKN) {
 			ChknQueueTrajectory trajectory = castChknQueueService.calculateChknQueue(smltStng, tmnlId);
 
-			return new FcltWtngScope(
+			return new FcltWtngSlice(
 					CastChknQueueService.CHKN_ISLAND_CD_LIST,
 					ChknWtngSecBuilder.rangeStartOf(baseDate, trajectory.getOriginMinute()),
 					ChknWtngSecBuilder.rangeEndOf(baseDate),
@@ -114,19 +114,16 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 		LocalDateTime rangeStart = DepWtngSecBuilder.rangeStartOf(baseDate, day.firstResultDt());
 		LocalDateTime rangeEnd = DepWtngSecBuilder.rangeEndOf(baseDate);
 
-		return new FcltWtngScope(unitCdList, rangeStart, rangeEnd, DepWtngSecBuilder.build(day, unitCdList, rangeStart, rangeEnd));
+		return new FcltWtngSlice(unitCdList, rangeStart, rangeEnd, DepWtngSecBuilder.build(day, unitCdList, rangeStart, rangeEnd));
 	}
 
 	private Map<String, List<FcltWtngSec>> supplement(
-			SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, FcltWtngScope expected, String context) {
-		FcltWtngScope calculated = calculateScope(smltStng, tmnlId, fcltType);
-		String gap = expected.hasSameRange(calculated)
-				? expected.findGapOf(calculated.getSecMap())
-				: "보완 계산의 시설 / 범위가 원천 경계와 다릅니다. expectedRangeStart=" + expected.getRangeStart()
-						+ ", calculatedRangeStart=" + calculated.getRangeStart();
-
-		if (gap != null) {
-			throw new IllegalStateException("시설 대기 결과를 보완할 수 없습니다. " + context + ", " + gap);
+			SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, FcltWtngSlice expected, String context) {
+		FcltWtngSlice calculated = calculateSlice(smltStng, tmnlId, fcltType);
+		if (!expected.hasSameRange(calculated)) {
+			throw new IllegalStateException("시설 대기 결과를 보완할 수 없습니다. " + context
+					+ ", 보완 계산의 시설 / 범위가 원천 경계와 다릅니다. expectedRangeStart=" + expected.getRangeStart()
+					+ ", calculatedRangeStart=" + calculated.getRangeStart());
 		}
 
 		return calculated.getSecMap();
@@ -134,9 +131,9 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 
 	/*
 	 * 완전성 검사용 기대 시설 · 범위. 1분 FIFO 를 다시 돌리지 않고 원천 경계와 실행 리소스만 가볍게 읽는다.
-	 * 범위 규칙은 calculateScope 의 계산 결과와 같아야 한다.
+	 * 범위 규칙은 calculateSlice 의 계산 결과와 같아야 한다.
 	 */
-	private FcltWtngScope expectedScopeOf(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
+	private FcltWtngSlice expectedSliceOf(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		LocalDate baseDate = baseDateOf(smltStng);
 		String fcltTmnlId = tmnlId.getFcltTmnlId();
 
@@ -150,7 +147,7 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 					.orElse(null);
 			int originMinute = firstDt == null ? 0 : CastChknQueueService.originMinuteOf(minuteOf(baseDate, firstDt));
 
-			return new FcltWtngScope(
+			return new FcltWtngSlice(
 					CastChknQueueService.CHKN_ISLAND_CD_LIST,
 					ChknWtngSecBuilder.rangeStartOf(baseDate, originMinute),
 					ChknWtngSecBuilder.rangeEndOf(baseDate),
@@ -172,12 +169,12 @@ public class CastFcltWtngServiceImpl implements CastFcltWtngService {
 
 		srcList.forEach(src -> srcUnitCdList.add(normalize(src.getUnitCd())));
 
-		// calculateScope 와 같이 운영표 출국장은 SC 에만 더한다
+		// calculateSlice 와 같이 운영표 출국장은 SC 에만 더한다
 		Collection<String> oprUnitCdList = fcltType == FcltType.SC
 				? castDepQueueService.retrieveScrtyOpenCntMap(smltStng, tmnlId).keySet()
 				: List.of();
 
-		return new FcltWtngScope(
+		return new FcltWtngSlice(
 				depUnitCdList(srcUnitCdList, oprUnitCdList),
 				DepWtngSecBuilder.rangeStartOf(baseDate, firstDt),
 				DepWtngSecBuilder.rangeEndOf(baseDate),

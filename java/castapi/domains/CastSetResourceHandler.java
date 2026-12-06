@@ -99,7 +99,7 @@ public class CastSetResourceHandler {
             return false;
         }
 
-        castFcltWtngRsltCreateService.createInitialResult(result.getSimId(), Integer.parseInt(result.getSmltMdlSn()), result.getLoginIpAddr());
+        castFcltWtngRsltCreateService.saveFcltWtngRslt(result.getSimId(), Integer.parseInt(result.getSmltMdlSn()), result.getLoginIpAddr());
         return true;
     }
 

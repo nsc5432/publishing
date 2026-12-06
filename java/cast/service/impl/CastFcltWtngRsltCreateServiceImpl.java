@@ -5,7 +5,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import aoms.pm.cast.domains.wtng.FcltWtngScope;
+import aoms.pm.cast.domains.wtng.FcltWtngSlice;
 import aoms.pm.cast.dto.FcltWtngRsltDto;
 import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.enums.FcltType;
@@ -43,35 +43,27 @@ public class CastFcltWtngRsltCreateServiceImpl implements CastFcltWtngRsltCreate
 	private final CastFcltWtngService castFcltWtngService;
 	private final CastFcltWtngRsltWriter castFcltWtngRsltWriter;
 
-	// 원천 수신 트랜잭션에 참여해 모든 저장 단위를 함께 롤백한다
 	@Override
 	@Transactional(rollbackFor = Exception.class)
-	public void createInitialResult(String smltId, int smltMdlSn, String loginIpAddr) {
+	public void saveFcltWtngRslt(String smltId, int smltMdlSn, String loginIpAddr) {
 		SmltStngDto smltStng = castSmltService.retrieveSmltStngByModel(smltId, smltMdlSn);
 
 		for (TerminalKind tmnlId : TerminalKind.getList()) {
 			for (FcltType fcltType : FCLT_TYPE_LIST) {
 				String context = "smltId=" + smltId + ", smltMdlSn=" + smltMdlSn + ", tmnlId=" + tmnlId.getValue() + ", fcltType=" + fcltType.getValue();
 
-				int rowCnt = createScope(smltStng, tmnlId, fcltType, context, loginIpAddr);
+				int rowCnt = createSlice(smltStng, tmnlId, fcltType, loginIpAddr);
 
 				log.info("시설 대기 결과 최초 저장: {}, rowCount={}", context, rowCnt);
 			}
 		}
 	}
 
-	// 저장 전에 저장 단위 전체를 메모리에서 대조하고, 일부 시설 / 시간대만 커밋하지 않는다
-	private int createScope(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, String context, String loginIpAddr) {
-		FcltWtngScope scope = castFcltWtngService.calculateScope(smltStng, tmnlId, fcltType);
-		String gap = scope.findGapOf(scope.getSecMap());
+	private int createSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, String loginIpAddr) {
+		FcltWtngSlice slice = castFcltWtngService.calculateSlice(smltStng, tmnlId, fcltType);
+		List<FcltWtngRsltDto> rowList = FcltWtngRsltRows.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, slice.getSecMap());
 
-		if (gap != null) {
-			throw new IllegalStateException("저장할 10분 결과가 기대 시설 / 구간과 다릅니다. " + context + ", " + gap);
-		}
-
-		List<FcltWtngRsltDto> rowList = FcltWtngRsltRows.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, scope.getSecMap());
-
-		castFcltWtngRsltWriter.insertScope(rowList, loginIpAddr);
+		castFcltWtngRsltWriter.insertSlice(rowList, loginIpAddr);
 
 		return rowList.size();
 	}

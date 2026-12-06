@@ -139,10 +139,10 @@ public final class FcltWtngRegression {
             equal(150.0, day.cmprOf(List.of("A"), eval, 30).getAvgPrcsPsgCnt(), context + " comparison processing");
             equal(3.0, day.waitWindowOf("A", eval).queuePsgCnt(), context + " reconstructed queue");
 
-            Map<String, List<FcltWtngSec>> scope = Map.of("A", rows.subList(3, 6));
-            equal(null, FcltWtngSecs.findGap(scope, List.of("A"), eval, eval.plusMinutes(30)), context + " complete scope");
+            Map<String, List<FcltWtngSec>> slice = Map.of("A", rows.subList(3, 6));
+            equal(null, FcltWtngSecs.findGap(slice, List.of("A"), eval, eval.plusMinutes(30)), context + " complete slice");
             equal(true, FcltWtngSecs.findGap(Map.of("A", rows.subList(2, 5)), List.of("A"), eval, eval.plusMinutes(30)) != null,
-                    context + " start-based scope rejected");
+                    context + " start-based slice rejected");
             equal(true, day(type, List.of(rows.get(1))).hasResult("A", eval), context + " beginning snapshot present");
             equal(false, day(type, List.of(rows.get(0))).hasResult("A", eval), context + " older snapshot excluded");
             equal(false, day(type, List.of(rows.get(3))).hasResult("A", eval), context + " future snapshot excluded");

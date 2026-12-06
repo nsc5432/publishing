@@ -1,7 +1,7 @@
 package aoms.pm.cast.service;
 
 import aoms.pm.cast.domains.wtng.FcltWtngDay;
-import aoms.pm.cast.domains.wtng.FcltWtngScope;
+import aoms.pm.cast.domains.wtng.FcltWtngSlice;
 import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.TerminalKind;
@@ -15,5 +15,5 @@ public interface CastFcltWtngService {
 	FcltWtngDay retrieveFcltWtngDay(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType);
 
 	/** smltStng 의 모델 원천으로 계산한 저장 단위 10분 통계 */
-	FcltWtngScope calculateScope(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType);
+	FcltWtngSlice calculateSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType);
 }

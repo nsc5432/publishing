@@ -37,7 +37,7 @@ public class CastFcltWtngRsltWriterImpl implements CastFcltWtngRsltWriter {
 	// 원천 수신 트랜잭션에 참여한다. 중복 키면 PK 위반으로 원천 저장까지 전체가 롤백된다
 	@Override
 	@Transactional(rollbackFor = Exception.class)
-	public void insertScope(List<FcltWtngRsltDto> rowList, String loginIpAddr) {
+	public void insertSlice(List<FcltWtngRsltDto> rowList, String loginIpAddr) {
 		for (int fromIndex = 0; fromIndex < rowList.size(); fromIndex += INSERT_CHUNK_SIZE) {
 			castFcltWtngRsltMapper.insertFcltWtngRsltList(rowList.subList(fromIndex, Math.min(fromIndex + INSERT_CHUNK_SIZE, rowList.size())), loginIpAddr);
 		}
