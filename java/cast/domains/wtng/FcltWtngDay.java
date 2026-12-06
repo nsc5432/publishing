@@ -49,7 +49,7 @@ public final class FcltWtngDay {
 	private final Map<String, TreeMap<LocalDateTime, FcltWtngSec>> secMapByUnit = new LinkedHashMap<>();
 	private final CgnGradeScale gradeScale;
 
-	/** @param secMap 시설별 10분 통계. 저장 결과와 Java 보완 결과가 같은 구조로 들어온다 */
+	/** @param secMap 시설별 10분 통계 (저장 결과) */
 	public FcltWtngDay(TerminalKind tmnlId, FcltType fcltType, LocalDate baseDate, Map<String, List<FcltWtngSec>> secMap, CgnGradeScale gradeScale) {
 		if (fcltType != FcltType.CHKN && fcltType != FcltType.DEP && fcltType != FcltType.SC) {
 			throw new IllegalArgumentException("시설 대기 결과는 CHKN / DEP / SC 만 다룹니다. fcltType=" + fcltType);

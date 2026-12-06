@@ -112,7 +112,7 @@ public class CastFcltQueueScenarioServiceImpl implements CastFcltQueueScenarioSe
 		String context = context(searchDto, unitCd);
 		FcltWtngDay wtngDay;
 
-		// 모델 선택 실패 / 혼잡등급 기준정보 오류 / 보완 불가는 팝업 오류로 알린다. DB 장애는 그대로 올린다
+		// 모델 선택 실패 / 혼잡등급 기준정보 오류 / 저장 결과 없음은 팝업 오류로 알린다. DB 장애는 그대로 올린다
 		try {
 			SmltStngDto smltStng = castSmltService.retrieveUniqueSmltStng(searchDto.getSmltId());
 			// 출국장 카드의 등급은 LGT 지만 추천 / 해소는 보안검색대 큐다

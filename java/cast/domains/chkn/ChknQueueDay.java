@@ -28,9 +28,9 @@ public final class ChknQueueDay {
 	private final Map<String, ChknQueueSeries> seriesMap;
 	private final ChknQueueSeries tmnlSeries;
 
-	public ChknQueueDay(ChknQueueTrajectory trajectory) {
-		this.seriesMap = new LinkedHashMap<>(trajectory.getSeriesMap());
-		this.tmnlSeries = ChknQueueSeries.merge(TMNL_ISLAND, trajectory.getOriginMinute(), new ArrayList<>(seriesMap.values()));
+	public ChknQueueDay(ChknMinuteQueue minuteQueue) {
+		this.seriesMap = new LinkedHashMap<>(minuteQueue.getSeriesMap());
+		this.tmnlSeries = ChknQueueSeries.merge(TMNL_ISLAND, minuteQueue.getOriginMinute(), new ArrayList<>(seriesMap.values()));
 	}
 
 	public List<String> islandCdList() {

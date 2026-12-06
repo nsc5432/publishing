@@ -43,49 +43,4 @@
         AND A.FCLT_TYPE_CD = #{fcltTypeCd}
         ORDER BY A.FCLT_UNIT_CD, A.SEC_END_DT
     </select>
-
-    <!-- 완전성 검사용 경계 조회. 시설 단위 식은 CastChknMapper.retrieveChknQueueRawList / CastDsbdMapper.retrieveRsltByUnitList 와 같아야 한다 -->
-    <select id="retrieveFcltWtngSrcList" resultType="aoms.pm.cast.dto.FcltWtngSrcDto">
-        /* CastFcltWtngRsltMapper.retrieveFcltWtngSrcList */
-        SELECT
-            T.UNIT_CD,
-            MIN(T.SMLT_ACTL_DT) AS MIN_ACTL_DT
-        FROM (
-            SELECT
-                A.SMLT_ACTL_DT,
-                <choose>
-                    <when test="fcltTypeCd == 'CHKN'">
-                TRIM(SUBSTR(B.PSG_FCLT_CD, -3, 1)) AS UNIT_CD
-                    </when>
-                    <when test="fcltTypeCd == 'DEP'">
-                TRIM(SUBSTR(B.PSG_FCLT_CD, 4, 1)) AS UNIT_CD
-                    </when>
-                    <otherwise>
-                TRIM(SUBSTR(B.PSG_FCLT_CD, 5, 1)) AS UNIT_CD
-                    </otherwise>
-                </choose>
-            FROM PMOWN.TN_PM_SMLT_RSLT_DTL A
-                INNER JOIN PMOWN.TN_PM_SMLT_PSG_FCLT B
-                ON A.PSG_FCLT_CD = B.PSG_FCLT_CD
-            WHERE A.SMLT_ID = #{smltId}
-            AND A.SMLT_MDL_SN = #{smltMdlSn}
-            AND B.TMNL_ID = #{tmnlId}
-            AND B.USE_YN = 'Y'
-            AND B.UP_PSG_FCLT_CD IN (<foreach collection="upPsgFcltCdList" item="item" separator=",">#{item}</foreach>)
-            <if test="bgnDt != null">
-            AND A.SMLT_ACTL_DT &gt;= #{bgnDt}
-            AND A.SMLT_ACTL_DT &lt; #{endDt}
-            </if>
-        ) T
-        GROUP BY T.UNIT_CD
-        ORDER BY T.UNIT_CD
-    </select>
-
-    <select id="retrieveSrcExcnDtCnt" resultType="int">
-        /* CastFcltWtngRsltMapper.retrieveSrcExcnDtCnt */
-        SELECT COUNT(DISTINCT A.SMLT_EXCN_DT)
-        FROM PMOWN.TN_PM_SMLT_RSLT_DTL A
-        WHERE A.SMLT_ID = #{smltId}
-        AND A.SMLT_MDL_SN = #{smltMdlSn}
-    </select>
 </mapper>

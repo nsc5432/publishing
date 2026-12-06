@@ -16,11 +16,11 @@ import java.util.TreeSet;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import aoms.pm.cast.domains.chkn.ChknMinuteQueue;
 import aoms.pm.cast.domains.chkn.ChknQueueCalculator;
 import aoms.pm.cast.domains.chkn.ChknQueueDay;
 import aoms.pm.cast.domains.chkn.ChknQueueInterval;
 import aoms.pm.cast.domains.chkn.ChknQueueSeries;
-import aoms.pm.cast.domains.chkn.ChknQueueTrajectory;
 import aoms.pm.cast.dto.ChknBoothOperRawDto;
 import aoms.pm.cast.dto.ChknQueueRawDto;
 import aoms.pm.cast.dto.SmltStngDto;
@@ -62,11 +62,11 @@ public class CastChknQueueServiceImpl implements CastChknQueueService {
 	}
 
 	@Override
-	public ChknQueueTrajectory calculateChknQueue(SmltStngDto smltStng, TerminalKind tmnlId) {
+	public ChknMinuteQueue calculateChknQueue(SmltStngDto smltStng, TerminalKind tmnlId) {
 		return calculate(smltStng, tmnlId, smltStng.getSmltMdlSn());
 	}
 
-	private ChknQueueTrajectory calculate(SmltStngDto smltStng, TerminalKind tmnlId, Integer smltMdlSn) {
+	private ChknMinuteQueue calculate(SmltStngDto smltStng, TerminalKind tmnlId, Integer smltMdlSn) {
 		String fcltTmnlId = tmnlId.getFcltTmnlId();
 		String context = "smltId=" + smltStng.getSmltId() + ", smltMdlSn=" + smltMdlSn + ", tmnlId=" + tmnlId.getValue();
 		LocalDate baseDate = LocalDate.parse(smltStng.getExcnYmd(), DateTimeFormatter.ofPattern(YMD_FORMAT));
@@ -76,7 +76,7 @@ public class CastChknQueueServiceImpl implements CastChknQueueService {
 		Map<String, Map<Integer, List<ChknQueueRawDto>>> rawListByIslandAndMinute = groupByIslandAndMinute(rawList, baseDate);
 		BigDecimal tmnlAvgPrcsSec = weightedPrcsSec(rawList);
 		TreeSet<Integer> resultMinuteSet = toResultMinuteSet(rawListByIslandAndMinute);
-		int originMinute = resultMinuteSet.isEmpty() ? 0 : CastChknQueueService.originMinuteOf(resultMinuteSet.first());
+		int originMinute = resultMinuteSet.isEmpty() ? 0 : originMinuteOf(resultMinuteSet.first());
 		Map<String, ChknQueueSeries> seriesByIsland = new LinkedHashMap<>();
 
 		for (String island : CHKN_ISLAND_CD_LIST) {
@@ -89,7 +89,7 @@ public class CastChknQueueServiceImpl implements CastChknQueueService {
             ));
 		}
 
-		ChknQueueTrajectory result = new ChknQueueTrajectory(
+		ChknMinuteQueue result = new ChknMinuteQueue(
                 tmnlId,
                 baseDate,
                 originMinute,
@@ -102,6 +102,11 @@ public class CastChknQueueServiceImpl implements CastChknQueueService {
 		}
 
 		return result;
+	}
+
+	/** 계산 시작 분 */
+	private static int originMinuteOf(int firstResultMinute) {
+		return Math.max(Math.min(firstResultMinute - CAST_SLOT_MIN, 0), -MINUTE_PER_DAY);
 	}
 
 	private Map<String, Map<Integer, List<ChknQueueRawDto>>> groupByIslandAndMinute(

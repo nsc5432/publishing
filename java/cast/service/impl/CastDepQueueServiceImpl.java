@@ -58,8 +58,8 @@ public class CastDepQueueServiceImpl implements CastDepQueueService {
 				fcltType == FcltType.SC ? retrieveScrtyOpenCntMap(smltStng, tmnlId) : Map.of());
 	}
 
-	@Override
-	public Map<String, Integer> retrieveScrtyOpenCntMap(SmltStngDto smltStng, TerminalKind tmnlId) {
+	/** 출국장별 운영 보안검색대 수 (실행 리소스 운영표) */
+	private Map<String, Integer> retrieveScrtyOpenCntMap(SmltStngDto smltStng, TerminalKind tmnlId) {
 		String fcltTmnlId = tmnlId.getFcltTmnlId();
 		String resourceId = smltStng.getFcltyOpngScrtyCntrlRsrcId();
 

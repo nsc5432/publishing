@@ -10,10 +10,10 @@ import java.util.Map;
 import java.util.Objects;
 
 import aoms.pm.cast.domains.CgnGradeScale;
+import aoms.pm.cast.domains.chkn.ChknMinuteQueue;
 import aoms.pm.cast.domains.chkn.ChknQueueCalculator;
 import aoms.pm.cast.domains.chkn.ChknQueueInterval;
 import aoms.pm.cast.domains.chkn.ChknQueueSeries;
-import aoms.pm.cast.domains.chkn.ChknQueueTrajectory;
 import aoms.pm.cast.domains.chkn.ChknWtngSecBuilder;
 import aoms.pm.cast.domains.dsbd.DepQueueDay;
 import aoms.pm.cast.domains.dsbd.DepWtngSecBuilder;
@@ -159,8 +159,8 @@ public final class FcltWtngRegression {
                 new int[1440], BigDecimal.valueOf(60), -10);
         boolean[] covered = new boolean[1450];
         Arrays.fill(covered, true);
-        ChknQueueTrajectory trajectory = new ChknQueueTrajectory(TerminalKind.T1, BASE, -10, covered, Map.of("A", series));
-        List<FcltWtngSec> chknRows = ChknWtngSecBuilder.build(trajectory).get("A");
+        ChknMinuteQueue minuteQueue = new ChknMinuteQueue(TerminalKind.T1, BASE, -10, covered, Map.of("A", series));
+        List<FcltWtngSec> chknRows = ChknWtngSecBuilder.build(minuteQueue).get("A");
         FcltWtngSec chkn = chknRows.stream().filter(sec -> end.equals(sec.getSecEndDt())).findFirst().orElseThrow();
 
         equal(midnight, chknRows.get(0).getSecEndDt(), "CHKN preceding-day interval ends at midnight");

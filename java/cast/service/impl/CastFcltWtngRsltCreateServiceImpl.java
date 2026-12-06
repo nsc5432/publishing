@@ -1,11 +1,12 @@
 package aoms.pm.cast.service.impl;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import aoms.pm.cast.domains.wtng.FcltWtngSlice;
+import aoms.pm.cast.domains.wtng.FcltWtngSec;
 import aoms.pm.cast.dto.FcltWtngRsltDto;
 import aoms.pm.cast.dto.SmltStngDto;
 import aoms.pm.cast.enums.FcltType;
@@ -20,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * @Classname : CastFcltWtngRsltCreateServiceImpl.java
- * @Description : 시뮬레이션 결과 수신 후 시설 대기 결과 최초 저장 ServiceImpl
+ * @Description : 시뮬레이션 결과 수신 후 시설 대기 결과 저장
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
  * <pre>
@@ -60,8 +61,8 @@ public class CastFcltWtngRsltCreateServiceImpl implements CastFcltWtngRsltCreate
 	}
 
 	private int createSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, String loginIpAddr) {
-		FcltWtngSlice slice = castFcltWtngService.calculateSlice(smltStng, tmnlId, fcltType);
-		List<FcltWtngRsltDto> rowList = FcltWtngRsltRows.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, slice.getSecMap());
+		Map<String, List<FcltWtngSec>> secMap = castFcltWtngService.calculateSlice(smltStng, tmnlId, fcltType);
+		List<FcltWtngRsltDto> rowList = FcltWtngRsltRows.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, secMap);
 
 		castFcltWtngRsltWriter.insertSlice(rowList, loginIpAddr);
 
