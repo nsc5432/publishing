@@ -33,11 +33,11 @@ python java/verify/verify_chkn_booth_overnight.py
   체크인 · 출국장 원천 변환, 저장 범위 완전성과 잔여 대기열 복원을 포함한다.
 - Java 정수 시간 합계 검사: 종료시각과 수치의 저장 · 조회 변환, 소수 · 비유한 합계 거부, 기존 소수 평균 보존,
   12자리 최댓값 허용 및 시간 · 큐 · 용량 · 운영대수 합계의 범위 초과 거부.
-- Python 16개 검사: 공용 조각 `cknctDailyAlotActualRows` 의 시각 선택 · 분 · 일시 식을 추출해 계산하고,
+- Python 12개 검사: 공용 조각 `cknctDailyAlotActualRows` 의 시각 선택 · 일시 식을 추출해 계산하고,
   CAST 발행 · 체크인 운영 부스 · 대시보드 항공사 배정이 그 일시(`ALOT_BGN_DT` · `ALOT_END_DT`)를 읽는지 확인한다.
-  자정 통과, 종료 `2400`, 원천 RON 플래그 무시, 예정 시각만 사용(최종 시각 무시), 시작 = 종료 제외를 검사하고,
+  자정 통과, 원천 RON 플래그 무시, 예정 시각만 사용(최종 시각 무시), 시작 = 종료 제외를 검사하고,
   사용자 체크인 기본 운영시간(`retrieveChknList`)이 공용 조각의 `ALOT_STA_HM` · `ALOT_END_HM` 을 읽는지,
-  `CHKN_ALOT` 을 읽는 statement 가 WITH 에 `gdDataChknAlotWith` 를 두는지 확인한다.
+  `CHKN_ALOT` 을 읽는 statement 가 WITH 에 `CHKN_ALOT AS (` 를 두는지 확인한다.
   `cknctDailyAlotActualRows` 는 SQLite 에서 실제로 실행해 무작위 배정 500벌의 남는 행을 원래 규칙(나중 행과 겹치면 버림)의 전수 계산과 대조한다.
   Python 표준 라이브러리 SQLite와 날짜 함수 대역을 사용하며 Oracle SQL 전체 실행 검증은 아니다.
 

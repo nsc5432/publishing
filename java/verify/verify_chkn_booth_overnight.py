@@ -13,11 +13,8 @@ API_NAMESPACE = "aoms.pm.castapi.mapper.CastApiMapper"
 ACTUAL_FRAGMENT = "cknctDailyAlotActualRows"
 STA_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_STA_HM\s*$", re.M)
 END_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_END_HM\s*$", re.M)
-BGN_MIN_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+(?:AS\s+)?ALOT_BGN_MIN\s*$", re.M)
-END_MIN_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+(?:AS\s+)?ALOT_END_MIN\s*$", re.M)
-BGN_DT_PATTERN = re.compile(r"(TO_DATE\(L\.OPER_YMD, 'YYYYMMDD'\)[^,]*?)\s+AS ALOT_BGN_DT")
-END_DT_PATTERN = re.compile(r"(TO_DATE\(L\.OPER_YMD, 'YYYYMMDD'\)[^,]*?)\s+AS ALOT_END_DT")
-HHMI_CONCAT_PATTERN = re.compile(r"TO_DATE\(\s*\w+\.OPER_YMD\s*\|\|")
+BGN_DT_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_BGN_DT\s*$", re.M)
+END_DT_PATTERN = re.compile(r"^\s*,\s*(.+?)\s+AS ALOT_END_DT\s*$", re.M)
 SOURCES = (
     ("CAST", "CastApiMapper.xml", "retrieveCounterAllocation"),
     ("waiting", "CastChknMapper.xml", "retrieveChknBoothOperList"),
@@ -121,8 +118,6 @@ def check_sources(mappers):
         for column in ("ALOT_BGN_DT AS BGN_DT", "ALOT_END_DT AS END_DT"):
             if column not in normalize(sql):
                 raise AssertionError(f"{statement_id}: does not read shared {column}")
-        if HHMI_CONCAT_PATTERN.search(sql):
-            raise AssertionError(f"{statement_id}: builds allocation time with TO_DATE(OPER_YMD || HHMI)")
 
 
 def check_chkn_alot_with(mappers):
@@ -134,7 +129,7 @@ def check_chkn_alot_with(mappers):
                 if re.search(r"(FROM|JOIN)\s+CHKN_ALOT\b", sql) is None:
                     continue
                 if re.search(r"\bCHKN_ALOT AS \(", sql) is None:
-                    raise AssertionError(f"{name}#{statement.get('id')}: reads CHKN_ALOT without gdDataChknAlotWith")
+                    raise AssertionError(f"{name}#{statement.get('id')}: reads CHKN_ALOT without CHKN_ALOT AS ( in WITH")
                 checked += 1
     if checked == 0:
         raise AssertionError("No statement reads CHKN_ALOT")
@@ -145,7 +140,7 @@ ALOT_COLUMNS = (
     "OPER_YMD", "TMNL_ID", "CKNCT_ID", "ALN_CD", "ALOT_SN", "DOM_INTL_SE_CD", "CHKN_TYPE_CD", "USE_YN",
     "EST_BGNG_HM", "EST_END_HM", "LAST_BGNG_HM", "LAST_END_HM",
 )
-ALOT_TIMES = ("0800", "1000", "1200", "2200", "0100", "0000", "2400")
+ALOT_TIMES = ("0800", "1000", "1200", "2200", "0100", "0000")
 LAST_TIMES = ALOT_TIMES + ("08:0", None)
 
 
@@ -167,9 +162,7 @@ def reference_survivors(rows):
             if other[:4] != row[:4] or not other[4] > row[4]:
                 continue
             other_bgn, other_end = minutes[other_index]
-            known = None not in (bgn, other_bgn)
-            if other_bgn is None or (known and (other_bgn, other_end) == (bgn, end)) \
-                    or (known and other_bgn < end and bgn < other_end):
+            if (other_bgn, other_end) == (bgn, end) or (other_bgn < end and bgn < other_end):
                 superseded = True
                 break
         if not superseded:
@@ -189,7 +182,7 @@ def check_actual_rows(mappers):
     connection.execute("ATTACH DATABASE ':memory:' AS GOOWN")
     connection.execute(f"CREATE TABLE GOOWN.TI_GO_CKNCT_DALY_ALOT ({', '.join(ALOT_COLUMNS)})")
     connection.create_function("TO_NUMBER", 1, lambda value: None if value is None else int(value))
-    connection.create_function("TO_DATE", 2, lambda value, fmt: None)
+    connection.create_function("TO_DATE", 2, to_days)
     rng = random.Random(20261126)
     checks = 0
     for _ in range(500):
@@ -219,8 +212,6 @@ def main():
     actual_sql = fragment_sql(mappers, ACTUAL_FRAGMENT)
     sta_expression = search(STA_PATTERN, actual_sql, ACTUAL_FRAGMENT)
     end_expression = search(END_PATTERN, actual_sql, ACTUAL_FRAGMENT)
-    bgn_min_expression = search(BGN_MIN_PATTERN, actual_sql, ACTUAL_FRAGMENT)
-    end_min_expression = search(END_MIN_PATTERN, actual_sql, ACTUAL_FRAGMENT)
     bgn_dt_expression = search(BGN_DT_PATTERN, actual_sql, ACTUAL_FRAGMENT)
     end_dt_expression = search(END_DT_PATTERN, actual_sql, ACTUAL_FRAGMENT)
 
@@ -243,8 +234,6 @@ def main():
         ("RON flag ignored when same day", ("0800", "1000", "Y", None, None, None), ("202610230800", "202610231000")),
         ("null flag ignored", ("0800", "1000", None, None, None, None), ("202610230800", "202610231000")),
         ("last pair ignored", ("0800", "1000", "N", "2200", "0100", "Y"), ("202610230800", "202610231000")),
-        ("24:00 end", ("2200", "2400", "N", None, None, None), ("202610232200", "202610240000")),
-        ("whole day to 24:00", ("0000", "2400", "N", None, None, None), ("202610230000", "202610240000")),
         ("same start and end excluded", ("0800", "0800", "N", None, None, None), None),
     ]
     checks = 0
@@ -254,15 +243,9 @@ def main():
         end = evaluate(connection, end_expression, "A", values)
         if (sta, end) != (values["EST_BGNG_HM"], values["EST_END_HM"]):
             raise AssertionError(f"{label}: ALOT_STA_HM/ALOT_END_HM is not the estimated pair")
-        bgn_min = evaluate(connection, bgn_min_expression, "A", values)
-        end_min = evaluate(connection, end_min_expression, "A", values)
-        minutes = {
-            "OPER_YMD": OPER_YMD,
-            "ALOT_BGN_MIN": None if bgn_min is None else float(bgn_min),
-            "ALOT_END_MIN": None if end_min is None else float(end_min),
-        }
-        bgn_dt = evaluate(connection, bgn_dt_expression, "L", minutes)
-        end_dt = evaluate(connection, end_dt_expression, "L", minutes)
+        values["OPER_YMD"] = OPER_YMD
+        bgn_dt = evaluate(connection, bgn_dt_expression, "A", values)
+        end_dt = evaluate(connection, end_dt_expression, "A", values)
         kept = bgn_dt is not None and end_dt is not None and bgn_dt < end_dt
         actual = (from_days(bgn_dt), from_days(end_dt)) if kept else None
         if actual != expected:

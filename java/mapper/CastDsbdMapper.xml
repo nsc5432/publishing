@@ -76,7 +76,16 @@
         <!-- 대상 편 조건 · 여객수는 CastFltPsgMapper.retrieveFltPsgHourList 와 같아야 한다.
              정각 1시간 구간 값이 요약보기 시간대별 차트의 운항편 · 여객수와 같아지는 근거다 -->
         <bind name="alotYmd" value="ymd"/>
-        WITH <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>
+        WITH CHKN_ALOT AS (
+            SELECT
+                   AL.TMNL_ID
+                 , AL.CKNCT_ID
+                 , AL.ALN_CD
+                 , AL.BGN_DT
+                 , AL.END_DT
+              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) AL
+             WHERE AL.CHKN_TYPE_CD = 'C'
+        )
         SELECT
         <include refid="fltSmryCols"/>
         FROM GOOWN.TN_GO_GD_DATA A

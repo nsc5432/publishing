@@ -3,63 +3,22 @@
 <mapper namespace="aoms.pm.castapi.mapper.CastApiMapper">
 
     <!-- ===================== 공통 조각 ===================== -->
-    <sql id="gdDataFltCond">
-           AND A.CSHR_STTS_CD != 'SL'
-           AND A.DLY_RSN_CD NOT IN ('2', '3')
-           AND A.TMNL_ID IN ('P01', 'P02', 'P03')
-           AND A.ARCFT_USE_SE_CD IN ('0', '1')
-           AND A.GD_FLT_PRPS_CD IN ('00', '05')
-           AND A.PSG_CGO_SE_CD = 'Y'
-           AND A.FRY_YN = 'N'
-           AND A.LCRFT_YN = 'N'
-    </sql>
-
-    <sql id="gdDataPaxCond">
-           AND NVL(TO_NUMBER(TRIM(A.ARCFT_STGCP)), 0) > 0
-           AND (
-                 TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) > 0
-                 OR NVL(TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)), 0) > 0
-               )
-    </sql>
-
-    <!-- 출발 기준 시각 = 예측(없으면 계획). 계획보다 12시간 넘게 이른 예측 시각은 다음 날 (dailyFlightScheduleRows.FLT 와 같은 규칙) -->
-    <sql id="gdDataDepBaseDt">
-        (TO_DATE(A.GD_SE_YMD, 'YYYYMMDD')
-         + NVL(
-             TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 1, 2)) * 60 + TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 3, 2))
-             + CASE
-                   WHEN TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 1, 2)) * 60 + TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 3, 2))
-                        &lt; TO_NUMBER(SUBSTR(A.SCHDL_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.SCHDL_HM, 3, 2)) - 720
-                   THEN 1440 ELSE 0
-               END,
-             TO_NUMBER(SUBSTR(A.SCHDL_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.SCHDL_HM, 3, 2))
-           ) / 1440)
-    </sql>
-
+    <!-- 출발편은 출발 기준 시각 −3시간 ~ −1시간과 겹치는 체크인 배정이 있어야 한다. -->
     <sql id="gdDataChknAlotCond">
-           AND (
-                 A.ARR_DEP_SE_CD != 'D'
-                 OR EXISTS (
-                     SELECT 1
-                       FROM CHKN_ALOT AL
-                      WHERE AL.TMNL_ID = CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END
-                        AND AL.ALN_CD = A.ALN_CD
-                        AND AL.BGN_DT &lt; <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/> - 60 / 1440
-                        AND AL.END_DT > <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataDepBaseDt"/> - 180 / 1440
-                 )
-               )
-    </sql>
-
-    <sql id="gdDataChknAlotWith">
-        CHKN_ALOT AS (
-            SELECT
-                   AL.TMNL_ID
-                 , AL.CKNCT_ID
-                 , AL.ALN_CD
-                 , AL.BGN_DT
-                 , AL.END_DT
-              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) AL
-             WHERE AL.CHKN_TYPE_CD = 'C'
+        AND (
+            A.ARR_DEP_SE_CD != 'D'
+            OR EXISTS (
+                SELECT 1
+                FROM CHKN_ALOT AL
+                WHERE AL.TMNL_ID = CASE WHEN A.TMNL_ID = 'P02' THEN 'P01' ELSE A.TMNL_ID END
+                AND AL.ALN_CD = A.ALN_CD
+                AND AL.BGN_DT &lt; TO_DATE(A.GD_SE_YMD || NVL(TRIM(A.PREDC_HM), A.SCHDL_HM), 'YYYYMMDDHH24MI')
+                                    + CASE WHEN TO_NUMBER(TRIM(A.PREDC_HM)) + 1200 &lt; TO_NUMBER(A.SCHDL_HM) THEN 1 ELSE 0 END
+                                    - 60 / 1440
+                AND AL.END_DT > TO_DATE(A.GD_SE_YMD || NVL(TRIM(A.PREDC_HM), A.SCHDL_HM), 'YYYYMMDDHH24MI')
+                                + CASE WHEN TO_NUMBER(TRIM(A.PREDC_HM)) + 1200 &lt; TO_NUMBER(A.SCHDL_HM) THEN 1 ELSE 0 END
+                                - 180 / 1440
+            )
         )
     </sql>
 
@@ -80,61 +39,83 @@
                  , A.LAST_END_HM
                  , A.EST_BGNG_HM AS ALOT_STA_HM
                  , A.EST_END_HM AS ALOT_END_HM
-                 , TO_NUMBER(SUBSTR(A.EST_BGNG_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.EST_BGNG_HM, 3, 2)) AS ALOT_BGN_MIN
-                 , TO_NUMBER(SUBSTR(A.EST_END_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.EST_END_HM, 3, 2)) + CASE WHEN A.EST_BGNG_HM > A.EST_END_HM THEN 1440 ELSE 0 END AS ALOT_END_MIN
+                 , TO_DATE(A.OPER_YMD || A.EST_BGNG_HM, 'YYYYMMDDHH24MI') AS ALOT_BGN_DT
+                 , TO_DATE(A.OPER_YMD || A.EST_END_HM, 'YYYYMMDDHH24MI') + CASE WHEN A.EST_BGNG_HM > A.EST_END_HM THEN 1 ELSE 0 END AS ALOT_END_DT
               FROM GOOWN.TI_GO_CKNCT_DALY_ALOT A
              WHERE A.OPER_YMD BETWEEN TO_CHAR(TO_DATE(#{alotYmd}, 'YYYYMMDD') - 1, 'YYYYMMDD') AND #{alotYmd}
         ),
-        ALOT_SPRSD AS (
+        ALOT_REPLACED AS (
             SELECT  DISTINCT
-                   L.OPER_YMD
-                 , L.TMNL_ID
-                 , L.CKNCT_ID
-                 , L.ALN_CD
-                 , L.ALOT_SN
-              FROM ALOT_SRC L
-              JOIN ALOT_SRC N
-                ON N.OPER_YMD = L.OPER_YMD
-               AND N.TMNL_ID = L.TMNL_ID
-               AND N.CKNCT_ID = L.CKNCT_ID
-               AND N.ALN_CD = L.ALN_CD
-             WHERE N.ALOT_SN > L.ALOT_SN
-               AND (N.ALOT_BGN_MIN IS NULL
-                    OR (N.ALOT_BGN_MIN = L.ALOT_BGN_MIN AND N.ALOT_END_MIN = L.ALOT_END_MIN)
-                    OR (N.ALOT_BGN_MIN &lt; L.ALOT_END_MIN AND L.ALOT_BGN_MIN &lt; N.ALOT_END_MIN))
+                OLD_A.OPER_YMD
+                , OLD_A.TMNL_ID
+                , OLD_A.CKNCT_ID
+                , OLD_A.ALN_CD
+                , OLD_A.ALOT_SN
+            FROM ALOT_SRC OLD_A
+                INNER JOIN ALOT_SRC NEW_A
+                    ON NEW_A.OPER_YMD = OLD_A.OPER_YMD
+                    AND NEW_A.TMNL_ID = OLD_A.TMNL_ID
+                    AND NEW_A.CKNCT_ID = OLD_A.CKNCT_ID
+                    AND NEW_A.ALN_CD = OLD_A.ALN_CD
+            WHERE NEW_A.ALOT_SN > OLD_A.ALOT_SN
+                AND (
+                    (NEW_A.ALOT_BGN_DT = OLD_A.ALOT_BGN_DT AND NEW_A.ALOT_END_DT = OLD_A.ALOT_END_DT)
+                    OR (NEW_A.ALOT_BGN_DT &lt; OLD_A.ALOT_END_DT AND OLD_A.ALOT_BGN_DT &lt; NEW_A.ALOT_END_DT)
+                )
         )
         SELECT
-               L.OPER_YMD
-             , L.TMNL_ID
-             , L.CKNCT_ID
-             , L.ALN_CD
-             , L.ALOT_SN
-             , L.DOM_INTL_SE_CD
-             , L.CHKN_TYPE_CD
-             , L.USE_YN
-             , L.EST_BGNG_HM
-             , L.EST_END_HM
-             , L.LAST_BGNG_HM
-             , L.LAST_END_HM
-             , L.ALOT_STA_HM
-             , L.ALOT_END_HM
-             /* 종료 2400 은 TO_DATE(…, 'YYYYMMDDHH24MI') 가 거부하므로 일시는 분으로 만든다 */
-             , TO_DATE(L.OPER_YMD, 'YYYYMMDD') + L.ALOT_BGN_MIN / 1440 AS ALOT_BGN_DT
-             , TO_DATE(L.OPER_YMD, 'YYYYMMDD') + L.ALOT_END_MIN / 1440 AS ALOT_END_DT
-          FROM ALOT_SRC L
-          LEFT JOIN ALOT_SPRSD S
-            ON S.OPER_YMD = L.OPER_YMD
-           AND S.TMNL_ID = L.TMNL_ID
-           AND S.CKNCT_ID = L.CKNCT_ID
-           AND S.ALN_CD = L.ALN_CD
-           AND S.ALOT_SN = L.ALOT_SN
-         WHERE L.CHKN_TYPE_CD = 'C'
-           AND L.USE_YN = 'Y'
-           AND S.ALOT_SN IS NULL
+               A.OPER_YMD
+             , A.TMNL_ID
+             , A.CKNCT_ID
+             , A.ALN_CD
+             , A.ALOT_SN
+             , A.DOM_INTL_SE_CD
+             , A.CHKN_TYPE_CD
+             , A.USE_YN
+             , A.EST_BGNG_HM
+             , A.EST_END_HM
+             , A.LAST_BGNG_HM
+             , A.LAST_END_HM
+             , A.ALOT_STA_HM
+             , A.ALOT_END_HM
+             , A.ALOT_BGN_DT
+             , A.ALOT_END_DT
+          FROM ALOT_SRC A
+         WHERE A.CHKN_TYPE_CD = 'C'
+           AND A.USE_YN = 'Y'
+           AND NOT EXISTS (
+                SELECT 1
+                    FROM ALOT_REPLACED R
+                WHERE R.OPER_YMD = A.OPER_YMD
+                    AND R.TMNL_ID = A.TMNL_ID
+                    AND R.CKNCT_ID = A.CKNCT_ID
+                    AND R.ALN_CD = A.ALN_CD
+                    AND R.ALOT_SN = A.ALOT_SN
+            )
     </sql>
 
-    <!-- 셀프백드롭 아일랜드별 운영. 기준일 하루와 겹치는 아일랜드 정책 항공사의 출발편(전날 · 당일) 첫 편 −5시간 ~ 마지막 편 −1시간.
-         SBD001 과 사용자 SBD 발행(CastUserSnapshotMapper.insertSbdAtrb)이 같이 쓴다. 정책 항공사 출발편이 없는 아일랜드는 행이 없다 -->
+    <!-- 체크인카운터 일일 배정 -->
+    <sql id="cknctDailyAlotRows">
+        SELECT A.TMNL_ID
+             , A.CKNCT_ID
+             , A.ALN_CD
+             , A.DOM_INTL_SE_CD
+             , A.CHKN_TYPE_CD
+             , A.ALOT_BGN_DT AS BGN_DT
+             , A.ALOT_END_DT AS END_DT
+          FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>) A
+          JOIN CAOWN.TN_CA_CKNCT CIC
+            ON A.CKNCT_ID = CIC.CKNCT_ID AND A.TMNL_ID = CIC.TMNL_ID
+         WHERE CIC.USE_YN = 'Y'
+           AND CIC.CKNCT_USE_CRG_APLCN_TYPE_CD IN ('A', 'B')
+           AND A.CKNCT_ID NOT LIKE 'X%'
+           AND A.CKNCT_ID NOT LIKE 'Y%'
+           AND A.CKNCT_ID NOT LIKE 'R%'
+           AND A.CKNCT_ID NOT LIKE 'S%'
+           AND A.ALOT_BGN_DT &lt; A.ALOT_END_DT
+    </sql>
+
+    <!-- 셀프백드롭 아일랜드별 운영 -->
     <sql id="dailySbdIslandRows">
         SELECT P.TMNL_ID
              , P.CHKN_ISL_CD
@@ -158,7 +139,14 @@
                   FROM GOOWN.TN_GO_GD_DATA A
                  WHERE A.GD_SE_YMD BETWEEN TO_CHAR(TO_DATE(#{baseYmd}, 'YYYYMMDD') - 1, 'YYYYMMDD') AND #{baseYmd}
                    AND A.ARR_DEP_SE_CD = 'D'
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+                   AND A.CSHR_STTS_CD != 'SL'
+                   AND A.DLY_RSN_CD NOT IN ('2', '3')
+                   AND A.TMNL_ID IN ('P01', 'P02', 'P03')
+                   AND A.ARCFT_USE_SE_CD IN ('0', '1')
+                   AND A.GD_FLT_PRPS_CD IN ('00', '05')
+                   AND A.PSG_CGO_SE_CD = 'Y'
+                   AND A.FRY_YN = 'N'
+                   AND A.LCRFT_YN = 'N'
                  GROUP BY A.GD_SE_YMD, A.TMNL_ID, A.ALN_CD
              ) GD
                 ON GD.ALN_CD = PLCY.ALN_CD
@@ -169,27 +157,6 @@
              GROUP BY PLCY.TMNL_ID, PLCY.SBD_CTR_NM, PLCY.ALN_CD
           ) P
          GROUP BY P.TMNL_ID, P.CHKN_ISL_CD
-    </sql>
-
-    <!-- 체크인카운터 일일 배정 -->
-    <sql id="cknctDailyAlotRows">
-        SELECT A.TMNL_ID
-             , A.CKNCT_ID
-             , A.ALN_CD
-             , A.DOM_INTL_SE_CD
-             , A.CHKN_TYPE_CD
-             , A.ALOT_BGN_DT AS BGN_DT
-             , A.ALOT_END_DT AS END_DT
-          FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotActualRows"/>) A
-          JOIN CAOWN.TN_CA_CKNCT CIC
-            ON A.CKNCT_ID = CIC.CKNCT_ID AND A.TMNL_ID = CIC.TMNL_ID
-         WHERE CIC.USE_YN = 'Y'
-           AND CIC.CKNCT_USE_CRG_APLCN_TYPE_CD IN ('A', 'B')
-           AND A.CKNCT_ID NOT LIKE 'X%'
-           AND A.CKNCT_ID NOT LIKE 'Y%'
-           AND A.CKNCT_ID NOT LIKE 'R%'
-           AND A.CKNCT_ID NOT LIKE 'S%'
-           AND A.ALOT_BGN_DT &lt; A.ALOT_END_DT
     </sql>
 
     <!-- 운영계 출입국장 운영시간 -->
@@ -253,8 +220,19 @@
                  , TO_CHAR(MAX(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT)), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_FlightSchedule1'
               FROM GOOWN.TN_GO_GD_DATA A
              WHERE A.GD_SE_YMD = #{baseYmd}
-               <include refid="gdDataFltCond"/>
-               <include refid="gdDataPaxCond"/>
+               AND A.CSHR_STTS_CD != 'SL'
+               AND A.DLY_RSN_CD NOT IN ('2', '3')
+               AND A.TMNL_ID IN ('P01', 'P02', 'P03')
+               AND A.ARCFT_USE_SE_CD IN ('0', '1')
+               AND A.GD_FLT_PRPS_CD IN ('00', '05')
+               AND A.PSG_CGO_SE_CD = 'Y'
+               AND A.FRY_YN = 'N'
+               AND A.LCRFT_YN = 'N'
+               AND NVL(TO_NUMBER(TRIM(A.ARCFT_STGCP)), 0) > 0
+               AND (
+                     TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) > 0
+                     OR NVL(TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)), 0) > 0
+                   )
             HAVING COUNT(*) > 0
             <!-- 운항 스케줄: 사용자 FS002~999 -->
             UNION ALL
@@ -373,7 +351,16 @@
     <sql id="dailyFlightScheduleRows">
         <bind name="alotYmd" value="fsYmd"/>
         WITH
-        <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotWith"/>,
+        CHKN_ALOT AS (
+            SELECT
+                   AL.TMNL_ID
+                 , AL.CKNCT_ID
+                 , AL.ALN_CD
+                 , AL.BGN_DT
+                 , AL.END_DT
+              FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.cknctDailyAlotRows"/>) AL
+             WHERE AL.CHKN_TYPE_CD = 'C'
+        ),
         /* 기준 운항 원천 */
         FLT_SRC AS (
             SELECT A.DOM_INTL_SE_CD
@@ -404,8 +391,19 @@
               FROM GOOWN.TN_GO_GD_DATA A
              WHERE A.GD_SE_YMD = #{fsYmd}
                AND A.ARR_DEP_SE_CD = 'D'
-               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
-               <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataPaxCond"/>
+               AND A.CSHR_STTS_CD != 'SL'
+               AND A.DLY_RSN_CD NOT IN ('2', '3')
+               AND A.TMNL_ID IN ('P01', 'P02', 'P03')
+               AND A.ARCFT_USE_SE_CD IN ('0', '1')
+               AND A.GD_FLT_PRPS_CD IN ('00', '05')
+               AND A.PSG_CGO_SE_CD = 'Y'
+               AND A.FRY_YN = 'N'
+               AND A.LCRFT_YN = 'N'
+               AND NVL(TO_NUMBER(TRIM(A.ARCFT_STGCP)), 0) > 0
+               AND (
+                    TO_NUMBER(A.PFR_BRDG_TNOPE) + TO_NUMBER(A.FREE_BRDG_TNOPE) + TO_NUMBER(A.TRNS_BRDG_TNOPE) > 0
+                    OR NVL(TO_NUMBER(TRIM(A.RSVT_BDPSG_CNT)), 0) > 0
+                )
                <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataChknAlotCond"/>
         ),
         /* 기준 운항 + 터미널 그룹(P02 탑승동은 P01) · 시각 · 여객수 */
@@ -475,7 +473,14 @@
                          , A.GD_SE_YMD
                       FROM GOOWN.TN_GO_GD_DATA A
                      WHERE A.GD_SE_YMD BETWEEN TO_CHAR(ADD_MONTHS(TO_DATE(#{fsYmd}, 'YYYYMMDD'), - 1), 'YYYYMMDD') AND #{fsYmd}
-                       <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+                       AND A.CSHR_STTS_CD != 'SL'
+                       AND A.DLY_RSN_CD NOT IN ('2', '3')
+                       AND A.TMNL_ID IN ('P01', 'P02', 'P03')
+                       AND A.ARCFT_USE_SE_CD IN ('0', '1')
+                       AND A.GD_FLT_PRPS_CD IN ('00', '05')
+                       AND A.PSG_CGO_SE_CD = 'Y'
+                       AND A.FRY_YN = 'N'
+                       AND A.LCRFT_YN = 'N'
                        AND A.GATE_NO IS NOT NULL
                   ) P
                  GROUP BY P.FLTNM, P.ARR_DEP_SE_CD, P.TMNL_GRP_ID, P.ACST_NO, P.GATE_NO
@@ -505,7 +510,14 @@
                   FROM GOOWN.TN_GO_GD_DATA A
                  WHERE A.GD_SE_YMD BETWEEN TO_CHAR(ADD_MONTHS(TO_DATE(#{fsYmd}, 'YYYYMMDD'), - 1), 'YYYYMMDD') AND TO_CHAR(TO_DATE(#{fsYmd}, 'YYYYMMDD') - 1, 'YYYYMMDD')
                    AND A.ARR_DEP_SE_CD = 'A'
-                   <include refid="aoms.pm.castapi.mapper.CastApiMapper.gdDataFltCond"/>
+                   AND A.CSHR_STTS_CD != 'SL'
+                   AND A.DLY_RSN_CD NOT IN ('2', '3')
+                   AND A.TMNL_ID IN ('P01', 'P02', 'P03')
+                   AND A.ARCFT_USE_SE_CD IN ('0', '1')
+                   AND A.GD_FLT_PRPS_CD IN ('00', '05')
+                   AND A.PSG_CGO_SE_CD = 'Y'
+                   AND A.FRY_YN = 'N'
+                   AND A.LCRFT_YN = 'N'
                    AND A.GATE_NO IS NOT NULL
                    AND A.CRSL_NO != '0'
                    AND TRIM(A.CRSL_NO) IS NOT NULL

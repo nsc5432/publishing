@@ -20,14 +20,15 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   공용 조각 `cknctDailyAlotActualRows` 의 예정 시작 · 종료(`EST_BGNG_HM` · `EST_END_HM`)만 읽는다(2026-12-04). 원천에서 두 칸은 NOT NULL 이다.
   이전에는 예정 시작 · 종료가 둘 다 있으면 예정, 아니면 최종 한 벌을 읽었다(2026-11-22, 그 전은 칸별 NVL(EST, LAST) · 대시보드는 최종 우선).
   익일 종료는 원천 `*_RON_YN` 대신 시작 > 종료로 판정한다 — 시각과 어긋난 플래그가 08:00~익일 10:00 같은 26시간 배정을 만들었다.
-  배정 일시는 공용 조각의 `ALOT_BGN_DT` · `ALOT_END_DT`(일자 + 분)만 읽는다(2026-11-26). `TO_DATE(OPER_YMD || HHMI)` 는 종료 `2400` 에서 실패한다.
+  배정 일시는 공용 조각의 `ALOT_BGN_DT` · `ALOT_END_DT`만 읽는다(2026-11-26). 원천 HHMI 칸에는 `2400` 이 들어가지 않으므로
+  `TO_DATE(OPER_YMD || HHMI, 'YYYYMMDDHH24MI')` 로 만들고, 겹침 판정도 이 일시로 한다(2026-12-06).
 - 사용자 CA는 부스 배정 구간 1건(`TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT`)마다 1행이다. 운영자료 기본값은 `retrieveChknList` 행을 부스별로 묶고,
   시 단위 내림 · 올림으로 겹친 칸은 시작이 늦은 구간의 항공사로 정한다. 사용자 SBD 는 일일 SBD001 과 같은 조각 `CastApiMapper.dailySbdIslandRows`
   (아일랜드 정책 항공사 출발편 첫 편 −5시간 ~ 마지막 편 −1시간)의 시각 · 항공사, 키오스크는 전날 12:00 ~ 당일 23:59 이고 사용자는 대수만 정한다.
   정책 항공사 출발편이 없는 아일랜드는 SBD 를 발행하지 않는다.
 - 원천 `GOOWN.TI_GO_CKNCT_DALY_ALOT` 는 재전송마다 INSERT 되므로 위 네 조회와 사용자 탭 항공사 목록은 공용 조각 `CastApiMapper.cknctDailyAlotActualRows` 로
   키 `(OPER_YMD, TMNL_ID, CKNCT_ID, ALN_CD)` 안에서 구간이 겹치는(같은 구간 포함) 나중 `ALOT_SN` 행이 있으면 앞 행을 버리고, 남은 행이 `CHKN_TYPE_CD = 'C'` · `USE_YN = 'Y'` 일 때만 쓴다. 편 기준(`'D'`)은 쓰지 않는다.
-  이 판정은 원천을 한 번 읽은 CTE(`ALOT_SRC`)를 같은 키끼리 조인해 덮인 `(키, ALOT_SN)` 을 빼는 방식이다(2026-11-26). 행마다 `NOT EXISTS` 로 원천을 다시 읽으면 이 조각만 4초가 걸렸다.
+  이 판정은 원천을 한 번 읽은 CTE(`ALOT_SRC`)를 같은 키끼리 조인해 덮인 `(키, ALOT_SN)` 을 `ALOT_REPLACED` 로 모으고, 본 쿼리에서 키 동등 조건의 `NOT EXISTS` 로 빼는 방식이다(2026-11-26). 행마다 `NOT EXISTS` 안에서 원천을 다시 읽어 겹침을 판정하면 이 조각만 4초가 걸렸다.
   `ALOT_SN` 이 등록 키라 유일하다는 전제이고, 조각이 WITH 로 시작하므로 `FROM (…)` 인라인 뷰로만 include 한다.
   2026-11-22 에는 키별 최신 1행만 남겨 같은 카운터 · 항공사의 하루 여러 근무조(2026-02-12 기준 420건)가 마지막 한 구간으로 줄었다. 2026-11-23 에 겹침 기준으로 바꿨다.
   겹치지 않는 시각으로 다시 보낸 재배정은 앞 구간과 구분할 수 없어 둘 다 남는다.
@@ -35,7 +36,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   겹치는 같은 터미널(P02 는 P01) · 항공사 배정이 CA001(`cknctDailyAlotRows`)에 있어야 남는다. 배정 누락은 원천 정합성 문제로 보고 메우지 않는다.
   FS001 · 사용자 FS(`dailyFlightScheduleRows`)와 화면 조회 `retrieveFltSmry` · `retrieveFltPsgHourList` 가 같은 조각을 읽으므로 요약보기 운항편 · 여객수도 빠진 편을 세지 않는다.
   예외로 상단 '일일 운항계획' 카드(`retrieveFltPlanSmry`)는 이 조각을 걸지 않는다(2026-11-29). 터미널 패널의 운항편 · 여객수도 이 쿼리를 쓴다(2026-11-30).
-  이 조각은 WITH 의 `CHKN_ALOT`(`gdDataChknAlotWith`)을 읽으므로 호출부가 함께 둔다 — 인라인 뷰였을 때 운항편마다 배정 원천을 다시 계산해 1분을 넘겼다(2026-11-26).
+  이 조각은 WITH 의 `CHKN_ALOT`(`cknctDailyAlotRows` 의 `CHKN_TYPE_CD = 'C'` 행)을 읽으므로 호출부가 WITH 에 직접 적는다 — 인라인 뷰였을 때 운항편마다 배정 원천을 다시 계산해 1분을 넘겼다(2026-11-26).
   FS `CheckinRange` 도 같은 구간 겹침으로 고르므로 남은 출발편은 범위가 비지 않는다. SBD 운영시각(`dailySbdIslandRows`)과 과거 대표 게이트 · 캐로셀 조회에는 걸지 않는다.
   빠진 출발편과 사유(좌석 · 여객 · 체크인 배정)는 저장하지 않고 실행경과 조회 때 지금 원천으로 판정한다. 사용자 실행은 지금 원천과 사용자 FS 를 비교한다 ([실행경과 조회 원천](cast-integration.md#실행경과-조회-원천)).
   사용자 FS 의 `CKNCT_RANGE_CN` 은 CA 발행 뒤 그 실행의 CA 행에서 같은 구간 겹침으로 다시 계산해 덮어쓴다(`CastUserSnapshotMapper.updateSchdlAtrbCknctRange`).
