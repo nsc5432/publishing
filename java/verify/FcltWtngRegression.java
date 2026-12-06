@@ -138,11 +138,6 @@ public final class FcltWtngRegression {
             equal(6, day.slotOf("A", eval, 30).getCurrentQueue(), context + " thirty-minute ending queue");
             equal(150.0, day.cmprOf(List.of("A"), eval, 30).getAvgPrcsPsgCnt(), context + " comparison processing");
             equal(3.0, day.waitWindowOf("A", eval).queuePsgCnt(), context + " reconstructed queue");
-
-            Map<String, List<FcltWtngSec>> slice = Map.of("A", rows.subList(3, 6));
-            equal(null, FcltWtngSecs.findGap(slice, List.of("A"), eval, eval.plusMinutes(30)), context + " complete slice");
-            equal(true, FcltWtngSecs.findGap(Map.of("A", rows.subList(2, 5)), List.of("A"), eval, eval.plusMinutes(30)) != null,
-                    context + " start-based slice rejected");
             equal(true, day(type, List.of(rows.get(1))).hasResult("A", eval), context + " beginning snapshot present");
             equal(false, day(type, List.of(rows.get(0))).hasResult("A", eval), context + " older snapshot excluded");
             equal(false, day(type, List.of(rows.get(3))).hasResult("A", eval), context + " future snapshot excluded");
@@ -167,8 +162,7 @@ public final class FcltWtngRegression {
         equal(midnight.plusDays(1), chknRows.get(chknRows.size() - 1).getSecEndDt(), "CHKN last interval ends next midnight");
         equal(20, chkn.getEndWtngPsgCnt(), "CHKN 10:10 ending queue");
         equal(20, chkn.getPrcsPsgCnt(), "CHKN 10:10 preceding interval processing");
-        equal(null, FcltWtngSecs.findGap(Map.of("A", chknRows), List.of("A"),
-                ChknWtngSecBuilder.rangeStartOf(BASE, -10), ChknWtngSecBuilder.rangeEndOf(BASE)), "CHKN complete ending range");
+        equal(true, isContinuous(chknRows, midnight.minusMinutes(10), midnight.plusDays(1)), "CHKN complete ending range");
 
         for (FcltType type : List.of(FcltType.DEP, FcltType.SC)) {
             DepQueueDay source = new DepQueueDay(TerminalKind.T1, List.of(
@@ -187,8 +181,23 @@ public final class FcltWtngRegression {
             equal(type == FcltType.SC ? 4 : null, dep.getEndOperCntom(), type + " operating count retained");
             equal(midnight.plusDays(1), rows.get(rows.size() - 1).getSecEndDt(), type + " next-midnight snapshot retained");
             equal(9, rows.get(rows.size() - 1).getEndWtngPsgCnt(), type + " next-midnight queue retained");
-            equal(null, FcltWtngSecs.findGap(secMap, List.of("A"), rangeStart, rangeEnd), type + " complete ending range");
+            equal(true, isContinuous(rows, rangeStart, rangeEnd), type + " complete ending range");
         }
+    }
+
+    /** 구간 종료시각이 (rangeStart, rangeEnd] 를 10분 간격으로 빠짐없이 채우는지 */
+    private static boolean isContinuous(List<FcltWtngSec> rows, LocalDateTime rangeStart, LocalDateTime rangeEnd) {
+        LocalDateTime expectedDt = rangeStart;
+
+        for (FcltWtngSec sec : rows) {
+            expectedDt = expectedDt.plusMinutes(FcltWtngSecs.SEC_MIN);
+
+            if (!expectedDt.equals(sec.getSecEndDt())) {
+                return false;
+            }
+        }
+
+        return expectedDt.equals(rangeEnd);
     }
 
     private static SmltRsltRawDto raw(LocalDateTime end, int queue, int processed) {

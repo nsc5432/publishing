@@ -1,6 +1,5 @@
 package aoms.pm.cast.domains.chkn;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -32,15 +31,6 @@ public final class ChknWtngSecBuilder {
 
 	private ChknWtngSecBuilder() {
 		throw new UnsupportedOperationException("ChknWtngSecBuilder Class is Utility class.");
-	}
-
-	/** 저장 범위 시작 — 계산 시작 분을 10분 경계로 내린 시각. 값이 없는 앞부분은 만들지 않는다 */
-	public static LocalDateTime rangeStartOf(LocalDate baseDate, int originMinute) {
-		return baseDate.atStartOfDay().plusMinutes(FcltWtngSecs.floorSecMinute(originMinute));
-	}
-
-	public static LocalDateTime rangeEndOf(LocalDate baseDate) {
-		return baseDate.atStartOfDay().plusMinutes(MINUTE_PER_DAY);
 	}
 
 	/** 아일랜드마다 [계산 시작 경계, 대상일 24:00) 의 연속 10분 행 */
