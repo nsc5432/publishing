@@ -40,12 +40,7 @@ import lombok.RequiredArgsConstructor;
  * Modification Information
  * -----------------------------------------------------------------------------------
  * 수정일 / 수정자 / 수정내용
- * 2026. 03. 12. / 노세찬 / 최초작성 (CastSlfchknServiceImpl)
- *                          셀프체크인/백드랍은 체크인 카운터 탭에 흡수됐고(DELTA 1.2),
- *                          그 화면이 쓰는 기기 대수 조회만 남는다
- * 2026. 08. 20. / 노세찬 / 최초작성 (CastOperHrServiceImpl)
- * 2026. 12. 07. / 노세찬 / CastOperHrService · CastSlfchknService 통합,
- *                          CastChknService · CastDepService 의 일일 운영자료 조회 이동
+ * 2026. 03. 12. / 노세찬 / 최초작성
  * -----------------------------------------------------------------------------------
  *
  * </pre>
