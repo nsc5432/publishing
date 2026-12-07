@@ -78,9 +78,12 @@ import aoms.pm.cast.mapper.CastFltPsgMapper;
 import aoms.pm.cast.mapper.CastSmltExcnRptMapper;
 import aoms.pm.cast.mapper.CastSmltMapper;
 import aoms.pm.cast.service.CastSmryService;
-import aoms.pm.cast.service.support.CastChknQueueSupport;
-import aoms.pm.cast.service.support.CastFcltWtngSupport;
-import aoms.pm.cast.service.support.CastSmltSupport;
+import aoms.pm.cast.service.impl.smry.CastFcltQueueScenarioAssembler;
+import aoms.pm.cast.service.impl.smry.CastSmltExcnRptAssembler;
+import aoms.pm.cast.service.impl.smry.CastSmryDtlAssembler;
+import aoms.pm.cast.service.support.CastChknQueueCalculator;
+import aoms.pm.cast.service.support.CastFcltWtngRsltStore;
+import aoms.pm.cast.service.support.CastSmltReader;
 import aoms.pm.utils.SmltUtils;
 import aoms.pm.utils.TimeBucketUtils;
 
@@ -107,9 +110,9 @@ public class CastSmryServiceImpl implements CastSmryService {
 	private final CastDsbdMapper castDsbdMapper;
 	private final CastFltPsgMapper castFltPsgMapper;
 	private final CastSmltMapper castSmltMapper;
-	private final CastSmltSupport castSmltSupport;
-	private final CastChknQueueSupport castChknQueueSupport;
-	private final CastFcltWtngSupport castFcltWtngSupport;
+	private final CastSmltReader castSmltReader;
+	private final CastChknQueueCalculator castChknQueueCalculator;
+	private final CastFcltWtngRsltStore castFcltWtngRsltStore;
 	private final CastSmltExcnRptMapper castSmltExcnRptMapper;
 	private final CastExecutionMapper castExecutionMapper;
 	private final CastFcltQueueScenarioAssembler fcltQueueScenarioAssembler;
@@ -278,7 +281,7 @@ public class CastSmryServiceImpl implements CastSmryService {
 		TerminalKind tmnlId = searchDto.getTmnlId();
 		List<String> fltTmnlIdList = tmnlId.getFltTmnlIdList();
 
-		SmltStngDto smltStng = castSmltSupport.retrieveSmltStngByKey(searchDto.getSmltId());
+		SmltStngDto smltStng = castSmltReader.retrieveSmltStngByKey(searchDto.getSmltId());
 		LocalDate baseDate = parseYmd(smltStng.getExcnYmd());
 
 		// 패널 운항편 · 여객수는 상단 일일 운항계획 카드와 같은 기준(체크인 배정 조건 없음)이라 T1 + T2 = 상단 출발이다
@@ -317,9 +320,9 @@ public class CastSmryServiceImpl implements CastSmryService {
 				return result;
 			}
 
-			SmltStngDto wtngStng = castSmltSupport.retrieveUniqueSmltStng(smltStng.getSmltId());
-			FcltWtngDay chknDay = castFcltWtngSupport.retrieveFcltWtngDay(wtngStng, tmnlId, FcltType.CHKN);
-			FcltWtngDay depDay = castFcltWtngSupport.retrieveFcltWtngDay(wtngStng, tmnlId, FcltType.DEP);
+			SmltStngDto wtngStng = castSmltReader.retrieveUniqueSmltStng(smltStng.getSmltId());
+			FcltWtngDay chknDay = castFcltWtngRsltStore.retrieveFcltWtngDay(wtngStng, tmnlId, FcltType.CHKN);
+			FcltWtngDay depDay = castFcltWtngRsltStore.retrieveFcltWtngDay(wtngStng, tmnlId, FcltType.DEP);
 			LocalDateTime evalDt = chknDay.dtOf(toMinutes(bgnHhmm));
 			LocalDateTime smryEndDt = chknDay.dtOf(Math.min(toMinutes(bgnHhmm) + intrvlMin, MIN_PER_DAY));
 
@@ -452,7 +455,7 @@ public class CastSmryServiceImpl implements CastSmryService {
 		DsbdCategory category = searchDto.getCategory();
 		TerminalKind tmnlId = searchDto.getTmnlId();
 
-		SmltStngDto smltStng = castSmltSupport.retrieveSmltStngByKey(searchDto.getSmltId());
+		SmltStngDto smltStng = castSmltReader.retrieveSmltStngByKey(searchDto.getSmltId());
 
 		if (category == DsbdCategory.CHKN) {
 			return retrieveChknRsltByTime(smltStng, tmnlId);
@@ -513,10 +516,10 @@ public class CastSmryServiceImpl implements CastSmryService {
 		String smltId = searchDto.getSmltId();
 		String fcltTmnlId = tmnlId.getFcltTmnlId();
 
-		SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(smltId);
+		SmltStngDto smltStng = castSmltReader.retrieveUniqueSmltStng(smltId);
 		// 출국장 대기 / 등급은 LGT, 보안검색대 수 추천 / 해소는 SC / SR 큐에서 정한다
-		FcltWtngDay depDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.DEP);
-		FcltWtngDay scDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.SC);
+		FcltWtngDay depDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.DEP);
+		FcltWtngDay scDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.SC);
 		LocalDateTime evalDt = depDay.dtOf(toMinutes(searchDto.getHhmm()));
 		int prcsMin = prcsWindowMin(searchDto.getHhmm());
 		String baseContext = baseContext(smltId, tmnlId, searchDto.getHhmm());
@@ -548,8 +551,8 @@ public class CastSmryServiceImpl implements CastSmryService {
 		String fcltTmnlId = tmnlId.getFcltTmnlId();
 		String baseContext = baseContext(smltId, tmnlId, hhmm);
 
-		SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(smltId);
-		FcltWtngDay wtngDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN);
+		SmltStngDto smltStng = castSmltReader.retrieveUniqueSmltStng(smltId);
+		FcltWtngDay wtngDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN);
 		LocalDateTime evalDt = wtngDay.dtOf(toMinutes(hhmm));
 		int prcsMin = prcsWindowMin(hhmm);
 		IslandMainAln islandMainAln = retrieveIslandMainAln(smltStng, fcltTmnlId, evalDt);
@@ -901,7 +904,7 @@ public class CastSmryServiceImpl implements CastSmryService {
             .stream().collect(toMap(FltPsgRawDto::getHour, Function.identity(), (first, ignored) -> first));
 
         // Cast Queue
-		ChknQueueDay queueDay = castChknQueueSupport.retrieveChknQueueDay(smltStng, tmnlId);
+		ChknQueueDay queueDay = castChknQueueCalculator.retrieveChknQueueDay(smltStng, tmnlId);
 
         // Xovis Queue
         String lastWeekYmd = formatYmd(parseYmd(excnYmd).minusDays(7));

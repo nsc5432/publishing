@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastExecutionSupport {
+public class CastExcnContext {
     private final CastExecutionMapper mapper;
     private final SessionService sessionService;
 

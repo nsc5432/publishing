@@ -37,8 +37,8 @@ import aoms.framework.cmmn.util.FileUtil;
 import aoms.pm.cast.dto.UserSmltReqDto;
 import aoms.pm.cast.enums.UserSmltReqStatus;
 import aoms.pm.cast.mapper.CastExecutionMapper;
-import aoms.pm.cast.service.support.CastExecutionSupport;
-import aoms.pm.cast.service.support.CastFcltWtngSupport;
+import aoms.pm.cast.service.support.CastExcnContext;
+import aoms.pm.cast.service.support.CastFcltWtngRsltStore;
 import aoms.pm.castapi.log.CastApiContext;
 import aoms.pm.castapi.mapper.CastApiMapper;
 import aoms.pm.cmmn.dto.CastModelDto;
@@ -67,9 +67,9 @@ public class CastSetResourceHandler {
 
     private final CastApiMapper castApiMapper;
     private final CastExecutionMapper executionMapper;
-    private final CastExecutionSupport executionSupport;
+    private final CastExcnContext excnContext;
     private final SessionService sessionService;
-    private final CastFcltWtngSupport castFcltWtngSupport;
+    private final CastFcltWtngRsltStore castFcltWtngRsltStore;
 
     public boolean handle(Element root, CastApiContext context, Supplier<String> baseYmd) throws IOException {
         ResultMessage message = new ResultMessage();
@@ -99,7 +99,7 @@ public class CastSetResourceHandler {
             return false;
         }
 
-        castFcltWtngSupport.saveFcltWtngRslt(result.getSimId(), Integer.parseInt(result.getSmltMdlSn()), result.getLoginIpAddr());
+        castFcltWtngRsltStore.saveFcltWtngRslt(result.getSimId(), Integer.parseInt(result.getSmltMdlSn()), result.getLoginIpAddr());
         return true;
     }
 
@@ -123,7 +123,7 @@ public class CastSetResourceHandler {
             if (isBlankResource(dto.getCheckInAllocationResourceID()))
                 dto.setCheckInAllocationResourceID(userReq.getCknctAlctnRsrcId());
         } else {
-            simId = executionSupport.nextId();
+            simId = excnContext.nextId();
             dto.setExcnYmd(baseYmd.get());
         }
 

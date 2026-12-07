@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.impl.smry;
 
 import static java.util.stream.Collectors.toList;
 
@@ -71,10 +71,10 @@ import aoms.pm.cast.mapper.CastDepMapper;
 import aoms.pm.cast.mapper.CastDsbdMapper;
 import aoms.pm.cast.mapper.CastMapMapper;
 import aoms.pm.cast.service.UserService;
-import aoms.pm.cast.service.support.CastBaseRsrcSupport;
-import aoms.pm.cast.service.support.CastChknQueueSupport;
-import aoms.pm.cast.service.support.CastFcltWtngSupport;
-import aoms.pm.cast.service.support.CastSmltSupport;
+import aoms.pm.cast.service.support.CastBaseRsrcReader;
+import aoms.pm.cast.service.support.CastChknQueueCalculator;
+import aoms.pm.cast.service.support.CastFcltWtngRsltStore;
+import aoms.pm.cast.service.support.CastSmltReader;
 import aoms.pm.utils.SmltUtils;
 import aoms.pm.utils.TimeBucketUtils;
 
@@ -101,7 +101,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-class CastSmryDtlAssembler {
+public class CastSmryDtlAssembler {
 	/** 아일랜드 마커 색을 맞추기 위한 체크인 구역 시설 */
 	private static final List<String> CHKN_FCLT_CD_LIST = List.of("CC", "CK", "SBD");
 	private static final List<String> DPTGT_FCLT_CD_LIST = List.of("LGT");
@@ -130,10 +130,10 @@ class CastSmryDtlAssembler {
 	private final CastDsbdMapper castDsbdMapper;
 	private final CastDepMapper castDepMapper;
 	private final CastChknMapper castChknMapper;
-	private final CastSmltSupport castSmltSupport;
-	private final CastFcltWtngSupport castFcltWtngSupport;
-	private final CastBaseRsrcSupport castBaseRsrcSupport;
-	private final CastChknQueueSupport castChknQueueSupport;
+	private final CastSmltReader castSmltReader;
+	private final CastFcltWtngRsltStore castFcltWtngRsltStore;
+	private final CastBaseRsrcReader castBaseRsrcReader;
+	private final CastChknQueueCalculator castChknQueueCalculator;
 	private final UserService userService;
 	private final SessionService sessionService;
 
@@ -144,13 +144,13 @@ class CastSmryDtlAssembler {
 	public SmltMapDto retrieveSmltMap(MapSearchDto searchDto) {
 		SmltMapDto result = new SmltMapDto();
 		TerminalKind tmnlId = searchDto.getTmnlId();
-		SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(searchDto.getSmltId());
+		SmltStngDto smltStng = castSmltReader.retrieveUniqueSmltStng(searchDto.getSmltId());
 
 		// 체크인은 아일랜드 공용 Queue 를, 출국장은 시각 → (묶음 단위 → 결과) 를 읽는다
-		FcltWtngDay chknDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN);
+		FcltWtngDay chknDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN);
 		Map<String, Map<String, SmltRsltRawDto>> dptgtDayMap = retrieveUnitRsltDayMap(searchDto.getSmltId(), tmnlId, DPTGT_FCLT_CD_LIST);
 		// 출국장 혼잡등급은 지표 4종과 달리 요약보기 카드와 같은 LGT 처리 여객 평균에서 정한다
-		FcltWtngDay depDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.DEP);
+		FcltWtngDay depDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.DEP);
 		Map<LocalDateTime, Integer> landsideWtngByDt = retrieveLandsideWtngDayMap(smltStng, tmnlId, chknDay);
 
 		FltSmryRawDto fltSmry = castDsbdMapper.retrieveFltSmry(smltStng.getExcnYmd(), tmnlId.getFltTmnlIdList(), null, null);
@@ -197,7 +197,7 @@ class CastSmryDtlAssembler {
 
 		Map<String, String> useYnMap = castDepMapper.retrieveDepFcltList(fcltTmnlId).stream()
 				.collect(Collectors.toMap(DepFcltRawDto::getDptgtNo, DepFcltRawDto::getUseYn, (first, ignored) -> first));
-		Map<String, List<DepOperHrRawDto>> operHrMap = castBaseRsrcSupport
+		Map<String, List<DepOperHrRawDto>> operHrMap = castBaseRsrcReader
 				.retrieveDepOperHrMap(fcltTmnlId, smltStng.getExcnYmd());
 
 		List<MapOperCardDto> result = new ArrayList<>();
@@ -472,13 +472,13 @@ class CastSmryDtlAssembler {
 		ChknCounterDto result = new ChknCounterDto();
 		TerminalKind tmnlId = searchDto.getTmnlId();
 		String fcltTmnlId = tmnlId.getFcltTmnlId();
-		SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(searchDto.getSmltId());
+		SmltStngDto smltStng = castSmltReader.retrieveUniqueSmltStng(searchDto.getSmltId());
 
 		List<CknctCntRawDto> cknctCntList = castChknMapper.retrieveCknctCntList(fcltTmnlId);
 		List<ChknCounterIslandDto> islandList = getIslandList(fcltTmnlId, smltStng, cknctCntList);
-		ChknQueueDay queueDay = castChknQueueSupport.retrieveChknQueueDay(smltStng, tmnlId);
+		ChknQueueDay queueDay = castChknQueueCalculator.retrieveChknQueueDay(smltStng, tmnlId);
 		// 혼잡등급 / 추천은 요약보기 카드 · 맵형태보기와 같은 10분 대기 결과로 평가한다
-		FcltWtngDay wtngDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN);
+		FcltWtngDay wtngDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN);
 
 		int totCnt = cknctCntList.stream().mapToInt(CknctCntRawDto::getCknctCnt).sum();
 		List<ChknCounterRsrcDto> rsrcList = getRsrcList(islandList, queueDay, totCnt);
@@ -511,9 +511,9 @@ class CastSmryDtlAssembler {
 	 */
 	private List<ChknCounterIslandDto> getIslandList(
 			String fcltTmnlId, SmltStngDto smltStng, List<CknctCntRawDto> cknctCntList) {
-		Map<String, List<UserConfigChknDto>> boothMap = castBaseRsrcSupport
+		Map<String, List<UserConfigChknDto>> boothMap = castBaseRsrcReader
 				.retrieveChknMapGroupByIsland(smltStng.getExcnYmd(), fcltTmnlId);
-		Map<String, List<SlfDeviceCntRawDto>> slfDeviceMap = castBaseRsrcSupport.retrieveSlfDeviceCntList(fcltTmnlId)
+		Map<String, List<SlfDeviceCntRawDto>> slfDeviceMap = castBaseRsrcReader.retrieveSlfDeviceCntList(fcltTmnlId)
 				.stream().collect(Collectors.groupingBy(SlfDeviceCntRawDto::getIsland));
 
 		List<ChknCounterIslandDto> result = new ArrayList<>();
@@ -735,7 +735,7 @@ class CastSmryDtlAssembler {
 	public DepHallDto retrieveDepHall(DepHallSearchDto searchDto) {
 		DepHallDto result = new DepHallDto();
 		TerminalKind tmnlId = searchDto.getTmnlId();
-		SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(searchDto.getSmltId());
+		SmltStngDto smltStng = castSmltReader.retrieveUniqueSmltStng(searchDto.getSmltId());
 
 		List<DepHallGateDto> gateList = getGateList(tmnlId, smltStng);
 		List<MapMarkerDto> chknMarkerList = DepHallLayout.islandMarkerList(tmnlId);
@@ -744,12 +744,12 @@ class CastSmryDtlAssembler {
 		Map<String, Map<String, SmltRsltRawDto>> chknDayMap = retrieveUnitRsltDayMap(searchDto.getSmltId(), tmnlId, CHKN_FCLT_CD_LIST);
 
 		/** 출국장 구역 시설 : 출국장(LGT) */
-		FcltWtngDay depDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.DEP);
+		FcltWtngDay depDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.DEP);
 
 		// 혼잡등급은 지표 4종과 달리 요약보기 / 맵형태보기와 같은 처리 여객 평균 대기시간 원천에서 정한다
 		CgnSource cgnSource = new CgnSource(
 				depDay,
-				castFcltWtngSupport.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN));
+				castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, tmnlId, FcltType.CHKN));
 
 		result.setSmltId(searchDto.getSmltId());
 		result.setTmnlId(tmnlId.getValue());
@@ -770,7 +770,7 @@ class CastSmryDtlAssembler {
 
 		Map<String, String> useYnMap = castDepMapper.retrieveDepFcltList(fcltTmnlId).stream()
 				.collect(Collectors.toMap(DepFcltRawDto::getDptgtNo, DepFcltRawDto::getUseYn, (first, ignored) -> first));
-		Map<String, List<DepOperHrRawDto>> operHrMap = castBaseRsrcSupport
+		Map<String, List<DepOperHrRawDto>> operHrMap = castBaseRsrcReader
 				.retrieveDepOperHrMap(fcltTmnlId, smltStng.getExcnYmd());
 		Map<String, Integer> scCntMap = castDepMapper
 				.retrieveScCntList(fcltTmnlId, smltStng.getFcltyOpngScrtyCntrlRsrcId()).stream()

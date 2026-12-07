@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.impl.smry;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,8 +32,8 @@ import aoms.pm.cast.enums.FcltQueueScenarioMode;
 import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastDsbdMapper;
-import aoms.pm.cast.service.support.CastFcltWtngSupport;
-import aoms.pm.cast.service.support.CastSmltSupport;
+import aoms.pm.cast.service.support.CastFcltWtngRsltStore;
+import aoms.pm.cast.service.support.CastSmltReader;
 
 import lombok.RequiredArgsConstructor;
 
@@ -54,7 +54,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-class CastFcltQueueScenarioAssembler {
+public class CastFcltQueueScenarioAssembler {
 	private static final String EMPTY = "";
 	private static final int MIN_PER_HOUR = 60; // 1시간 = 60분
 	private static final double SEC_PER_MIN = 60.0; // 1분 = 60초
@@ -95,8 +95,8 @@ class CastFcltQueueScenarioAssembler {
 			"운영 수량은 실행 리소스 보안검색 운영표의 FCLTY_CNT, 최대 수량은 시설 마스터 SC 수");
 
 	private final CastDsbdMapper castDsbdMapper;
-	private final CastSmltSupport castSmltSupport;
-	private final CastFcltWtngSupport castFcltWtngSupport;
+	private final CastSmltReader castSmltReader;
+	private final CastFcltWtngRsltStore castFcltWtngRsltStore;
 
 	public FcltQueueScenarioDto retrieveFcltQueueScenario(FcltQueueScenarioSearchDto searchDto) {
 		String invalid = validate(searchDto);
@@ -111,10 +111,10 @@ class CastFcltQueueScenarioAssembler {
 
 		// 모델 선택 실패 / 혼잡등급 기준정보 오류 / 저장 결과 없음은 팝업 오류로 알린다. DB 장애는 그대로 올린다
 		try {
-			SmltStngDto smltStng = castSmltSupport.retrieveUniqueSmltStng(searchDto.getSmltId());
+			SmltStngDto smltStng = castSmltReader.retrieveUniqueSmltStng(searchDto.getSmltId());
 			// 출국장 카드의 등급은 LGT 지만 추천 / 해소는 보안검색대 큐다
 			FcltType wtngType = searchDto.getFcltType() == FcltType.DEP ? FcltType.SC : searchDto.getFcltType();
-			wtngDay = castFcltWtngSupport.retrieveFcltWtngDay(smltStng, searchDto.getTmnlId(), wtngType);
+			wtngDay = castFcltWtngRsltStore.retrieveFcltWtngDay(smltStng, searchDto.getTmnlId(), wtngType);
 		} catch (IllegalStateException exception) {
 			return fail(exception.getMessage());
 		}

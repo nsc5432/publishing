@@ -95,6 +95,8 @@ dbf.setExpandEntityReferences(false);
 ## 서비스 계층 구성
 
 - `cast/service` 인터페이스는 컨트롤러와 1:1이다(`CastConfig` · `CastFclt` · `CastMntr` · `CastSmry` · `CastUserSmlt` · `User`). 컨트롤러는 자기 서비스 하나만 주입한다.
-- 한 서비스만 쓰는 조립 · 조건 로직은 `service/impl` 의 package-private `@Component`(`*Assembler` · `*Cond` · `CastUserSnapshotPublisher`)로 두고, 트랜잭션은 진입 서비스 메서드에 선언한다.
-- 여러 서비스나 castapi 가 함께 쓰는 조회 · 계산은 `service/support` 의 `Cast*Support` `@Component` 로 두고 인터페이스를 만들지 않는다.
+- 한 서비스만 쓰는 조립 · 조건 로직은 그 서비스 전용 하위 패키지의 `@Component` 로 두고, 트랜잭션은 진입 서비스 메서드에 선언한다.
+  `service/impl/smry` 는 `CastSmryServiceImpl` 전용(`*Assembler`), `service/impl/usersmlt` 는 `CastUserSmltServiceImpl` 전용(`CastUser*Cond` · `CastUserSnapshotPublisher`)이며 다른 서비스나 castapi 에서 주입하지 않는다.
+- 여러 서비스나 castapi 가 함께 쓰는 조회 · 계산은 `service/support` 의 `@Component` 로 두고 인터페이스를 만들지 않는다.
+  이름은 역할로 붙인다. 조회는 `Cast*Reader`, 원천 조회 후 Queue 계산은 `Cast*Calculator`, 계산 결과 저장 · 조회는 `CastFcltWtngRsltStore`, 실행 검증 · ID 발급은 `CastExcnContext`, 정적 행 변환은 `*Converter` 다.
   서비스끼리는 서로 주입하지 않는다. 예외는 매출 권한 확인용 `UserService.retrieveRoleIdList` 를 쓰는 `CastSmryDtlAssembler` 하나다.

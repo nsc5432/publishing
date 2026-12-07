@@ -31,7 +31,7 @@ import aoms.pm.utils.SmltUtils;
 import lombok.RequiredArgsConstructor;
 
 /**
- * @Classname : CastBaseRsrcSupport.java
+ * @Classname : CastBaseRsrcReader.java
  * @Description : 일일 운영자료 기준 조건 공용 조회 — 출국장 운영시간 · 셀프체크인 기기 대수 · 체크인 배정 · 출국장 기본 조건
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -53,7 +53,7 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastBaseRsrcSupport {
+public class CastBaseRsrcReader {
 	private static final String FCLT_SE_CD_DEP = "D"; // A:입국 / D:출국 / T:환승
 	private static final int HM_LENGTH = 4;
 

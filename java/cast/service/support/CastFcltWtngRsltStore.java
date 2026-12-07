@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * @Classname : CastFcltWtngSupport.java
+ * @Classname : CastFcltWtngRsltStore.java
  * @Description : 체크인 · 출국장 10분 대기 결과 공통 조회 / 계산 / 저장
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -46,17 +46,17 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class CastFcltWtngSupport {
+public class CastFcltWtngRsltStore {
 	private static final String YMD_FORMAT = "yyyyMMdd";
 	private static final List<FcltType> FCLT_TYPE_LIST = List.of(FcltType.CHKN, FcltType.DEP, FcltType.SC);
 	// 행당 바인드 20개 — Oracle 바인드 상한(65535) 아래로 나눈다
 	private static final int INSERT_CHUNK_SIZE = 500;
 
 	private final CastFcltWtngRsltMapper castFcltWtngRsltMapper;
-	private final CastSmltSupport castSmltSupport;
-	private final CastChknQueueSupport castChknQueueSupport;
-	private final CastDepQueueSupport castDepQueueSupport;
-	private final CastCgnGradeSupport castCgnGradeSupport;
+	private final CastSmltReader castSmltReader;
+	private final CastChknQueueCalculator castChknQueueCalculator;
+	private final CastDepQueueCalculator castDepQueueCalculator;
+	private final CastCgnGradeReader castCgnGradeReader;
 
 	/**
 	 * 원천 수신 실행 · 모델의 체크인 / 출국장 10분 대기 결과를 저장 단위(터미널 · 시설유형)마다 한 번 만든다.
@@ -64,7 +64,7 @@ public class CastFcltWtngSupport {
 	 */
 	@Transactional(rollbackFor = Exception.class)
 	public void saveFcltWtngRslt(String smltId, int smltMdlSn, String loginIpAddr) {
-		SmltStngDto smltStng = castSmltSupport.retrieveSmltStngByModel(smltId, smltMdlSn);
+		SmltStngDto smltStng = castSmltReader.retrieveSmltStngByModel(smltId, smltMdlSn);
 
 		for (TerminalKind tmnlId : TerminalKind.getList()) {
 			for (FcltType fcltType : FCLT_TYPE_LIST) {
@@ -79,7 +79,7 @@ public class CastFcltWtngSupport {
 
 	private int createSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType, String loginIpAddr) {
 		Map<String, List<FcltWtngSec>> secMap = calculateSlice(smltStng, tmnlId, fcltType);
-		List<FcltWtngRsltDto> rowList = FcltWtngRsltRows.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, secMap);
+		List<FcltWtngRsltDto> rowList = FcltWtngRsltRowConverter.toRowList(smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId, fcltType, secMap);
 
 		insertSlice(rowList, loginIpAddr);
 
@@ -99,7 +99,7 @@ public class CastFcltWtngSupport {
 	/**
 	 * 저장된 10분 통계. 저장 결과가 없거나 잘못된 행이 있으면 IllegalStateException.
 	 * 혼잡등급 기준표는 조회 시점 값이다.
-	 * @param smltStng 조회할 실행 · 모델의 설정 (CastSmltSupport.retrieveUniqueSmltStng)
+	 * @param smltStng 조회할 실행 · 모델의 설정 (CastSmltReader.retrieveUniqueSmltStng)
 	 */
 	public FcltWtngDay retrieveFcltWtngDay(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		String context = contextOf(smltStng, tmnlId, fcltType);
@@ -112,23 +112,23 @@ public class CastFcltWtngSupport {
 			throw new IllegalStateException("시설 대기 저장 결과가 없습니다. " + context);
 		}
 
-		String invalidRow = FcltWtngRsltRows.findInvalidRow(rowList);
+		String invalidRow = FcltWtngRsltRowConverter.findInvalidRow(rowList);
 
 		if (invalidRow != null) {
 			throw new IllegalStateException("시설 대기 저장 결과가 잘못됐습니다. " + context + ", " + invalidRow);
 		}
 
-		return new FcltWtngDay(tmnlId, fcltType, baseDateOf(smltStng), FcltWtngRsltRows.toSecMap(rowList), castCgnGradeSupport.retrieveGradeScale(fcltType, context));
+		return new FcltWtngDay(tmnlId, fcltType, baseDateOf(smltStng), FcltWtngRsltRowConverter.toSecMap(rowList), castCgnGradeReader.retrieveGradeScale(fcltType, context));
 	}
 
 	/** smltStng 의 모델 원천으로 계산한 저장 단위 10분 통계 (시설별) */
 	private Map<String, List<FcltWtngSec>> calculateSlice(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		if (fcltType == FcltType.CHKN) {
-			return ChknWtngSecBuilder.build(castChknQueueSupport.calculateChknQueue(smltStng, tmnlId));
+			return ChknWtngSecBuilder.build(castChknQueueCalculator.calculateChknQueue(smltStng, tmnlId));
 		}
 
 		LocalDate baseDate = baseDateOf(smltStng);
-		DepQueueDay day = castDepQueueSupport.calculateDepQueueDay(smltStng, tmnlId, fcltType);
+		DepQueueDay day = castDepQueueCalculator.calculateDepQueueDay(smltStng, tmnlId, fcltType);
 		List<String> unitCdList = depUnitCdList(day.unitCdList(), day.oprUnitCdList());
 		LocalDateTime rangeStart = DepWtngSecBuilder.rangeStartOf(baseDate, day.firstResultDt());
 		LocalDateTime rangeEnd = DepWtngSecBuilder.rangeEndOf(baseDate);

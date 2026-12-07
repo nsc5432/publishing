@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class CastResourceConditionSupport {
+public class CastExcnRsrcReader {
     private final CastResourceConditionMapper mapper;
 
     public List<ChknIslandDto> islands(SmltStngDto refs, String terminal) {

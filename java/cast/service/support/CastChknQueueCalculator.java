@@ -31,7 +31,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * @Classname : CastChknQueueSupport.java
+ * @Classname : CastChknQueueCalculator.java
  * @Description : 체크인 아일랜드 공용 Queue
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -50,7 +50,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastChknQueueSupport {
+public class CastChknQueueCalculator {
 	/** 공용 Queue 대상 아일랜드 — 배정이 없어도 미운영 0 으로 계산한다 */
 	private static final List<String> CHKN_ISLAND_CD_LIST = List.of("A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N");
 

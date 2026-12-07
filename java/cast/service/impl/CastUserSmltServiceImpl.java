@@ -12,7 +12,11 @@ import aoms.pm.cast.dto.*;
 import aoms.pm.cast.enums.*;
 import aoms.pm.cast.mapper.*;
 import aoms.pm.cast.service.*;
-import aoms.pm.cast.service.support.CastExecutionSupport;
+import aoms.pm.cast.service.impl.usersmlt.CastUserChknCond;
+import aoms.pm.cast.service.impl.usersmlt.CastUserDepCond;
+import aoms.pm.cast.service.impl.usersmlt.CastUserFltPsgCond;
+import aoms.pm.cast.service.impl.usersmlt.CastUserSnapshotPublisher;
+import aoms.pm.cast.service.support.CastExcnContext;
 import aoms.pm.utils.SessionUtils;
 import lombok.RequiredArgsConstructor;
 
@@ -21,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 @Transactional(rollbackFor = Exception.class)
 public class CastUserSmltServiceImpl implements CastUserSmltService {
     private static final String EMPTY = "";
-    private final CastExecutionSupport executionSupport;
+    private final CastExcnContext excnContext;
     private final CastUserReqMapper castUserReqMapper;
     private final CastUserSnapshotPublisher snapshotPublisher;
     private final CastUserFltPsgCond fltPsgCond;
@@ -31,10 +35,10 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
 
     @Override
     public UserSmltInfoDto retrieveUserSmltInfo(UserSmltInfoSearchDto scope) {
-        executionSupport.scope(scope);
+        excnContext.scope(scope);
         UserSmltInfoDto result = new UserSmltInfoDto();
         result.setYmd(scope.getYmd());
-        result.setSaveDt(executionSupport.saveDt(scope));
+        result.setSaveDt(excnContext.saveDt(scope));
         result.setSmltFlfmtSttsCd(EMPTY);
         return result;
     }
@@ -73,7 +77,7 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
     }
     @Override
     public UserSmltExecDto executeUserSmlt(UserSmltExecSearchDto request) {
-        executionSupport.validateYmd(request.getYmd());
+        excnContext.validateYmd(request.getYmd());
         List<TerminalKind> targets = targetTerminals(request.getTmnlIdList());
         validateEdits(request.getFltPsgList(), request.getYmd(), targets);
         validateEdits(request.getChknList(), request.getYmd(), targets);
@@ -88,7 +92,7 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         for (UserSmltDepSaveDto edit : list(request.getDepList())) 
             requireSuccess(depCond.saveDepInfo(edit));
 
-        String id = executionSupport.nextId();
+        String id = excnContext.nextId();
         List<UserSmltCustomCondDto> customCondList = new ArrayList<>();
 
         for (TerminalKind terminal : targets)
@@ -99,7 +103,7 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
 
         UserSmltRsrcSnapshotDto snapshot = snapshotPublisher.publish(id, request.getYmd(), customCondList);
         
-        String reqId = executionSupport.requestId(id);
+        String reqId = excnContext.requestId(id);
         castUserReqMapper.insertUserReq(getUserReq(id, reqId, request.getYmd(), snapshot));
         
         UserSmltExecDto result = new UserSmltExecDto();
@@ -134,10 +138,10 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         if (flt.getFltCnt() == 0)
             return new UserSmltCustomCondDto(terminal, flt, chkn, dep);
 
-        if (!executionSupport.hasCurrentConditions(chknQuery, "CHKN") && chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
+        if (!excnContext.hasCurrentConditions(chknQuery, "CHKN") && chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
             throw new IllegalStateException(terminal.getValue() + " 체크인 운영자료가 없습니다.");
         
-        if (!executionSupport.hasCurrentConditions(depQuery, "DEP") && dep.getDptgtList().stream().noneMatch(gate -> !gate.getOprTimeList().isEmpty()))
+        if (!excnContext.hasCurrentConditions(depQuery, "DEP") && dep.getDptgtList().stream().noneMatch(gate -> !gate.getOprTimeList().isEmpty()))
             throw new IllegalStateException(terminal.getValue() + " 출국장 운영자료가 없습니다.");
         
         return new UserSmltCustomCondDto(terminal, flt, chkn, dep);

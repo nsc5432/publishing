@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.impl.usersmlt;
 
 import static java.util.stream.Collectors.toList;
 
@@ -24,10 +24,10 @@ import aoms.pm.cast.dto.UserSmltDepSearchDto;
 import aoms.pm.cast.dto.WaitPsgDto;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastDepMapper;
-import aoms.pm.cast.service.support.CastBaseRsrcSupport;
-import aoms.pm.cast.service.support.CastExecutionSupport;
-import aoms.pm.cast.service.support.CastResourceConditionSupport;
-import aoms.pm.cast.service.support.CastSmltSupport;
+import aoms.pm.cast.service.support.CastBaseRsrcReader;
+import aoms.pm.cast.service.support.CastExcnContext;
+import aoms.pm.cast.service.support.CastExcnRsrcReader;
+import aoms.pm.cast.service.support.CastSmltReader;
 
 import aoms.pm.utils.TimeBucketUtils;
 
@@ -45,31 +45,31 @@ import lombok.RequiredArgsConstructor;
  * 수정일 / 수정자 / 수정내용
  * 2026. 03. 12. / 노세찬 / 최초작성
  * 2026. 12. 07. / 노세찬 / CastDepService · CastDepServiceImpl 을 CastUserSmltService 아래로 통합,
- *                          일일 운영자료 출국장 조건은 CastBaseRsrcSupport 로 이동
+ *                          일일 운영자료 출국장 조건은 CastBaseRsrcReader 로 이동
  * -----------------------------------------------------------------------------------
  *
  * </pre>
  */
 @Component
 @RequiredArgsConstructor
-class CastUserDepCond {
+public class CastUserDepCond {
     private static final List<String> UP_PSG_FCLT_CD_LIST = List.of("LGT");
     private static final String OPR_YN_Y = "Y";
     private static final String OPR_YN_N = "N";
     private static final int HOUR_PER_DAY = 24;
     private static final int PERCENT = 100;
 
-    private final CastSmltSupport castSmltSupport;
-    private final CastBaseRsrcSupport castBaseRsrcSupport;
+    private final CastSmltReader castSmltReader;
+    private final CastBaseRsrcReader castBaseRsrcReader;
     private final CastDepMapper castDepMapper;
-    private final CastExecutionSupport executionSupport;
-    private final CastResourceConditionSupport resourceConditionSupport;
+    private final CastExcnContext excnContext;
+    private final CastExcnRsrcReader excnRsrcReader;
 
     public UserSmltDepDto retrieveDepInfo(UserSmltDepSearchDto searchDto) {
         if (searchDto.getTmnlId() == null) throw new IllegalStateException("터미널을 지정해주세요.");
         SmltStngDto refs = searchDto.getSmltId() != null && !searchDto.getSmltId().isBlank()
-                ? executionSupport.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
-        if (refs == null) executionSupport.scope(searchDto);
+                ? excnContext.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
+        if (refs == null) excnContext.scope(searchDto);
         else searchDto.setYmd(refs.getExcnYmd());
         UserSmltDepDto result = new UserSmltDepDto();
         TerminalKind tmnlId = searchDto.getTmnlId();
@@ -77,11 +77,11 @@ class CastUserDepCond {
 
         List<DepGateDto> dptgtList = refs == null
                 ? getGateList(searchDto, fcltTmnlId)
-                : resourceConditionSupport.gates(refs, fcltTmnlId);
+                : excnRsrcReader.gates(refs, fcltTmnlId);
         List<Integer> oprScCntList = getOprScCntList(dptgtList);
-        List<WaitPsgDto> waitList = castSmltSupport.retrieveWaitPsgList(executionSupport.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
+        List<WaitPsgDto> waitList = castSmltReader.retrieveWaitPsgList(excnContext.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
 
-        SmltKpiDto kpi = castSmltSupport.retrieveSmltKpi(executionSupport.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
+        SmltKpiDto kpi = castSmltReader.retrieveSmltKpi(excnContext.baseId(searchDto.getYmd()), fcltTmnlId, UP_PSG_FCLT_CD_LIST);
         kpi.setUtilRate(getUtilRate(dptgtList));
 
         result.setTmnlId(tmnlId.getValue());
@@ -95,7 +95,7 @@ class CastUserDepCond {
     }
 
     public JsonResponse saveDepInfo(UserSmltDepSaveDto saveDto) {
-        executionSupport.scope(saveDto);
+        excnContext.scope(saveDto);
 
         JsonResponse validationError = validate(saveDto);
 
@@ -124,8 +124,8 @@ class CastUserDepCond {
 
     private List<DepGateDto> getGateList(UserSmltDepSearchDto scope, String fcltTmnlId) {
         List<DepGateDto> saved = new ArrayList<>(getSavedGateMap(scope).values());
-        if (saved.isEmpty()) return castBaseRsrcSupport.retrieveBaseGateList(scope.getYmd(), fcltTmnlId);
-        Map<String, String> names = castBaseRsrcSupport.retrieveDepFcltList(fcltTmnlId).stream()
+        if (saved.isEmpty()) return castBaseRsrcReader.retrieveBaseGateList(scope.getYmd(), fcltTmnlId);
+        Map<String, String> names = castBaseRsrcReader.retrieveDepFcltList(fcltTmnlId).stream()
             .collect(Collectors.toMap(DepFcltRawDto::getDptgtNo, DepFcltRawDto::getDptgtNm));
         saved.forEach(gate -> gate.setDptgtNm(names.getOrDefault(gate.getDptgtNo(), gate.getDptgtNo())));
         return saved;

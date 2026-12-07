@@ -13,7 +13,7 @@ import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.TerminalKind;
 
 /**
- * @Classname : FcltWtngRsltRows.java
+ * @Classname : FcltWtngRsltRowConverter.java
  * @Description : 10분 대기 통계와 TN_PM_SMLT_FCLT_WTNG_RSLT 행 변환
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -27,15 +27,15 @@ import aoms.pm.cast.enums.TerminalKind;
  *
  * </pre>
  */
-final class FcltWtngRsltRows {
+final class FcltWtngRsltRowConverter {
 	private static final int PSEC_SCALE = 0;
 	private static final long MAX_METRIC_VALUE = 999_999_999_999L;
 	private static final BigDecimal MAX_METRIC_DECIMAL = BigDecimal.valueOf(MAX_METRIC_VALUE);
 	private static final String YN_Y = "Y";
 	private static final String YN_N = "N";
 
-	private FcltWtngRsltRows() {
-		throw new UnsupportedOperationException("FcltWtngRsltRows Class is Utility class.");
+	private FcltWtngRsltRowConverter() {
+		throw new UnsupportedOperationException("FcltWtngRsltRowConverter Class is Utility class.");
 	}
 
 	static List<FcltWtngRsltDto> toRowList(String smltId, int smltMdlSn, TerminalKind tmnlId, FcltType fcltType, Map<String, List<FcltWtngSec>> secMap) {

@@ -19,7 +19,7 @@ import aoms.pm.cast.mapper.CastDsbdMapper;
 import lombok.RequiredArgsConstructor;
 
 /**
- * @Classname : CastDepQueueSupport.java
+ * @Classname : CastDepQueueCalculator.java
  * @Description : 출국장 보안검색 Queue 원천
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class CastDepQueueSupport {
+public class CastDepQueueCalculator {
 	private final CastDsbdMapper castDsbdMapper;
 
 	/** smltStng 의 모델 결과 하루치 (전날 0시 ~ 다음 날 00:00 결과). DEP 는 LGT, SC 는 SC / SR */

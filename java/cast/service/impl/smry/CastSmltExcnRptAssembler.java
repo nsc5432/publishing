@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.impl.smry;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -17,9 +17,9 @@ import aoms.pm.cast.enums.SmltType;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastSmltExcnRptMapper;
 import aoms.pm.cast.mapper.CastSmltMapper;
-import aoms.pm.cast.service.support.CastBaseRsrcSupport;
-import aoms.pm.cast.service.support.CastExecutionSupport;
-import aoms.pm.cast.service.support.CastResourceConditionSupport;
+import aoms.pm.cast.service.support.CastBaseRsrcReader;
+import aoms.pm.cast.service.support.CastExcnContext;
+import aoms.pm.cast.service.support.CastExcnRsrcReader;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,14 +32,14 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-class CastSmltExcnRptAssembler {
+public class CastSmltExcnRptAssembler {
 	private static final String RESOURCE_TERMINAL = "P01";
 
 	private final CastSmltMapper castSmltMapper;
 	private final CastSmltExcnRptMapper excnRptMapper;
-	private final CastExecutionSupport executionSupport;
-	private final CastResourceConditionSupport resourceConditionSupport;
-	private final CastBaseRsrcSupport castBaseRsrcSupport;
+	private final CastExcnContext excnContext;
+	private final CastExcnRsrcReader excnRsrcReader;
+	private final CastBaseRsrcReader castBaseRsrcReader;
 
 	public SmltExcnRptDto retrieveSmltExcnRpt(String smltId) {
 		SmltExcnRptDto result = new SmltExcnRptDto();
@@ -61,7 +61,7 @@ class CastSmltExcnRptAssembler {
 			return result;
 		}
 
-		SmltStngDto refs = executionSupport.resources(smltId, RESOURCE_TERMINAL);
+		SmltStngDto refs = excnContext.resources(smltId, RESOURCE_TERMINAL);
 
 		result.setSmltId(smltId);
 		result.setSmltType(smltType);
@@ -97,8 +97,8 @@ class CastSmltExcnRptAssembler {
 		for (TerminalKind tmnlId : TerminalKind.getList()) {
 			String fcltTmnlId = tmnlId.getFcltTmnlId();
 			List<DepGateDto> dptgtList = smltType == SmltType.DAILY
-					? castBaseRsrcSupport.retrieveBaseGateList(excnYmd, fcltTmnlId)
-					: resourceConditionSupport.gates(refs, fcltTmnlId);
+					? castBaseRsrcReader.retrieveBaseGateList(excnYmd, fcltTmnlId)
+					: excnRsrcReader.gates(refs, fcltTmnlId);
 
 			SmltExcnTmnlDto tmnl = new SmltExcnTmnlDto();
 			tmnl.setTmnlId(tmnlId);

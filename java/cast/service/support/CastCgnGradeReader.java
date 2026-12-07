@@ -10,7 +10,7 @@ import aoms.pm.cast.mapper.CastDsbdMapper;
 import lombok.RequiredArgsConstructor;
 
 /**
- * @Classname : CastCgnGradeSupport.java
+ * @Classname : CastCgnGradeReader.java
  * @Description : 혼잡등급 기준정보
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -28,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastCgnGradeSupport {
+public class CastCgnGradeReader {
 	private static final String CHKN_GROUP_CD = "02";
 	private static final String DEP_GROUP_CD = "04";
 

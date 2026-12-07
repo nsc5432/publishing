@@ -7,11 +7,11 @@
 | 역할 | 구현 |
 |---|---|
 | 부스별 원천 조회 | `CastChknMapper.retrieveChknQueueRawList` |
-| 구간 조립·배정 부스·로그 | `service/support/CastChknQueueSupport` |
+| 구간 조립·배정 부스·로그 | `service/support/CastChknQueueCalculator` |
 | FIFO 코호트 계산 | `domains/chkn/ChknQueueCalculator` |
 | 분 단위 궤적·30분/1시간 롤업 | `domains/chkn/ChknQueueSeries` |
 | 슬롯·차트·KPI | `domains/chkn/ChknQueueDay` |
-| 등급 기준 | `domains/CgnGradeScale` · `CastCgnGradeSupport` |
+| 등급 기준 | `domains/CgnGradeScale` · `CastCgnGradeReader` |
 
 - API와 화면에는 유인 카운터(`CC`)의 아일랜드별 공용 Queue를 노출한다. `CK`·`SBD`는 `kioskCnt`·`bagDropCnt` 같은 자원 정보로 남는다. 요약보기 CHKN의 Cast 선도 CC만 쓰고 Xovis `Queue` 조회에서는 `-SBD` 행을 제외한다.
 - `wtngEndPsgCnt[t] - wtngEndPsgCnt[t-1] + intvPrcsPsgCnt[t]`로 유입을 역산해 1분 FIFO에 적용한다. `QueueLength_Current`는 부스별 독립 값이고 `FinishedClients_Abs`는 구간 처리인원이다.
@@ -25,7 +25,7 @@
 - 기준표 `TN_PM_PSG_PRCS_GRD`의 체크인 `02`, 출국장 `04`는 정수 분 단위다. `CgnGradeScale`은 `[MIN×60, (MAX+1)×60)`으로 환산하고 4등급·연속·0 시작을 검증한다. 기준 부재, 중복, 범위 오류는 조회 실패로 처리한다. 경계값을 하드코딩하지 않는다. [분 단위 기준 적용 SQL](../../java/ddl/2026-10-24-psg-prcs-grd-wait-minute.sql)
 - 체크인은 CC, 출국장은 LGT를 사용한다. SC+SR은 보안검색대 추천·해소에 사용한다. 처리인원 0, 10분 결과 일부 미관측, 자정 경계의 전날 결과 부재, 출국장 대기시간 NULL, 기준 범위를 넘긴 값은 `cgnStatus: null`이다. `toLevelKey`·`toLevelLabel`은 중립 `*--unknown`을 사용한다.
 - 대표 등급은 산정 가능한 시설의 최고 심각도이며 전부 산정 불가면 `null`이다. 카드·알림은 대기시간 내림차순, 산정 불가를 뒤에 두고 동률이면 대기인원 내림차순 → 코드 순이다.
-- 체크인 FIFO는 전날 결과가 있으면 자정에 대기열을 이어받는다. 관측 여부는 터미널 CC 결과 시각과 최소 간격으로 정하며 꼬리 구간은 미관측이다. 결과 시각 `m`은 `[직전 결과, m)`의 끝이며 첫 행은 `[m−10, m)`이다. 계산 시작 분은 `CastChknQueueSupport.originMinuteOf`에서 정한다.
+- 체크인 FIFO는 전날 결과가 있으면 자정에 대기열을 이어받는다. 관측 여부는 터미널 CC 결과 시각과 최소 간격으로 정하며 꼬리 구간은 미관측이다. 결과 시각 `m`은 `[직전 결과, m)`의 끝이며 첫 행은 `[m−10, m)`이다. 계산 시작 분은 `CastChknQueueCalculator.originMinuteOf`에서 정한다.
 - 출국장 `DepQueueDay`는 `DepWtngSecBuilder`가 10분 통계로 변환한다. 구간 양 끝의 터미널 결과가 있어야 관측으로 본다. 대기시간 분자는 `retrieveRsltByUnitList.WTNG_SEC_SUM`의 `SUM(AVG_WTNG_HR × TRNST_PSG_CNT)`다.
 
 ## 30분 슬롯 조회와 비교

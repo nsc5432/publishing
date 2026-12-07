@@ -11,7 +11,7 @@ import aoms.pm.cast.dto.FcltWtngRsltDto;
 import aoms.pm.cast.enums.FcltType;
 import aoms.pm.cast.enums.TerminalKind;
 
-public final class FcltWtngRsltRowsRegression {
+public final class FcltWtngRsltRowConverterRegression {
     private static final LocalDateTime END = LocalDateTime.of(2026, 10, 26, 10, 10);
     private static int checks;
 
@@ -21,8 +21,8 @@ public final class FcltWtngRsltRowsRegression {
             equal(END, row.getSecEndDt(), type + " stored ending timestamp");
             equal(new BigDecimal("61"), row.getWtngPsecSum(), type + " integer wait sum");
             equal(new BigDecimal("120"), row.getPrcsPsecSum(), type + " integer processing sum");
-            equal(null, FcltWtngRsltRows.findInvalidRow(List.of(row)), type + " valid row");
-            FcltWtngSec restored = FcltWtngRsltRows.toSecMap(List.of(row)).get("A").get(0);
+            equal(null, FcltWtngRsltRowConverter.findInvalidRow(List.of(row)), type + " valid row");
+            FcltWtngSec restored = FcltWtngRsltRowConverter.toSecMap(List.of(row)).get("A").get(0);
             equal(END, restored.getSecEndDt(), type + " ending timestamp round trip");
             equal(61.0, restored.getWtngPsecSum(), type + " wait round trip");
             equal(120.0, restored.getPrcsPsecSum(), type + " processing round trip");
@@ -40,18 +40,18 @@ public final class FcltWtngRsltRowsRegression {
         FcltWtngRsltDto stored = rows(FcltType.CHKN, 61, 120).get(0);
         stored.setWtngPsecSum(new BigDecimal("61.000000"));
         stored.setPrcsPsecSum(new BigDecimal("120.000000"));
-        equal(null, FcltWtngRsltRows.findInvalidRow(List.of(stored)), "trailing zeros are integral");
+        equal(null, FcltWtngRsltRowConverter.findInvalidRow(List.of(stored)), "trailing zeros are integral");
         stored.setWtngPsecSum(new BigDecimal("61.000001"));
-        equal(true, FcltWtngRsltRows.findInvalidRow(List.of(stored)) != null, "fractional stored wait rejected");
+        equal(true, FcltWtngRsltRowConverter.findInvalidRow(List.of(stored)) != null, "fractional stored wait rejected");
         stored.setWtngPsecSum(new BigDecimal("61"));
         stored.setPrcsPsecSum(new BigDecimal("120.000001"));
-        equal(true, FcltWtngRsltRows.findInvalidRow(List.of(stored)) != null, "fractional stored processing rejected");
+        equal(true, FcltWtngRsltRowConverter.findInvalidRow(List.of(stored)) != null, "fractional stored processing rejected");
         checkMetricRange();
         FcltWtngRsltDto invalidEnd = rows(FcltType.CHKN, 61, 120).get(0);
         invalidEnd.setSecEndDt(END.plusMinutes(1));
-        equal(true, FcltWtngRsltRows.findInvalidRow(List.of(invalidEnd)) != null, "non-boundary ending timestamp rejected");
+        equal(true, FcltWtngRsltRowConverter.findInvalidRow(List.of(invalidEnd)) != null, "non-boundary ending timestamp rejected");
         invalidEnd.setSecEndDt(null);
-        equal(true, FcltWtngRsltRows.findInvalidRow(List.of(invalidEnd)) != null, "missing ending timestamp rejected");
+        equal(true, FcltWtngRsltRowConverter.findInvalidRow(List.of(invalidEnd)) != null, "missing ending timestamp rejected");
         System.out.println("PASS " + checks + " integer time sum regression checks");
     }
 
@@ -64,7 +64,7 @@ public final class FcltWtngRsltRowsRegression {
         equal(max, boundary.getWtngPsgCntSum(), "maximum queue sum");
         equal(max, boundary.getPrcsCpct(), "maximum capacity");
         equal(max, boundary.getPrcsVldOperCntomSum(), "maximum operating sum");
-        equal(null, FcltWtngRsltRows.findInvalidRow(List.of(boundary)), "12-digit boundary accepted");
+        equal(null, FcltWtngRsltRowConverter.findInvalidRow(List.of(boundary)), "12-digit boundary accepted");
 
         for (int field = 0; field < 5; field++) {
             FcltWtngSec sec = metricSec(field == 0 ? over : max, field == 1 ? over : max,
@@ -85,7 +85,7 @@ public final class FcltWtngRsltRowsRegression {
                 case 4: stored.setPrcsVldOperCntomSum(over); break;
                 default: throw new AssertionError(field);
             }
-            equal(true, FcltWtngRsltRows.findInvalidRow(List.of(stored)) != null, "13-digit stored metric rejected: " + field);
+            equal(true, FcltWtngRsltRowConverter.findInvalidRow(List.of(stored)) != null, "13-digit stored metric rejected: " + field);
         }
     }
 
@@ -117,7 +117,7 @@ public final class FcltWtngRsltRowsRegression {
     }
 
     private static List<FcltWtngRsltDto> rows(FcltType type, FcltWtngSec sec) {
-        return FcltWtngRsltRows.toRowList("1", 1, TerminalKind.T1, type, Map.of("A", List.of(sec)));
+        return FcltWtngRsltRowConverter.toRowList("1", 1, TerminalKind.T1, type, Map.of("A", List.of(sec)));
     }
 
     private static void rejected(double waitSum, double processingSum, String context) {

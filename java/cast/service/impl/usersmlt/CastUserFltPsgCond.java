@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.impl.usersmlt;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,7 +24,7 @@ import aoms.pm.cast.dto.UserSmltFltPsgSearchDto;
 import aoms.pm.cast.enums.TerminalKind;
 import aoms.pm.cast.mapper.CastFltPsgMapper;
 import aoms.pm.cast.mapper.CastResourceConditionMapper;
-import aoms.pm.cast.service.support.CastExecutionSupport;
+import aoms.pm.cast.service.support.CastExcnContext;
 
 import aoms.pm.utils.TimeBucketUtils;
 
@@ -48,7 +48,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-class CastUserFltPsgCond {
+public class CastUserFltPsgCond {
     private static final List<String> CHART_HOUR_LIST =
             List.of("00", "02", "04", "06", "08", "10", "12", "14", "16", "18", "20", "22");
     private static final int CHART_HOUR_STEP = 2;
@@ -60,14 +60,14 @@ class CastUserFltPsgCond {
     private static final int AJMT_RT_STEP = 5;
 
     private final CastFltPsgMapper castFltPsgMapper;
-    private final CastExecutionSupport executionSupport;
+    private final CastExcnContext excnContext;
     private final CastResourceConditionMapper resourceConditionMapper;
 
     public UserSmltFltPsgDto retrieveFltPsgInfo(UserSmltFltPsgSearchDto searchDto) {
         if (searchDto.getTmnlId() == null) throw new IllegalStateException("터미널을 지정해주세요.");
         SmltStngDto refs = searchDto.getSmltId() != null && !searchDto.getSmltId().isBlank()
-                ? executionSupport.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
-        if (refs == null) executionSupport.scope(searchDto);
+                ? excnContext.resources(searchDto.getSmltId(), searchDto.getTmnlId().getFcltTmnlId()) : null;
+        if (refs == null) excnContext.scope(searchDto);
         else searchDto.setYmd(refs.getExcnYmd());
         UserSmltFltPsgDto result = new UserSmltFltPsgDto();
         TerminalKind tmnlId = searchDto.getTmnlId();
@@ -96,7 +96,7 @@ class CastUserFltPsgCond {
     }
 
     public JsonResponse saveFltPsgInfo(UserSmltFltPsgSaveDto saveDto) {
-        executionSupport.scope(saveDto);
+        excnContext.scope(saveDto);
 
         JsonResponse validationError = validate(saveDto);
 

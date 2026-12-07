@@ -20,7 +20,7 @@ import aoms.pm.utils.TimeBucketUtils;
 import lombok.RequiredArgsConstructor;
 
 /**
- * @Classname : CastSmltSupport.java
+ * @Classname : CastSmltReader.java
  * @Description : Cast 시뮬레이션 설정 · 대기 · KPI 공용 조회
  *
  * @Copyright (c) 인천국제공항 통합정보시스템 아시아나IDT 컨소시엄 All right reserved.
@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 @Transactional(rollbackFor = Exception.class)
-public class CastSmltSupport {
+public class CastSmltReader {
 	private static final int SEC_PER_MIN = 60; // _HR 컬럼(초) → 화면 표시 단위(분)
 
 	private final CastSmltMapper castSmltMapper;

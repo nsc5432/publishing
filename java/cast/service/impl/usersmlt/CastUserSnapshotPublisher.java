@@ -1,4 +1,4 @@
-package aoms.pm.cast.service.impl;
+package aoms.pm.cast.service.impl.usersmlt;
 
 import java.util.HashMap;
 import java.util.List;
@@ -48,7 +48,7 @@ import lombok.RequiredArgsConstructor;
  */
 @Component
 @RequiredArgsConstructor
-class CastUserSnapshotPublisher {
+public class CastUserSnapshotPublisher {
     private static final String DAILY_FLT_SCHDL_RSRC_ID = "FS001";
     private static final String FS = "FS";
     private static final String CA = "CA";
