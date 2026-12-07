@@ -96,7 +96,7 @@ public class CastFcltWtngRsltStore {
 	}
 
 	/**
-	 * 저장된 10분 통계. 저장 결과가 없거나 잘못된 행이 있으면 IllegalStateException.
+	 * 저장된 10분 통계. 저장 결과가 없으면 시설이 없는 빈 통계, 잘못된 행이 있으면 IllegalStateException.
 	 * 혼잡등급 기준표는 조회 시점 값이다.
 	 * @param smltStng 조회할 실행 · 모델의 설정 (CastSmltReader.retrieveUniqueSmltStng)
 	 */
@@ -108,7 +108,9 @@ public class CastFcltWtngRsltStore {
 
 		// 결과 수신과 같은 트랜잭션에서 저장하므로 행이 없으면 저장 도입 전 결과이거나 DDL 로 지운 결과다
 		if (rowList.isEmpty()) {
-			throw new IllegalStateException("시설 대기 저장 결과가 없습니다. " + context);
+			log.warn("시설 대기 저장 결과가 없어 빈 통계로 조회합니다. {}", context);
+
+			return new FcltWtngDay(tmnlId, fcltType, baseDateOf(smltStng), Map.of(), castCgnGradeReader.retrieveGradeScale(fcltType, context));
 		}
 
 		String invalidRow = FcltWtngRsltRowConverter.findInvalidRow(rowList);
