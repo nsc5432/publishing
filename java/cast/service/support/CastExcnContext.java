@@ -54,11 +54,7 @@ public class CastExcnContext {
     public String requestId(String smltId) { return "WI" + "0".repeat(8 - smltId.length()) + smltId; }
     
     public String baseId(String ymd) { return mapper.retrieveBaseSmltId(ymd); }
-    
-    public boolean hasCurrentConditions(UserSmltCurrentDto dto, String area) { return mapper.hasCurrentConditions(dto, area) > 0; }
-    
-    public String saveDt(UserSmltCurrentDto dto) { String value = mapper.retrieveSaveDt(dto); return value == null ? "" : value; }
-    
+
     public SmltStngDto resources(String id, String terminal) {
         if (terminal == null || !("P01".equals(terminal) || "P03".equals(terminal))) 
             throw new IllegalStateException("터미널을 지정해주세요.");

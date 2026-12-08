@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class CastUserSmltServiceImpl implements CastUserSmltService {
     private static final String EMPTY = "";
     private final CastExcnContext excnContext;
-    private final CastUserReqMapper castUserReqMapper;
+    private final CastUserSmltMapper castUserSmltMapper;
     private final CastUserSnapshotPublisher snapshotPublisher;
     private final CastUserFltPsgCond fltPsgCond;
     private final CastUserChknCond chknCond;
@@ -38,7 +38,7 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         excnContext.scope(scope);
         UserSmltInfoDto result = new UserSmltInfoDto();
         result.setYmd(scope.getYmd());
-        result.setSaveDt(excnContext.saveDt(scope));
+        result.setSaveDt(emptyIfNull(castUserSmltMapper.retrieveSaveDt(scope)));
         result.setSmltFlfmtSttsCd(EMPTY);
         return result;
     }
@@ -104,7 +104,7 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         UserSmltRsrcSnapshotDto snapshot = snapshotPublisher.publish(id, request.getYmd(), customCondList);
         
         String reqId = excnContext.requestId(id);
-        castUserReqMapper.insertUserReq(getUserReq(id, reqId, request.getYmd(), snapshot));
+        castUserSmltMapper.insertUserReq(getUserReq(id, reqId, request.getYmd(), snapshot));
         
         UserSmltExecDto result = new UserSmltExecDto();
         result.setSmltId(id);
@@ -138,14 +138,15 @@ public class CastUserSmltServiceImpl implements CastUserSmltService {
         if (flt.getFltCnt() == 0)
             return new UserSmltCustomCondDto(terminal, flt, chkn, dep);
 
-        if (!excnContext.hasCurrentConditions(chknQuery, "CHKN") && chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
+        if (!hasCurrentConditions(chknQuery, "CHKN") &&chkn.getIslandList().stream().noneMatch(island -> island.getBoothList().stream().anyMatch(booth -> !booth.getAltmntList().isEmpty())))
             throw new IllegalStateException(terminal.getValue() + " 체크인 운영자료가 없습니다.");
         
-        if (!excnContext.hasCurrentConditions(depQuery, "DEP") && dep.getDptgtList().stream().noneMatch(gate -> !gate.getOprTimeList().isEmpty()))
+        if (!hasCurrentConditions(depQuery, "DEP") &&dep.getDptgtList().stream().noneMatch(gate -> !gate.getOprTimeList().isEmpty()))
             throw new IllegalStateException(terminal.getValue() + " 출국장 운영자료가 없습니다.");
         
         return new UserSmltCustomCondDto(terminal, flt, chkn, dep);
     }
+    private boolean hasCurrentConditions(UserSmltCurrentDto scope, String area) { return castUserSmltMapper.hasCurrentConditions(scope, area) > 0; }
     private String terminalLabel(List<TerminalKind> terminals) {
         List<String> values = new ArrayList<>();
         for (TerminalKind terminal : terminals) values.add(terminal.getValue());

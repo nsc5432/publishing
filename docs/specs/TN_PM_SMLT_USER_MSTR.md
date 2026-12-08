@@ -38,7 +38,7 @@ SMLT_ID (draft)
 (`java/ddl/2026-10-26-user-mstr-drop-rslt-cols.sql`). 결과 세트는 같은 `SMLT_ID` 로 `STNG` 와 잇고,
 CAST 가 받는 `simulationResultSuffix` 는 `SMLT_REQ_ID` 를 그대로 내보낸다.
 
-리소스 블록(5–18)의 순서는 장식이 아니다. `CastUserReqMapper.xml#insertUserReq` 의 컬럼
+리소스 블록(5–18)의 순서는 장식이 아니다. `CastUserSmltMapper.xml#insertUserReq` 의 컬럼
 나열과 `CastApiMapper.xml#retrieveWhatIfCntrl` 의 `LISTAGG` 나열이 **같은 순서**를 쓴다.
 한쪽에 끼워 넣으면 세 곳을 같이 고친다.
 
@@ -247,9 +247,8 @@ Failed    → (종착)
 
 | 문 | 어디 | 하는 일 |
 |---|---|---|
-| `insertUserReq` | `CastUserReqMapper.xml` | 앱이 `New` 로 등록. 리소스 ID 칸을 snapshot 에서 채운다 |
+| `insertUserReq` | `CastUserSmltMapper.xml` | 앱이 `New` 로 등록. 리소스 ID 칸을 snapshot 에서 채운다 |
 | `retrieveActiveReqCnt` | 〃 | draft 단위 미완료 건 사전 검사(메시지용) |
-| `retrieveUserReqByKey` | 〃 · `CastApiMapper.xml` | 요청 1건 조회 |
 | `retrieveWhatIfCntrl` | `CastApiMapper.xml` | CAST polling. **`WHERE SMLT_STTS = 'New'` 필수** |
 | `updateWhatIfDefinitionTableStts` | 〃 | CAS 전이 + `EXCT_DT` · `END_DT` |
 | `checkWhatIfIdList` | 〃 | 요청 ID · 상태 목록 |
