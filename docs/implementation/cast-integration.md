@@ -33,7 +33,7 @@ CAST 는 `REQ_GetResource` 요청에 날짜를 싣지 않는다 — 본문이 `@
 ## 실행경과 조회 원천
 
 FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되고 어디에도 저장되지 않는다. CAST 가 실행 때 받은 행은 남지 않는다.
-`TN_PM_SMLT_SCHDL_ATRB` · `CKNCT_ATRB` · `SBD_ATRB` 에 쓰는 곳은 사용자 발행(`CastUserSnapshotMapper`, 002~999)뿐이다.
+`TN_PM_SMLT_SCHDL_ATRB` · `CKNCT_ATRB` · `SBD_ATRB` 에 쓰는 곳은 사용자 발행(`CastUserSmltMapper`, 002~999)뿐이다.
 2026-11-29 에 응답 행을 `TN_PM_SMLT_DALY_*` 에 남기는 기록을 두었다가 2026-11-30 에 걷어냈다([제거 DDL](../../java/ddl/2026-11-30-remove-daly-rsrc-snap.sql)).
 리소스별 마지막 1건만 둘 수 있어 이미 결과와 어긋날 수 있었고, CAST 응답마다 수천 행 INSERT 가 붙었다.
 

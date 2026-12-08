@@ -40,7 +40,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   이 조각은 WITH 의 `CHKN_ALOT`(`dailyCknctAlotRows` 의 `CHKN_TYPE_CD = 'C'` 행)을 읽으므로 호출부가 WITH 에 직접 적는다 — 인라인 뷰였을 때 운항편마다 배정 원천을 다시 계산해 1분을 넘겼다(2026-11-26).
   FS `CheckinRange` 도 같은 구간 겹침으로 고르므로 남은 출발편은 범위가 비지 않는다. SBD 운영시각(`dailySbdIslandRows`)과 과거 대표 게이트 · 캐로셀 조회에는 걸지 않는다.
   빠진 출발편과 사유(좌석 · 여객 · 체크인 배정)는 저장하지 않고 실행경과 조회 때 지금 원천으로 판정한다. 사용자 실행은 지금 원천과 사용자 FS 를 비교한다 ([실행경과 조회 원천](cast-integration.md#실행경과-조회-원천)).
-  사용자 FS 의 `CKNCT_RANGE_CN` 은 CA 발행 뒤 그 실행의 CA 행에서 같은 구간 겹침으로 다시 계산해 덮어쓴다(`CastUserSnapshotMapper.updateSchdlAtrbCknctRange`).
+  사용자 FS 의 `CKNCT_RANGE_CN` 은 CA 발행 뒤 그 실행의 CA 행에서 같은 구간 겹침으로 다시 계산해 덮어쓴다(`CastUserSmltMapper.updateSchdlAtrbCknctRange`).
   부스를 고친 사용자 조건과 FS 범위가 어긋나지 않게 하려는 것이며, 사용자 CA 가 실행 일자 하루치라 01:00 이전 출발편은 범위가 비어 있다.
 
 ## 운항편과 여객수

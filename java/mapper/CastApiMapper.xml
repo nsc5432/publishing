@@ -617,7 +617,7 @@
              , CASE WHEN R.ARR_DEP_SE_CD = 'A' THEN DECODE(R.DEP_ARR_TMNL_ID, 'P01', 'E', 'P02', 'D', 'P03', 'A') END AS ArrivalGate
              , TO_CHAR(R.ARVL_DT + 20 / 1440, 'YYYY-MM-DD"T"HH24:MI":00.000"') AS BaggageT1
              , TO_CHAR(R.ARVL_DT + 40 / 1440, 'YYYY-MM-DD"T"HH24:MI":00.000"') AS BaggageT2
-             /* 이하 사용자 FS 저장(CastUserSnapshotMapper.insertSchdlAtrbFromDaily) 전용 */
+             /* 이하 사용자 FS 저장(CastUserSmltMapper.insertSchdlAtrbFromDaily) 전용 */
              , R.TMNL_GRP_ID
              , R.GD_SE_YMD
              , R.SCHDL_HM

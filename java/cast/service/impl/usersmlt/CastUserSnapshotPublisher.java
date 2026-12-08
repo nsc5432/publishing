@@ -25,7 +25,7 @@ import aoms.pm.cast.dto.UserSmltRsrcSnapshotDto.FltAjmtRow;
 import aoms.pm.cast.dto.UserSmltRsrcSnapshotDto.OperHrRow;
 import aoms.pm.cast.mapper.CastDepMapper;
 import aoms.pm.cast.mapper.CastExecutionMapper;
-import aoms.pm.cast.mapper.CastUserSnapshotMapper;
+import aoms.pm.cast.mapper.CastUserSmltMapper;
 import aoms.pm.utils.SessionUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -69,7 +69,7 @@ public class CastUserSnapshotPublisher {
     private static final String DAILY_IMMIGRATION_RSRC_ID = "FacilityOpeningTable_Immigration" + DAILY_RSRC_NO;
     private static final String DAILY_TRANSFER_SECURITY_CONTROL_RSRC_ID = "FacilityOpeningTable_TransferSecurityControl" + DAILY_RSRC_NO;
 
-    private final CastUserSnapshotMapper castUserSnapshotMapper;
+    private final CastUserSmltMapper castUserSmltMapper;
     private final SessionService sessionService;
     private final CastExecutionMapper executionMapper;
     private final CastDepMapper castDepMapper;
@@ -80,21 +80,21 @@ public class CastUserSnapshotPublisher {
         checkDptgtLaneTemplate(snapshot);
 
         publishRsrc(RsrcTable.FLT_SCHDL, snapshot, this::insertSchdlAtrb);
-        publishRsrc(RsrcTable.CKNCT, snapshot, castUserSnapshotMapper::insertCknctAtrb);
-        castUserSnapshotMapper.updateSchdlAtrbCknctRange(snapshot);
+        publishRsrc(RsrcTable.CKNCT, snapshot, castUserSmltMapper::insertCknctAtrb);
+        castUserSmltMapper.updateSchdlAtrbCknctRange(snapshot);
         publishRsrc(RsrcTable.SBD, snapshot, this::insertSbdAtrb);
-        publishRsrc(RsrcTable.DPTGT, snapshot, castUserSnapshotMapper::insertDptgtAtrb);
+        publishRsrc(RsrcTable.DPTGT, snapshot, castUserSmltMapper::insertDptgtAtrb);
         publishScrtyCntrl(snapshot);
 
         return snapshot;
     }
 
     private void publishScrtyCntrl(UserSmltRsrcSnapshotDto snapshot) {
-        if (castUserSnapshotMapper.countScrtyCntrlDiffFromDaily(snapshot) == 0) {
+        if (castUserSmltMapper.countScrtyCntrlDiffFromDaily(snapshot) == 0) {
             snapshot.setFcltyOpngScrtyCntrlRsrcId(SECURITY_CONTROL + DAILY_RSRC_NO);
             return;
         }
-        publishRsrc(RsrcTable.SCRTY_CNTRL, snapshot, castUserSnapshotMapper::insertScrtyCntrlAtrb);
+        publishRsrc(RsrcTable.SCRTY_CNTRL, snapshot, castUserSmltMapper::insertScrtyCntrlAtrb);
     }
 
     private UserSmltRsrcSnapshotDto getSnapshot(String smltId, String excnYmd) {
@@ -181,24 +181,24 @@ public class CastUserSnapshotPublisher {
             UserSmltRsrcSnapshotDto snapshot,
             Consumer<UserSmltRsrcSnapshotDto> insertAtrb
     ) {
-        castUserSnapshotMapper.insertRsrcMstr(table.name(), snapshot);
+        castUserSmltMapper.insertRsrcMstr(table.name(), snapshot);
         insertAtrb.accept(snapshot);
     }
 
     private void insertSchdlAtrb(UserSmltRsrcSnapshotDto snapshot) {
 
         if (isDailyOperative(snapshot.getSrcFltSchdlRsrcId())) {
-            castUserSnapshotMapper.insertSchdlAtrbFromDaily(snapshot);
+            castUserSmltMapper.insertSchdlAtrbFromDaily(snapshot);
             return;
         }
 
-        castUserSnapshotMapper.insertSchdlAtrbFromSrc(snapshot);
+        castUserSmltMapper.insertSchdlAtrbFromSrc(snapshot);
     }
 
     private void insertSbdAtrb(UserSmltRsrcSnapshotDto snapshot) {
 
-        castUserSnapshotMapper.insertSbdAtrb(snapshot);
-        castUserSnapshotMapper.insertSbdAtrbKiosk(snapshot);
+        castUserSmltMapper.insertSbdAtrb(snapshot);
+        castUserSmltMapper.insertSbdAtrbKiosk(snapshot);
     }
 
     private boolean isDailyOperative(String srcFltSchdlRsrcId) {
