@@ -14,11 +14,6 @@
             ON N.ALN_CD = R.ALN_CD
     </sql>
 
-    <!-- FS(dailyFlightScheduleRows)의 기본 대상 출발편과 좌석 · 여객 · 체크인 배정 판정. 판정은 FS 와 같은 조건
-         (FLT_SRC 의 좌석 · 여객 조건 · gdDataChknAlotCond)을 통과한 행의 ROWID 로 하므로 FS001 과 갈리지 않는다.
-         FLT_BASE · PAX_OK · CHKN_OK 의 운항 조건과 PAX_OK 의 좌석 · 여객 조건은 FLT_SRC 에 적힌 것을 옮겨 적었고,
-         좌석 · 여객 사유 칸은 그 두 조건을 나눠 적은 것이라 FLT_SRC 를 바꾸면 함께 바꾼다.
-         호출부가 #{baseYmd}(편 일자)와 #{alotYmd}(= baseYmd) 를 묶고, 이 조각 뒤에 WHERE 를 붙인다 (exclFltRows) -->
     <sql id="fltExclBase">
         WITH
         CHKN_ALOT AS (
@@ -31,7 +26,6 @@
               FROM (<include refid="aoms.pm.castapi.mapper.CastApiMapper.dailyCknctAlotRows"/>) AL
              WHERE AL.CHKN_TYPE_CD = 'C'
         ),
-        /* FS 의 기본 대상 출발편 (dailyFlightScheduleRows.FLT_SRC 에서 좌석 · 여객 · 배정 조건만 뺀 것) */
         FLT_BASE AS (
             SELECT A.ROWID AS RID
                  , A.DOM_INTL_SE_CD

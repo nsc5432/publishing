@@ -42,7 +42,8 @@ FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되
   FS001 조각을 그대로 돌리므로 조회가 FS001 응답만큼 걸린다.
 - 제외 편은 일일 · 사용자 모두 저장하지 않고, 조회할 때 같은 판정 조각(`CastSmltExcnRptMapper.fltExclBase`)을 실행 일자로 돌린다(`exclFltRows`).
   - 일일: 기본 대상 출발편 중 FS001 조건(좌석 · 여객 · 체크인 배정)에서 빠진 편이다. FS001 과 같은 조건(`FLT_SRC` 의 좌석 · 여객 조건 · `gdDataChknAlotCond`)을 통과한 ROWID 로 판정한다.
-    운항 조건과 좌석 · 여객 조건은 조각 없이 쓰는 곳마다 적었으므로 `dailyFlightScheduleRows.FLT_SRC` 를 바꾸면 `fltExclBase` 도 바꾼다.
+    운항 조건(`dailyFlightScheduleRows` 의 `TB_TN_GO_GD_DATA` CTE)과 좌석 · 여객 조건(`FLT_SRC`)은 조각 없이 쓰는 곳마다 적었으므로
+    `TB_TN_GO_GD_DATA` · `FLT_SRC` 를 바꾸면 `fltExclBase` 도 바꾼다.
     좌석 · 여객 사유 칸은 좌석 · 여객 조건을 둘로 나눠 적은 것이다.
   - 사용자: 지금 운항 원천의 대상 출발편 중 그 실행의 사용자 FS(`SCHDL_ATRB`, 편명 · 운항 일자 · 계획 시분)에 없는 편이다. 실행 당시가 아니라 **현재 원천 기준**이라
     실행 뒤 배정 · 시각 · 여객이 바뀐 편은 어긋날 수 있고, 지금은 세 조건을 모두 채우는 편은 '실행 후 원천 변경'으로 표시한다.
