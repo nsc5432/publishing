@@ -5,6 +5,8 @@
 - 새 서식을 만들지 않는다. 표·행·문단은 기존 요소를 복제해 텍스트만 바꾼다.
   - 바깥 표(개요·클래스 리스트·컨트롤러·서비스·데이터)는 대상 섹션 자신의 표를 복제한다.
   - 오퍼레이션 중첩 표와 셀 안 줄 문단(비즈니스 처리·처리내용)은 TEMPLATE_SECTION에서 역할별로 가져온다.
+  - 같은 종류의 클래스가 여러 개면 소제목은 하나만 두고 표 사이에 빈 문단을 넣는다.
+    빈 문단은 MULTI_TABLE_SECTION의 표 사이 빈 문단을 복제한다.
 - 대상 docx를 그 자리에서 덮어쓴다.
 """
 import copy
@@ -23,6 +25,8 @@ TITLE_STYLE_PREFIX = '11Char'
 SUB_STYLE = '30'
 # 셀 안 줄 문단과 오퍼레이션 중첩 표의 서식 원본 (PM-020163-01C 혼잡처리 대응기준 관리)
 TEMPLATE_SECTION = 'PM-020163-01C'
+# 한 소제목 아래 표 여러 개를 빈 문단으로 잇는 선례 (PM-010104-01C 여객정보 데이터 관리)
+MULTI_TABLE_SECTION = 'PM-010104-01C'
 SECTION_ID = re.compile(r'PM-\d{6}-\d{2}C')
 
 
@@ -175,6 +179,11 @@ class Template:
         dps = cells(rows(dat)[2])[0].findall(W + 'p')
         self.data = {'SQL': dps[0], 'TABLE': dps[1], 'COND': dps[2], 'SUB': dps[3], 'COL': dps[4],
                      'GAP': next(p for p in dps if text_of(p) == '')}
+        start, end = section_range(body, MULTI_TABLE_SECTION)
+        els = list(body)[start:end]
+        self.tbl_gap = next(e for i, e in enumerate(els[1:-1], 1)
+                            if e.tag == W + 'p' and text_of(e).strip() == ''
+                            and els[i - 1].tag == W + 'tbl' and els[i + 1].tag == W + 'tbl')
 
     def para(self, kind, role, value=''):
         p = clone((self.biz if kind == 'biz' else self.data)[role])
@@ -278,15 +287,27 @@ def apply_section(body, tpl, sec):
     first = subs[0]
     anchor = first.getprevious()
 
-    new = []
+    def group(kind, tables):
+        """소제목 하나 + 표1, 빈 문단, 표2 ..."""
+        if not tables:
+            return []
+        out = [clone(pairs[kind][0])]
+        for i, t in enumerate(tables):
+            if i:
+                out.append(clone(tpl.tbl_gap))
+            out.append(t)
+        return out
+
+    ctrl_tbls = []
     for c in sec['controllers']:
-        p, t = map(clone, pairs['컨트롤러'])
+        t = clone(pairs['컨트롤러'][1])
         set_cell(value_cell(t, '클래스'), c['name'])
         set_cell(value_cell(t, '클래스명'), c['클래스명'])
         set_cell(value_cell(t, '클래스 설명'), c['클래스 설명'])
-        new += [p, t]
+        ctrl_tbls.append(t)
+    svc_tbls = []
     for s in sec['services']:
-        p, t = map(clone, pairs['서비스'])
+        t = clone(pairs['서비스'][1])
         set_cell(value_cell(t, '클래스'), s['name'])
         set_cell(value_cell(t, '클래스명'), s['클래스명'])
         set_cell(value_cell(t, '클래스 설명'), s['클래스 설명'])
@@ -297,18 +318,20 @@ def apply_section(body, tpl, sec):
         for op in s['ops']:
             tc.append(build_op_tbl(tpl, op))
             tc.append(clone(tpl.op_gap))
-        new += [p, t]
+        svc_tbls.append(t)
+    data_tbls = []
     for m in sec['mappers']:
-        p, t = map(clone, pairs['데이터'])
+        t = clone(pairs['데이터'][1])
         set_cell(value_cell(t, '네임스페이스'), m['name'])
         set_cell(value_cell(t, '네임스페이스명'), m['네임스페이스명'])
         tc = cells(rows(t)[2])[0]
         clear_cell(tc)
         for dp in data_paras(tpl, m['body']):
             tc.append(dp)
-        new += [p, t]
+        data_tbls.append(t)
+    new = group('컨트롤러', ctrl_tbls) + group('서비스', svc_tbls) + group('데이터', data_tbls)
 
-    # 첫 소제목부터 마지막 데이터 표까지 지우고 새 쌍을 넣는다
+    # 첫 소제목부터 마지막 데이터 표까지 지우고 새 구성을 넣는다
     e = first
     while True:
         nxt = e.getnext()
