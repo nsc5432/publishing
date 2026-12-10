@@ -7,6 +7,12 @@
   - 오퍼레이션 중첩 표와 셀 안 줄 문단(비즈니스 처리·처리내용)은 TEMPLATE_SECTION에서 역할별로 가져온다.
   - 같은 종류의 클래스가 여러 개면 소제목은 하나만 두고 표 사이에 빈 문단을 넣는다.
     빈 문단은 MULTI_TABLE_SECTION의 표 사이 빈 문단을 복제한다.
+- 초안의 `## 삭제: PM-xxxxxx-xxC (제목)` 줄은 본문 제목이 그 텍스트와 같을 때만 그 컴포넌트 본문 섹션
+  (제목~다음 제목 전)과 1장 컴포넌트 리스트 표의 같은 ID 행을 지운다. 제목을 함께 확인하는 것은 지운 ID를
+  다른 컴포넌트가 다시 쓴 뒤 초안을 재실행해도 엉뚱한 섹션을 지우지 않게 하려는 것이다.
+- 초안의 `## ID변경: PM-기존 -> PM-새` 줄은 본문 제목, 개요 표 컴포넌트 ID, 컴포넌트 리스트 행의 ID만 바꾼다.
+  줄 순서대로 처리하므로 ID를 앞으로 당길 때는 앞 번호부터 적는다. 새 ID가 이미 있으면 멈춘다.
+- 목차는 Word 필드 업데이트로 갱신한다.
 - 대상 docx를 그 자리에서 덮어쓴다.
 """
 import copy
@@ -116,7 +122,21 @@ def parse_draft(path):
     i = 0
     while i < len(lines):
         line = lines[i]
-        if line.startswith('## ') and SECTION_ID.search(line):
+        if line.startswith('## 삭제:') and SECTION_ID.search(line):
+            title = line.split(':', 1)[1].strip()
+            if '(' not in title:
+                raise ValueError('삭제 줄에는 본문 제목 전체를 적는다: ' + line)
+            sections.append({'id': SECTION_ID.search(line).group(), 'delete': title})
+            cur = None
+            obj = None
+        elif line.startswith('## ID변경:'):
+            ids = SECTION_ID.findall(line)
+            if len(ids) != 2:
+                raise ValueError('ID변경 줄에는 기존 ID와 새 ID를 적는다: ' + line)
+            sections.append({'id': ids[0], 'rename': ids[1]})
+            cur = None
+            obj = None
+        elif line.startswith('## ') and SECTION_ID.search(line):
             cur = {'id': SECTION_ID.search(line).group(), 'overview': {}, 'classes': [],
                    'controllers': [], 'services': [], 'mappers': []}
             sections.append(cur)
@@ -277,13 +297,13 @@ def apply_section(body, tpl, sec):
     # 컨트롤러·서비스·데이터의 "소제목 + 표" 쌍 원본
     subs = [e for e in els if e.tag == W + 'p' and style_of(e) == SUB_STYLE]
     pairs = {}
-    last = None
     for p in subs:
         t = p.getnext()
         while t.tag != W + 'tbl':
             t = t.getnext()
         pairs.setdefault(text_of(p).strip(), (p, t))
-        last = t
+    # 이미 반영한 섹션은 소제목 하나 아래 표가 여러 개라 마지막 소제목 다음 표가 아니라 섹션의 마지막 표까지 지운다
+    last = tbls[-1]
     first = subs[0]
     anchor = first.getprevious()
 
@@ -344,6 +364,78 @@ def apply_section(body, tpl, sec):
         anchor = el
 
 
+def component_list(body):
+    return next(t for t in body.iter(W + 'tbl') if text_of(t).startswith('패키지경로'))
+
+
+def component_rows(body, sid):
+    return [tr for tr in rows(component_list(body)) if text_of(cells(tr)[1]).strip() == sid]
+
+
+def has_section(body, sid):
+    try:
+        section_range(body, sid)
+        return True
+    except StopIteration:
+        return False
+
+
+def replace_id(el, old, new):
+    """el 안 w:t 텍스트의 old를 new로 바꾼다. run·책갈피 구조는 그대로 둔다. 바꾼 횟수를 돌려준다."""
+    n = 0
+    for t in el.iter(W + 't'):
+        if t.text and old in t.text:
+            n += t.text.count(old)
+            t.text = t.text.replace(old, new)
+    return n
+
+
+def rename_section(body, old, new):
+    """본문 제목, 개요 표 컴포넌트 ID, 컴포넌트 리스트 행의 ID를 바꾼다."""
+    if has_section(body, new) or component_rows(body, new):
+        raise ValueError('%s: 새 ID가 이미 있다' % new)
+    start, end = section_range(body, old)
+    els = list(body)[start:end]
+    overview = next(e for e in els if e.tag == W + 'tbl')
+    hits = component_rows(body, old)
+    targets = [('본문 제목', els[0]), ('개요 표', value_cell(overview, '컴포넌트 ID'))]
+    targets += [('컴포넌트 리스트', cells(tr)[1]) for tr in hits]
+    if len(hits) != 1:
+        raise ValueError('%s: 컴포넌트 리스트 행이 %d개다' % (old, len(hits)))
+    for label, el in targets:
+        if text_of(el).count(old) != 1 or replace_id(el, old, new) != 1:
+            raise ValueError('%s: %s에서 ID를 한 번에 바꾸지 못했다' % (old, label))
+    return [label for label, _ in targets]
+
+
+def delete_section(body, sid, title):
+    """본문 섹션과 컴포넌트 리스트 표의 행을 지운다. 삭제 범위의 책갈피는 시작·끝이 모두 범위 안에 있어야 한다."""
+    if not has_section(body, sid):
+        raise ValueError('%s: 지울 섹션이 없다(이미 지웠는지 확인한다)' % sid)
+    start, end = section_range(body, sid)
+    els = list(body)[start:end]
+    if text_of(els[0]).strip() != title:
+        raise ValueError('%s: 본문 제목이 삭제 줄과 다르다 — %s' % (sid, text_of(els[0]).strip()))
+    starts = {b.get(W + 'id') for el in els for b in el.iter(W + 'bookmarkStart')}
+    ends = {b.get(W + 'id') for el in els for b in el.iter(W + 'bookmarkEnd')}
+    if starts != ends:
+        raise ValueError('%s: 삭제 범위 밖에 짝이 있는 책갈피가 있다 %s' % (sid, sorted(starts ^ ends)))
+    for el in els:
+        if el.find('.//' + W + 'sectPr') is not None:
+            raise ValueError('%s: 삭제 범위에 구역 나누기가 있다' % sid)
+    for el in els:
+        body.remove(el)
+
+    comp_list = component_list(body)
+    hits = component_rows(body, sid)
+    if len(hits) != 1:
+        raise ValueError('%s: 컴포넌트 리스트 행이 %d개다' % (sid, len(hits)))
+    if hits[0].find('.//' + W + 'vMerge') is not None:
+        raise ValueError('%s: 컴포넌트 리스트 행에 세로 병합 셀이 있다' % sid)
+    comp_list.remove(hits[0])
+    return len(els)
+
+
 def main(docx_path, draft_path):
     with zipfile.ZipFile(docx_path) as z:
         infos = z.infolist()
@@ -353,6 +445,12 @@ def main(docx_path, draft_path):
     tpl = Template(body)
     sections = parse_draft(draft_path)
     for sec in sections:
+        if sec.get('delete'):
+            print('삭제:', sec['id'], '본문 요소', delete_section(body, sec['id'], sec['delete']), '컴포넌트 리스트 행 1')
+            continue
+        if sec.get('rename'):
+            print('ID변경:', sec['id'], '->', sec['rename'], '/', ', '.join(rename_section(body, sec['id'], sec['rename'])))
+            continue
         apply_section(body, tpl, sec)
         print('반영:', sec['id'], '클래스', len(sec['classes']),
               '오퍼레이션', sum(len(s['ops']) for s in sec['services']), 'Mapper', len(sec['mappers']))

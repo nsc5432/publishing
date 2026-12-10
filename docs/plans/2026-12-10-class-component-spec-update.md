@@ -18,11 +18,15 @@
 
 | 단계 | 대상 섹션 | 상태 | 초안 |
 |---|---|---|---|
-| 1단계 | 10. PM-010109-02C, 11. PM-010109-03C | 반영 완료 | `docs/plans/class-spec/stage1-draft.md` |
-| 2단계 | 15. PM-010301-01C, 16. PM-010302-01C, 17. PM-010303-01C, 18. PM-010305-01C | 대기 | `docs/plans/class-spec/stage2-draft.md` |
-| 3단계 | 23. PM-010501-01C, 24. PM-010502-01C, 25. PM-010503-01C, 26. PM-010505-01C | 대기 | `docs/plans/class-spec/stage3-draft.md` |
+| 1단계 | 9. PM-010109-01C, 10. PM-010109-02C | 반영 완료 | `docs/plans/class-spec/stage1-draft.md` |
+| 1단계 추가 | 7. PM-010107-01C 갱신, PM-010109-01C(구 9번) 삭제 | 반영 완료 | `docs/plans/class-spec/stage1b-draft.md` |
+| 1단계 ID 정리 | PM-010109-02C → 01C, 03C → 02C | 반영 완료 | `docs/plans/class-spec/stage1c-draft.md` |
+| 2단계 | 14. PM-010301-01C, 15. PM-010302-01C, 16. PM-010303-01C, 17. PM-010305-01C | 대기 | `docs/plans/class-spec/stage2-draft.md` |
+| 3단계 | 22. PM-010501-01C, 23. PM-010502-01C, 24. PM-010503-01C, 25. PM-010505-01C | 대기 | `docs/plans/class-spec/stage3-draft.md` |
 
 상태 값: 대기 → 초안 작성 → 초안 확인 → 반영 완료
+
+섹션 번호는 결과 docx 기준이다. 2026-12-10에 PM-010109-01C(구 9번)를 지워 그 뒤 섹션이 원본보다 하나씩 작다(원본 10번 → 9번). 같은 날 남은 두 컴포넌트의 ID도 `PM-010109-02C` → `01C`(CAST Restful API), `03C` → `02C`(시뮬레이션 결과)로 바꿨다. §6.1과 §7의 1단계 기록은 삭제·ID 변경 전 번호와 ID로 적혀 있다.
 
 ---
 
@@ -50,7 +54,7 @@
 |---|---|
 | 산출 방식 | 단계마다 md 초안 → 사용자 확인 → docx XML 직접 반영(서식 유지) |
 | 결과 파일 | 원본은 보존하고 `클래스컴포넌트설계서_PM_현행화.docx`에 단계별로 누적 반영 |
-| 11번(03C) 범위 | (a) CAST 결과 수신·적재(`saveResult`) + (b) 실행 모니터링(`CastMntrController`). 실행 리포트(`retrieveSmltExcnRpt`)는 15·23번 요약보기 쪽에 둔다 |
+| 10번(02C) 범위 | (a) CAST 결과 수신·적재(`saveResult`) + (b) 실행 모니터링(`CastMntrController`). 실행 리포트(`retrieveSmltExcnRpt`)는 14·22번 요약보기 쪽에 둔다 |
 | 공유 클래스 | `CastSmryController`처럼 여러 섹션이 쓰는 클래스는 섹션마다 **그 화면이 호출하는 오퍼레이션만** 적는다 |
 | 기재 클래스 | 컨트롤러·서비스·Mapper만 기재한다. Assembler, `service/support`, `domains`, `castapi/domains`, `castapi/log` 등 보조 클래스는 클래스 리스트·업무로직·참고사항 어디에도 언급하지 않는다 |
 | 보조 클래스 경유 SQL | 보조 클래스를 거쳐 호출되는 Mapper SQL도 해당 오퍼레이션이 쓰는 데이터이므로 데이터 표에는 포함한다(클래스 이름만 숨긴다) |
@@ -73,7 +77,7 @@ Python은 `python -I`로 실행한다. `lxml`이 설치되어 있다. LibreOffic
 
 ## 4. 서식 규칙 (템플릿 섹션에서 정리)
 
-템플릿으로 참고한 섹션: 12(PM-010110-01C), 19~22(PM-010401~010404-01C), 43~45(PM-020162~020164-01C). 서식이 헷갈리면 덤프에서 이 섹션을 다시 확인한다.
+템플릿으로 참고한 섹션: 11(PM-010110-01C), 18~21(PM-010401~010404-01C), 42~44(PM-020162~020164-01C). 서식이 헷갈리면 덤프에서 이 섹션을 다시 확인한다.
 
 ### 4.1 섹션 구조
 
@@ -166,14 +170,14 @@ python -I docs/plans/class-spec/tools/dump_docx.py 클래스컴포넌트설계�
 python -I docs/plans/class-spec/tools/dump_docx.py 클래스컴포넌트설계서_PM_현행화.docx <scratchpad>/cur.txt
 ```
 
-대상 섹션은 `grep -n "^\[P:11Char.*PM-010109-02C ("`처럼 본문 제목 스타일로 찾고(스타일 없이 찾으면 목차 줄도 걸린다) 그 범위만 읽는다.
+대상 섹션은 `grep -n "^\[P:11Char.*PM-010109-01C ("`처럼 본문 제목 스타일로 찾고(스타일 없이 찾으면 목차 줄도 걸린다) 그 범위만 읽는다.
 
 ### 5.2 초안 md 형식
 
 초안은 docx 반영 입력으로도 쓰므로 아래 형식을 그대로 지킨다. 코드 블록 한 줄이 docx 문단 하나가 된다.
 
 ````markdown
-## 10. PM-010109-02C (시뮬레이션 실행 관리 - CAST Restful API)
+## 9. PM-010109-01C (시뮬레이션 실행 관리 - CAST Restful API)
 
 ### 컴포넌트 개요
 - 컴포넌트 설명: <변경 시에만 적는다. 유지하면 "유지">
@@ -225,7 +229,7 @@ COL := 한글명
    - 표·행·문단은 **기존 요소를 deepcopy해서 텍스트만 바꾼다.** 새 서식을 만들지 않는다.
      - 클래스 리스트: 데이터 행(`w:tr`) 복제
      - 클래스 여러 개: 종류마다 스타일 30 소제목 하나 + 표 복제, 표 사이에는 4번 섹션의 표 사이 빈 문단 복제
-     - 오퍼레이션: 오퍼레이션 중첩 표와 그 사이 빈 문단 패턴을 기존 셀(예: 12번 서비스 표)과 같게 복제
+     - 오퍼레이션: 오퍼레이션 중첩 표와 그 사이 빈 문단 패턴을 기존 셀(예: 11번 서비스 표)과 같게 복제
      - 비즈니스 처리·처리내용 셀: 기존 줄 문단을 역할별(`[sqlId]`, `- 테이블`, 컬럼 줄 등)로 샘플링해 복제
    - 텍스트 교체 시 첫 `w:r`의 `w:rPr`를 유지하고 나머지 run은 지운다. `w:t`에는 `xml:space="preserve"`를 단다.
    - 복제한 요소의 `w14:paraId`·`w14:textId` 속성은 지운다(중복 ID 방지).
@@ -277,7 +281,7 @@ COL := 한글명
 
 **완료 기준**: 10·11번 섹션이 초안과 일치하고, 대상 외 덤프가 반영 전과 같다. `docx_spec.py`가 커밋 가능한 상태로 남아 있다.
 
-### 6.2 2단계 — 15·16·17·18 (일일 시뮬레이션 결과)
+### 6.2 2단계 — 14·15·16·17 (일일 시뮬레이션 결과)
 
 **참조 문서**: [요약보기](../implementation/dashboard.md), [공용 Queue·혼잡등급·슬롯](../implementation/congestion.md), [혼잡해소 시나리오](../implementation/queue-clearance.md), [10분 대기 결과](../implementation/wait-results.md)
 
@@ -285,18 +289,18 @@ COL := 한글명
 
 | 섹션 | 오퍼레이션 (엔드포인트) | 출발점 Mapper |
 |---|---|---|
-| 15. PM-010301-01C 결과 조회(요약보기) | `retrieveDailySmltBaseInfo`, `retrieveDailySmltHeader`, `retrieveDailySmltTmnlSmry`, `retrieveDailySmltTmnlRsltByTime`, `retrieveDailySmltFcltCard`, `retrieveFcltQueueScenario`, `retrieveSmltExcnRpt` (`/cast/smry/*`) | `CastDsbdMapper`, `CastSmltMapper`, `CastSmltExcnRptMapper`, `CastExecutionMapper`, `CastFltPsgMapper`, `CastChknMapper`, `CastDepMapper`, `CastSlfchknMapper`, `CastFcltWtngRsltMapper` |
-| 16. PM-010302-01C 맵형태 조회 | `retrieveSmltMap` (`/cast/map/retrieveSmltMap`) | `CastMapMapper`, `CastDsbdMapper` 등 |
-| 17. PM-010303-01C 체크인카운터 혼잡도 | `retrieveChknCounter` (`/cast/chkn-counter/retrieveChknCounter`) | `CastChknMapper`, `CastDsbdMapper` 등 |
-| 18. PM-010305-01C 출국장 혼잡도 | `retrieveDepHall` (`/cast/dep-hall/retrieveDepHall`) | `CastDepMapper`, `CastDsbdMapper` 등. `java/mapper/CastDepHallMapper.xml`은 대응 Java 인터페이스가 없으므로 namespace를 확인해 실제 사용 여부를 판단한다 |
+| 14. PM-010301-01C 결과 조회(요약보기) | `retrieveDailySmltBaseInfo`, `retrieveDailySmltHeader`, `retrieveDailySmltTmnlSmry`, `retrieveDailySmltTmnlRsltByTime`, `retrieveDailySmltFcltCard`, `retrieveFcltQueueScenario`, `retrieveSmltExcnRpt` (`/cast/smry/*`) | `CastDsbdMapper`, `CastSmltMapper`, `CastSmltExcnRptMapper`, `CastExecutionMapper`, `CastFltPsgMapper`, `CastChknMapper`, `CastDepMapper`, `CastSlfchknMapper`, `CastFcltWtngRsltMapper` |
+| 15. PM-010302-01C 맵형태 조회 | `retrieveSmltMap` (`/cast/map/retrieveSmltMap`) | `CastMapMapper`, `CastDsbdMapper` 등 |
+| 16. PM-010303-01C 체크인카운터 혼잡도 | `retrieveChknCounter` (`/cast/chkn-counter/retrieveChknCounter`) | `CastChknMapper`, `CastDsbdMapper` 등 |
+| 17. PM-010305-01C 출국장 혼잡도 | `retrieveDepHall` (`/cast/dep-hall/retrieveDepHall`) | `CastDepMapper`, `CastDsbdMapper` 등. `java/mapper/CastDepHallMapper.xml`은 대응 Java 인터페이스가 없으므로 namespace를 확인해 실제 사용 여부를 판단한다 |
 
 **읽을 소스**: `java/cast/controller/CastSmryController.java`, `java/cast/service/CastSmryService.java`, `java/cast/service/impl/CastSmryServiceImpl.java`, 오퍼레이션별로 거치는 `service/impl/smry/*`·`service/support/*`·`domains/*`(SQL 추적용), 해당 Mapper 인터페이스와 `java/mapper/*.xml`, 검색 DTO(`DsbdSearchDto`, `FcltQueueScenarioSearchDto`, `MapSearchDto`, `ChknCounterSearchDto`, `DepHallSearchDto`). 화면별 호출 API는 `react/src/api/pm/endpoints.ts`와 각 페이지에서 확인한다.
 
 **작성 규칙**: 같은 Mapper·SQL이 여러 섹션에 나오면 섹션마다 다시 적는다(섹션 단독으로 읽히게 한다). 3단계에서 재사용하므로 오퍼레이션 설명은 일일·사용자 구분 없이 쓸 수 있는 문장과 일일 전용 문장을 구분해 둔다.
 
-**완료 기준**: 15~18번 섹션이 초안과 일치하고, 1단계 반영분과 대상 외 덤프가 반영 전과 같다.
+**완료 기준**: 14~17번 섹션이 초안과 일치하고, 1단계 반영분과 대상 외 덤프가 반영 전과 같다.
 
-### 6.3 3단계 — 23·24·25·26 (사용자 시뮬레이션 결과)
+### 6.3 3단계 — 22·23·24·25 (사용자 시뮬레이션 결과)
 
 **선행 조건**: 2단계 반영 완료. `stage2-draft.md`를 바탕으로 작성한다.
 
@@ -304,16 +308,16 @@ COL := 한글명
 
 | 섹션 | 2단계 대응 | 차이 |
 |---|---|---|
-| 23. PM-010501-01C 결과 조회 | 15번 | 기준정보는 `retrieveUserSmltBaseInfo`. 사용자 대시보드(`DashboardPage key="user"`)가 실제 호출하는 오퍼레이션만 남긴다 |
-| 24. PM-010502-01C 맵형태 조회 | 16번 | 사용자 시뮬레이션 `smltId`로 조회 |
-| 25. PM-010503-01C 체크인카운터 혼잡도 | 17번 | 위와 같음 |
-| 26. PM-010505-01C 출국장 혼잡도 | 18번 | 위와 같음 |
+| 22. PM-010501-01C 결과 조회 | 14번 | 기준정보는 `retrieveUserSmltBaseInfo`. 사용자 대시보드(`DashboardPage key="user"`)가 실제 호출하는 오퍼레이션만 남긴다 |
+| 23. PM-010502-01C 맵형태 조회 | 15번 | 사용자 시뮬레이션 `smltId`로 조회 |
+| 24. PM-010503-01C 체크인카운터 혼잡도 | 16번 | 위와 같음 |
+| 25. PM-010505-01C 출국장 혼잡도 | 17번 | 위와 같음 |
 
 **읽을 소스**: `CastSmryServiceImpl.retrieveUserSmltBaseInfo`와 사용자 분기(`retrieveUserExclFltCnt` 등), `react/src/App.tsx`의 `/rui/pm/user-smlt/*` 라우트와 해당 페이지의 API 호출, 사용자 결과에서 SQL이 달라지는 지점(`CastExecutionMapper.retrieveExecutionResources` 등)
 
 **작성 규칙**: 2단계 초안 문장을 "사용자 시뮬레이션 결과" 기준으로 바꾸고, 사용자 결과에서만 쓰는 SQL·조건을 추가한다.
 
-**완료 기준**: 23~26번 섹션이 초안과 일치하고, 이전 단계 반영분과 대상 외 덤프가 반영 전과 같다. 최종 결과 docx를 사용자가 Word로 확인한다.
+**완료 기준**: 22~25번 섹션이 초안과 일치하고, 이전 단계 반영분과 대상 외 덤프가 반영 전과 같다. 최종 결과 docx를 사용자가 Word로 확인한다.
 
 ---
 
@@ -334,3 +338,14 @@ COL := 한글명
     - 빈 줄 규칙: 비즈니스 처리는 `2.`·`3.` 앞, 처리내용은 두 번째 이후 `[sqlId]` 앞과 `- 조건:` 바로 뒤가 아닌 `[테이블]` 소제목 앞에 둔다.
     - 컴포넌트 설명이 `유지`면 바꾸지 않고, 컴포넌트 ID 항목이 있으면 바꾼다.
   - 서식 확인: 렌더링 도구가 없어 Word에서 직접 열어 확인해야 한다.
+- 2026-12-10: 2단계에 앞서 사용자 요청으로 1단계 추가 범위를 정했다. 7번(PM-010107-01C)은 시설물 매핑 화면이 호출하는 `CastFcltController`·`CastFcltService`·`CastFcltMapper` 기준으로 다시 쓰고, 9번(PM-010109-01C)은 현행 코드에 대응 클래스·화면이 없어 제거 대상으로 확인했다. 초안은 `stage1b-draft.md`.
+- 2026-12-10: 1단계 추가 반영 완료. 사용자 확인으로 7번은 초안 그대로 반영하고, PM-010109-01C는 본문 섹션과 1장 컴포넌트 리스트 행을 함께 지웠다. 검증 결과 덤프 차이는 컴포넌트 리스트 행 1줄, 7번 섹션, 삭제한 섹션뿐이며, `document.xml` 외 zip 항목은 반영 전과 같고 `paraId` 중복이 없다.
+  - 삭제로 그 뒤 섹션 번호가 하나씩 당겨져 이 문서의 진행 상태·§2·§4·§6.2·§6.3 번호를 결과 docx 기준으로 고쳤다.
+  - 목차는 Word 필드라 도구로 고치지 않았다. Word에서 목차 필드 업데이트(전체 목차 업데이트)를 해야 삭제한 섹션 항목과 번호가 반영된다.
+  - `docx_spec.py`: 초안의 `## 삭제: PM-xxxxxx-xxC` 줄로 본문 섹션과 컴포넌트 리스트 행을 지우는 기능을 넣었다. 삭제 범위 밖에 짝이 있는 책갈피, 구역 나누기, 컴포넌트 리스트 행의 세로 병합이 있으면 멈춘다.
+  - 잔재 DTO `java/cmmn/dto/FixParaDto.java`, `FixParaSearchDto.java`는 문서 범위 밖이라 그대로 두었다.
+- 2026-12-10: 사용자 결정으로 `PM-010109-02C` → `01C`, `03C` → `02C`로 ID를 바꿨다(`stage1c-draft.md`). 바꾼 곳은 본문 제목, 개요 표 컴포넌트 ID, 1장 컴포넌트 리스트 행이고 컴포넌트명·화면ID·유스케이스ID·섹션 번호는 그대로다. 다른 산출물(요구사항 추적표 등)의 ID는 사용자가 고친다. 검증 결과 덤프 차이는 이 6곳뿐이고, `document.xml` 외 zip 항목은 반영 전과 같으며 `paraId` 중복이 없다. 목차는 Word 필드 업데이트로 갱신한다.
+  - `stage1-draft.md`의 반영 지시(`## N. PM-...`, 컴포넌트 ID)를 새 ID로 고쳤다. 고치지 않으면 재실행 시 CAST API 내용이 새 02C(시뮬레이션 결과) 섹션에 덮어써진다.
+  - `docx_spec.py`: `## ID변경: 기존 -> 새` 지시를 넣었다. 제목의 목차 책갈피를 지키려고 run 구조는 두고 ID 텍스트만 바꾸며, 새 ID가 이미 있으면 멈춘다. 삭제 지시는 `## 삭제: ID (제목)`으로 바꿔 본문 제목이 다르면 멈추게 했다(지운 ID를 새 01C가 다시 쓰므로 `stage1b-draft.md` 재실행 시 CAST API 섹션을 지우지 않게 한다).
+  - `docx_spec.py` 버그 수정: 이미 반영한 섹션(소제목 하나 아래 표 여러 개)을 다시 반영하면 마지막 소제목 다음 표만 지워 나머지 표가 중복으로 남았다. 섹션의 마지막 표까지 지우도록 고쳤다. 2단계부터 수정 요청을 받아 같은 초안을 다시 반영해도 된다.
+  - 재실행 검증: 현재 결과 docx에 `stage1-draft.md`를 다시 반영해도 덤프가 같다. 결과 docx는 누적 산출물로 쓰고 원본부터 다시 만들지 않는다. 다시 만들어야 하면 원본 개요 표의 `06C` 오류 때문에 순서를 지킨다: `stage1-draft.md`(ID 변경 전 지시, git 이력) → `stage1b-draft.md` → `stage1c-draft.md`.
