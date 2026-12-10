@@ -22,7 +22,7 @@
 | 1단계 추가 | 7. PM-010107-01C 갱신, PM-010109-01C(구 9번) 삭제 | 반영 완료 | `docs/plans/class-spec/stage1b-draft.md` |
 | 1단계 ID 정리 | PM-010109-02C → 01C, 03C → 02C | 반영 완료 | `docs/plans/class-spec/stage1c-draft.md` |
 | 2단계 | 14. PM-010301-01C, 15. PM-010302-01C, 16. PM-010303-01C, 17. PM-010305-01C | 반영 완료 | `docs/plans/class-spec/stage2-draft.md` |
-| 3단계 | 22. PM-010501-01C, 23. PM-010502-01C, 24. PM-010503-01C, 25. PM-010505-01C | 대기 | `docs/plans/class-spec/stage3-draft.md` |
+| 3단계 | 22. PM-010501-01C, 23. PM-010502-01C, 24. PM-010503-01C, 25. PM-010505-01C | 반영 완료 | `docs/plans/class-spec/stage3-draft.md` |
 
 상태 값: 대기 → 초안 작성 → 초안 확인 → 반영 완료
 
@@ -353,3 +353,8 @@ COL := 한글명
   - 사용자 확인: 14번 컴포넌트 설명 변경, `TOT_YMD := 집계일자`, `BDPSG_ANCE_YMD := 탑승객예고일자`는 초안대로 반영했다. `CTY_NM`(`TN_GO_WTHCN_INFO`)은 한글명이 확실하지 않아 조건 컬럼에서 뺐다. 3단계에 같은 컬럼이 나오면 이 처리를 따른다.
   - 정한 범위: `<choose>`로 일일·사용자 원천이 갈리는 SQL은 일일 분기 테이블만 적었다. 정적 `UNION`으로 두 원천을 함께 읽는 SQL(`retrieveSmltFlfmt`, `retrieveExecutionResources`)은 둘 다 적었다. 3단계에서는 사용자 분기 테이블(`TN_PM_SMLT_CKNCT_ATRB`, `TN_PM_SMLT_SCHDL_ATRB`, 실행경과의 사용자 출국장 조건 등)을 추가한다. 일일 전용 문장은 `stage2-draft.md`의 "3단계 재사용 메모"에 정리했다.
   - 생략: `retrieveUserSmltBaseInfo`(22번), `CastDepHallMapper.xml`(Java 인터페이스·호출처 없음), 출국장 운영시간(범위 밖 `adtOperHrMngMapper`), 15번 매출 권한 확인의 사용자 권한 조회(참고사항에만 기재).
+- 2026-12-10: 3단계 반영 완료. 22~25번을 `stage3-draft.md` 그대로 반영했다(사용자 확인). 검증 결과 초안 항목 603개가 대상 범위에 순서대로 들어갔고, 대상 외 덤프(1·2단계 반영분 포함, 표 번호 제외)와 `document.xml` 외 zip 항목은 반영 전과 같으며 `paraId` 중복이 없다. `docx_spec.py`는 바꾸지 않았다.
+  - 사용자 확인: 22번에 상단 실행자 표시용 `CastMntrController`·`CastMntrService`(`retrieveSmltExecDetail`)를 넣었다. `CastResourceConditionMapper` 한글명은 `CAST 실행 조건 Mapper`로 정했다. 22번 컴포넌트 설명은 14번처럼 혼잡해소 시나리오와 실행경과를 넣어 고쳤다. `TN_PM_SMLT_SCHDL_ATRB`의 `DEP_ARR_YMD`·`DEP_ARR_HM`은 한글명이 없어 뺐다.
+  - 정한 범위: 사용자 실행은 항상 자체 체크인 배정 자료를 발행하므로 `<choose>` SQL은 사용자 분기 테이블만 적었다. 22번은 일일 전용 `retrieveSmltIdByYmd`를 빼고, 실행경과의 출국장 운영 자료를 `CastDepMapper` 대신 `CastResourceConditionMapper`로 적었다. 23·25번은 15·17번과 SQL이 같다. 2단계처럼 기준정보 조회는 23~25번에 적지 않았다.
+  - 코드 관찰(문서는 코드대로 적음): 사용자 결과의 체크인카운터 아일랜드 목록과 출국장 운영시간은 발행 자료가 아니라 실행 일자의 운영 원천을 읽는다.
+  - 최종 서식 확인과 목차 필드 업데이트는 Word에서 한다.
