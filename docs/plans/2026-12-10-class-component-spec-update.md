@@ -21,7 +21,7 @@
 | 1단계 | 9. PM-010109-01C, 10. PM-010109-02C | 반영 완료 | `docs/plans/class-spec/stage1-draft.md` |
 | 1단계 추가 | 7. PM-010107-01C 갱신, PM-010109-01C(구 9번) 삭제 | 반영 완료 | `docs/plans/class-spec/stage1b-draft.md` |
 | 1단계 ID 정리 | PM-010109-02C → 01C, 03C → 02C | 반영 완료 | `docs/plans/class-spec/stage1c-draft.md` |
-| 2단계 | 14. PM-010301-01C, 15. PM-010302-01C, 16. PM-010303-01C, 17. PM-010305-01C | 대기 | `docs/plans/class-spec/stage2-draft.md` |
+| 2단계 | 14. PM-010301-01C, 15. PM-010302-01C, 16. PM-010303-01C, 17. PM-010305-01C | 반영 완료 | `docs/plans/class-spec/stage2-draft.md` |
 | 3단계 | 22. PM-010501-01C, 23. PM-010502-01C, 24. PM-010503-01C, 25. PM-010505-01C | 대기 | `docs/plans/class-spec/stage3-draft.md` |
 
 상태 값: 대기 → 초안 작성 → 초안 확인 → 반영 완료
@@ -349,3 +349,7 @@ COL := 한글명
   - `docx_spec.py`: `## ID변경: 기존 -> 새` 지시를 넣었다. 제목의 목차 책갈피를 지키려고 run 구조는 두고 ID 텍스트만 바꾸며, 새 ID가 이미 있으면 멈춘다. 삭제 지시는 `## 삭제: ID (제목)`으로 바꿔 본문 제목이 다르면 멈추게 했다(지운 ID를 새 01C가 다시 쓰므로 `stage1b-draft.md` 재실행 시 CAST API 섹션을 지우지 않게 한다).
   - `docx_spec.py` 버그 수정: 이미 반영한 섹션(소제목 하나 아래 표 여러 개)을 다시 반영하면 마지막 소제목 다음 표만 지워 나머지 표가 중복으로 남았다. 섹션의 마지막 표까지 지우도록 고쳤다. 2단계부터 수정 요청을 받아 같은 초안을 다시 반영해도 된다.
   - 재실행 검증: 현재 결과 docx에 `stage1-draft.md`를 다시 반영해도 덤프가 같다. 결과 docx는 누적 산출물로 쓰고 원본부터 다시 만들지 않는다. 다시 만들어야 하면 원본 개요 표의 `06C` 오류 때문에 순서를 지킨다: `stage1-draft.md`(ID 변경 전 지시, git 이력) → `stage1b-draft.md` → `stage1c-draft.md`.
+- 2026-12-10: 2단계 반영 완료. 14~17번을 `stage2-draft.md` 그대로 반영했다. 검증 결과 초안 항목 537개가 대상 범위에 순서대로 들어갔고, 대상 외 덤프(1단계 반영분 포함, 표 번호 제외)와 `document.xml` 외 zip 항목은 반영 전과 같으며 `paraId` 중복이 없다. `docx_spec.py`는 바꾸지 않았다.
+  - 사용자 확인: 14번 컴포넌트 설명 변경, `TOT_YMD := 집계일자`, `BDPSG_ANCE_YMD := 탑승객예고일자`는 초안대로 반영했다. `CTY_NM`(`TN_GO_WTHCN_INFO`)은 한글명이 확실하지 않아 조건 컬럼에서 뺐다. 3단계에 같은 컬럼이 나오면 이 처리를 따른다.
+  - 정한 범위: `<choose>`로 일일·사용자 원천이 갈리는 SQL은 일일 분기 테이블만 적었다. 정적 `UNION`으로 두 원천을 함께 읽는 SQL(`retrieveSmltFlfmt`, `retrieveExecutionResources`)은 둘 다 적었다. 3단계에서는 사용자 분기 테이블(`TN_PM_SMLT_CKNCT_ATRB`, `TN_PM_SMLT_SCHDL_ATRB`, 실행경과의 사용자 출국장 조건 등)을 추가한다. 일일 전용 문장은 `stage2-draft.md`의 "3단계 재사용 메모"에 정리했다.
+  - 생략: `retrieveUserSmltBaseInfo`(22번), `CastDepHallMapper.xml`(Java 인터페이스·호출처 없음), 출국장 운영시간(범위 밖 `adtOperHrMngMapper`), 15번 매출 권한 확인의 사용자 권한 조회(참고사항에만 기재).
