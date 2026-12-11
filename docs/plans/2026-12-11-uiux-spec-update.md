@@ -24,7 +24,7 @@
 | 단계 | 대상 화면 | 상태 | 초안 |
 |---|---|---|---|
 | 1단계 | PM10107S, PM10109S, PM10110S | 반영 완료 | `docs/plans/uiux-spec/stage1-draft.md` |
-| 2단계 | PM10301S~PM10305S, PM10309S~PM10311S (8개) | 대기 | `docs/plans/uiux-spec/stage2-draft.md` |
+| 2단계 | PM10301S~PM10305S, PM10309S~PM10311S (8개) | 반영 완료 | `docs/plans/uiux-spec/stage2-draft.md` |
 | 3단계 | PM10401S~PM10404S | 대기 | `docs/plans/uiux-spec/stage3-draft.md` |
 | 4단계 | PM10501S~PM10505S, PM10509S~PM10511S (8개) | 대기 | `docs/plans/uiux-spec/stage4-draft.md` |
 
@@ -400,3 +400,9 @@ python -I -X utf8 docs/plans/class-spec/tools/dump_docx.py UIUX설계서_현행�
   - 다음 단계에서 재사용할 이벤트 ID: `btnLoad`, `btnSearch`, `btnPrint`(엑셀저장), `btnSave`, `btnDetail`(결과보기), `rdoTerSe`(터미널 라디오), `btnSttsSmry`(상태 요약 카드 필터), `imgFcltMarker`(도면 마커), `btnFcltGrp`(시설그룹 칩), `txtKeyword`(목록 검색어), `grdFcltMap`(시설 목록 행 선택), `txtSmltFcltNm`, `btnRevert`(미저장 변경 되돌리기), `btnBgnDt`/`btnEndDt`(시작/종료일자 달력), `cboHm`(시, 분 선택), `cboRfrsh`(자동 조회 주기), `tmrRfrsh`(자동 조회, `onTimer`), `btnFold`(펼치기/접기), `btnCndtn`(조건보기), `btnReqCncl`(요청취소), `cboCtgr`, `btnCopy`, `btnAply`, `btnAplyHist`, `imgFcltGrp`, `tabSheet`, `grdCell`, `btnPreview`, `btnReset`(시트 초기화), `btnAplyRevert`.
   - 표기: 단순 실행 버튼은 항목 표에 넣지 않고 이벤트 표에만 적는다(템플릿 PM10101S 방식). 목록의 행 버튼과 필터 칩은 항목에 넣는다. 화면 라벨에 가운뎃점이 있으면 `/`로 적는다(`대기/진행중`). 팝업이 여러 개인 화면은 이벤트 표를 영역별로 나누고 스타일 3 제목을 단다.
   - 시각화 행의 항목포맷: 도면은 `맵 이미지`, 흐름 도식과 차트는 `차트`, 편집 그리드는 `그래프 표`, 탭은 `Button`으로 적었다.
+- 2026-12-11: 2단계 반영 완료(PM10301S~PM10305S, PM10309S~PM10311S). 사용자가 초안을 제안대로 확인했다. `uiux_spec.py`는 고치지 않고 그대로 썼다.
+  - 검증: 8개 섹션이 초안과 줄 단위로 일치(개요, 3)설명, 4)특이사항, 영역 제목, 항목 표, 이벤트 표). 대상 외 덤프(1단계 반영분 포함)는 표 번호를 빼고 반영 전과 같다. 바뀐 zip 항목은 `document.xml`뿐이고 zip 무결성, xml 파싱, `paraId` 중복 0, `_Toc` 863개, 스타일 3 직접 왼쪽 들여쓰기 0개, "·" 0개를 확인했다. 같은 초안을 두 번 반영해도 `document.xml`이 같다. 서식은 사용자가 Word로 확인한다.
+  - 표 복제 원본(도구 자동 선택): PM10301S는 항목, 이벤트 표 모두 자기 표, PM10302S, PM10303S, PM10305S는 이벤트 표만 자기 표, PM10309S, PM10310S는 조회조건 표만 자기 표, 나머지는 템플릿 표.
+  - `[확인필요]` 처리: 체크인카운터 3화면은 PM10303S = 공통(조회조건, 요약 바, 혼잡 알림, 보기 전환), PM10304S = 표 보기, PM10305S = 차트 보기로 나누고 요약 바는 PM10303S에만 적었다. 출국장 3화면도 같은 방식(PM10309S = 공통 + 맵 보기). 매출 패널(`SalesPanel`, 목업만 사용)은 적지 않았다. 신규 이벤트 ID를 확정했다. image21 공유, 실행경과 카드 라벨 `출국장/보안검색대`, image18의 실행경과 버튼 부재는 알림으로 끝냈다.
+  - 4단계에서 재사용할 이벤트 ID: `btnFltDt`, `tmCtrl`(재생, 이전, 다음 포함, `onDrag`), `imgIland`, `imgDg`, `btnDetail`(팝업 상세보기 → 상세 화면 이동), `btnSmry`, `btnMap`, `btnCic`, `btnDg`(LNB 이동), `btnMapView`, `btnTableView`, `btnChartView`(보기 전환), `btnPrimeTime`, `btnPrimeReset`, `imgRsltChart`, `btnTmStep`, `btnSmryDtl`, `btnTmnlMap`, `btnFcltUnit`, `btnFcltMove`, `btnRcmd`, `btnExcnRpt`, `btnTrgtStep`, `imgQueueBar`, `tabTmnl`, `grdExcnHour`.
+  - 표기: 터미널선택은 바꾸면 바로 다시 조회하므로 관련 클래스에 조회 서비스를 적었다. 기준일자 영문명은 `ymd`, 터미널은 `tmnlId`, 시간 조회 바는 `hhmm`(E, Default `00:00`), 보기 전환은 `view`. 혼잡도 비고는 `여유, 보통, 혼잡, 매우혼잡, 산정 불가`. 4단계에서 바꿀 일일 전용 문장은 `stage2-draft.md`의 "4단계 재사용 구분"에 모았다.
