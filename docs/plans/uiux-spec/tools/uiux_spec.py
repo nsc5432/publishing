@@ -93,7 +93,9 @@ def plain_rpr(rpr):
 
 
 def set_text(p, value):
-    """첫 run의 rPr만 남기고 run을 하나로 합쳐 텍스트를 바꾼다."""
+    """첫 run의 rPr만 남기고 run을 하나로 합쳐 텍스트를 바꾼다.
+    빈 값이어도 rPr만 담은 빈 run을 남긴다. 반영한 표를 다시 복제 원본으로 쓸 때(재반영)
+    빈 칸의 글자 서식이 문단 기본 서식으로 바뀌지 않게 한다."""
     first = p.find(W + 'r')
     rpr = first.find(W + 'rPr') if first is not None else None
     if rpr is None:
@@ -102,11 +104,11 @@ def set_text(p, value):
     for child in list(p):
         if child.tag != W + 'pPr':
             p.remove(child)
-    if value == '':
-        return
     r = etree.SubElement(p, W + 'r')
     if rpr is not None:
         r.append(copy.deepcopy(rpr))
+    if value == '':
+        return
     t = etree.SubElement(r, W + 't')
     t.text = value
     t.set(XML_SPACE, 'preserve')

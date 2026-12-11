@@ -26,7 +26,7 @@
 | 1단계 | PM10107S, PM10109S, PM10110S | 반영 완료 | `docs/plans/uiux-spec/stage1-draft.md` |
 | 2단계 | PM10301S~PM10305S, PM10309S~PM10311S (8개) | 반영 완료 | `docs/plans/uiux-spec/stage2-draft.md` |
 | 3단계 | PM10401S~PM10404S | 반영 완료 | `docs/plans/uiux-spec/stage3-draft.md` |
-| 4단계 | PM10501S~PM10505S, PM10509S~PM10511S (8개) | 대기 | `docs/plans/uiux-spec/stage4-draft.md` |
+| 4단계 | PM10501S~PM10505S, PM10509S~PM10511S (8개) | 반영 완료 | `docs/plans/uiux-spec/stage4-draft.md` |
 
 상태 값: 대기 → 초안 작성 → 초안 확인 → 반영 완료
 
@@ -413,3 +413,10 @@ python -I -X utf8 docs/plans/class-spec/tools/dump_docx.py UIUX설계서_현행�
   - 표 복제 원본(도구 자동 선택): PM10401S는 조회조건 표, 이벤트 표가 자기 표, PM10402S, PM10403S는 조회조건 표만 자기 표, PM10404S는 모두 템플릿 표.
   - 공통 영역: 조회조건(기준일자 `ymd`), 조건 설정 단계(`activeTab`)와 상단 바 이벤트(기준일자클릭, 검색, 단계선택, 현재상태 저장, 시뮬레이션 실행)를 네 섹션에 같은 문장으로 적었다. 터미널 편집 선택 스위치는 단계 화면 3개에 적었다. `retrieveFcltMap`은 React에서 부르지 않아 적지 않았다. 터미널 선택 화면 안내 문구(선택과 관계없이 T1/T2 전체 실행)가 현행 동작(편집 선택 터미널만 실행)과 다른 점은 알림으로 끝냈다.
   - 이번 단계에서 정한 이벤트 ID: `chkTerSe`, `btnStart`, `tabStep`, `btnTmnlEdit`, `btnHalf`, `btnAjmtAll`, `grdAjmtRt`, `btnBooth`, `imgOprHour`, `btnAln`, `btnCntStep`, `btnEditAply`(편집 영역 적용, 운영 반영 `btnAply`와 구분), `rdoOprYn`, `tmOprTime`. 재사용: `btnRun`(시뮬레이션 실행), `imgIland`, `imgDg`(시간대별 운영 차트의 블럭 선택), `btnFcltUnit`, `btnDetail`, `btnRevert`(취소).
+- 2026-12-11: 4단계 반영 완료(PM10501S~PM10505S, PM10509S~PM10511S). 사용자가 초안을 제안대로 확인했다. 초안은 `stage2-draft.md` 본문을 바꿔 만들었다(영역, 항목, 이벤트 구성은 2단계와 같다).
+  - 2단계 대비 차이: 기준일자는 사용자 시뮬레이션 조건의 기준일자로 고정(`R`, 기준일자클릭 삭제), 검색은 조회 중인 결과 재조회, 기준정보는 `retrieveUserSmltBaseInfo`, 화면 이동은 헤더 결과 보기 탭(문장 "조회 중인 사용자 시뮬레이션은 유지된다"), PM10501S 상단은 실행 부서, 실행자(`CastMntrServiceImpl.retrieveSmltExecDetail`)와 설정 조건 보기, 실행경과는 일자 제한 없음.
+  - 검증: 8개 섹션이 초안과 일치(개요 화면설명, 3)설명, 4)특이사항, 영역 제목, 항목 표, 이벤트 표 대조, 불일치 0). 대상 외 덤프(1~3단계 반영분, 사용자 수정분 포함)는 표 번호를 빼고 반영 전과 같다. 바뀐 zip 항목은 `document.xml`뿐이고 zip 무결성, `paraId` 중복 0, `_Toc` 863개, 스타일 3 직접 왼쪽 들여쓰기 0개, "·" 0개를 확인했다. 같은 초안을 두 번 반영해도 `document.xml`이 같다. 서식은 사용자가 Word로 확인한다.
+  - `uiux_spec.py` 변경: 재반영 결과가 달라지는 문제를 고쳤다. 섹션 자신의 표를 복제 원본으로 쓰면 첫 반영 뒤 견본 행(첫 데이터 행)의 빈 칸에 run이 없어, 재반영 때 그 열의 글자 서식이 문단 기본 서식(`sz 20` 추가)으로 바뀌었다(이번 단계 조회조건 첫 행 기준일자의 필수, Default 칸이 비어 드러났다). 텍스트 교체 시 빈 값이어도 rPr만 담은 빈 run을 남기도록 바꿨다. 화면에 보이는 차이는 없다. 1~3단계 반영분은 다시 반영하지 않았다.
+  - 표 복제 원본(도구 자동 선택): 8개 섹션 모두 조회조건 표는 자기 표, PM10501S, PM10502S는 이벤트 표도 자기 표, PM10503S는 그 외 항목 표도 자기 표, 나머지는 템플릿 표.
+  - `[확인필요]` 처리: 결과 보기 탭은 2단계 LNB 이동 ID(`btnSmry`, `btnMap`, `btnCic`, `btnDg`)를 재사용, 설정 조건 보기는 `btnCndtn` 재사용(이동 화면은 사용자 시뮬레이션 기준일자/터미널 관리)으로 확정했다. 신규 이벤트 ID는 없다. 실행경과 팝업의 사용자 결과 전용 제외 사유(`실행 후 원천 변경`)는 적지 않고 알림으로 끝냈다.
+  - 4단계까지 모든 단계를 반영했다. 최종 결과 docx는 사용자가 Word로 확인한다.
