@@ -43,6 +43,7 @@ EVENT_HEADER_ROWS = 1
 LEFT_IND_ATTRS = ('left', 'start', 'leftChars', 'startChars', 'hanging', 'hangingChars',
                   'firstLine', 'firstLineChars')
 FORBIDDEN = ('·', '[확인필요]')
+PLACEHOLDER_COLOR = 'FF0000'
 
 
 # ---------- XML 유틸 ----------
@@ -75,12 +76,29 @@ def clone(el):
     return c
 
 
+def is_placeholder(el):
+    """작성 안내 문구 서식(빨간 글자)이 있는지 본다."""
+    return any(c.get(W + 'val') == PLACEHOLDER_COLOR for c in el.iter(W + 'color'))
+
+
+def plain_rpr(rpr):
+    """작성 안내 문구 서식(빨간 기울임)을 뺀 rPr. 다른 섹션의 일반 셀 서식과 같아진다."""
+    if rpr is None or not is_placeholder(rpr):
+        return rpr
+    rpr = copy.deepcopy(rpr)
+    for tag in ('color', 'i', 'iCs'):
+        for e in rpr.findall(W + tag):
+            rpr.remove(e)
+    return rpr
+
+
 def set_text(p, value):
     """첫 run의 rPr만 남기고 run을 하나로 합쳐 텍스트를 바꾼다."""
     first = p.find(W + 'r')
     rpr = first.find(W + 'rPr') if first is not None else None
     if rpr is None:
         rpr = p.find(W + 'pPr/' + W + 'rPr')
+    rpr = plain_rpr(rpr)
     for child in list(p):
         if child.tag != W + 'pPr':
             p.remove(child)
@@ -268,8 +286,9 @@ class Template:
 
 
 def pick(tpl_tbl, own_tbl):
-    """열 너비가 템플릿과 같으면 템플릿 표, 다르면 섹션 자신의 표."""
-    if own_tbl is None or grid(own_tbl) == grid(tpl_tbl):
+    """열 너비가 템플릿과 같으면 템플릿 표, 다르면 섹션 자신의 표.
+    자신의 표가 작성 안내 문구 표(빨간 글자)면 템플릿 표를 쓴다."""
+    if own_tbl is None or grid(own_tbl) == grid(tpl_tbl) or is_placeholder(own_tbl):
         return tpl_tbl, 'template'
     return own_tbl, 'own'
 

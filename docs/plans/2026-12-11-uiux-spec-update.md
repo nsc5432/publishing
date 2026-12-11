@@ -25,7 +25,7 @@
 |---|---|---|---|
 | 1단계 | PM10107S, PM10109S, PM10110S | 반영 완료 | `docs/plans/uiux-spec/stage1-draft.md` |
 | 2단계 | PM10301S~PM10305S, PM10309S~PM10311S (8개) | 반영 완료 | `docs/plans/uiux-spec/stage2-draft.md` |
-| 3단계 | PM10401S~PM10404S | 대기 | `docs/plans/uiux-spec/stage3-draft.md` |
+| 3단계 | PM10401S~PM10404S | 반영 완료 | `docs/plans/uiux-spec/stage3-draft.md` |
 | 4단계 | PM10501S~PM10505S, PM10509S~PM10511S (8개) | 대기 | `docs/plans/uiux-spec/stage4-draft.md` |
 
 상태 값: 대기 → 초안 작성 → 초안 확인 → 반영 완료
@@ -406,3 +406,10 @@ python -I -X utf8 docs/plans/class-spec/tools/dump_docx.py UIUX설계서_현행�
   - `[확인필요]` 처리: 체크인카운터 3화면은 PM10303S = 공통(조회조건, 요약 바, 혼잡 알림, 보기 전환), PM10304S = 표 보기, PM10305S = 차트 보기로 나누고 요약 바는 PM10303S에만 적었다. 출국장 3화면도 같은 방식(PM10309S = 공통 + 맵 보기). 매출 패널(`SalesPanel`, 목업만 사용)은 적지 않았다. 신규 이벤트 ID를 확정했다. image21 공유, 실행경과 카드 라벨 `출국장/보안검색대`, image18의 실행경과 버튼 부재는 알림으로 끝냈다.
   - 4단계에서 재사용할 이벤트 ID: `btnFltDt`, `tmCtrl`(재생, 이전, 다음 포함, `onDrag`), `imgIland`, `imgDg`, `btnDetail`(팝업 상세보기 → 상세 화면 이동), `btnSmry`, `btnMap`, `btnCic`, `btnDg`(LNB 이동), `btnMapView`, `btnTableView`, `btnChartView`(보기 전환), `btnPrimeTime`, `btnPrimeReset`, `imgRsltChart`, `btnTmStep`, `btnSmryDtl`, `btnTmnlMap`, `btnFcltUnit`, `btnFcltMove`, `btnRcmd`, `btnExcnRpt`, `btnTrgtStep`, `imgQueueBar`, `tabTmnl`, `grdExcnHour`.
   - 표기: 터미널선택은 바꾸면 바로 다시 조회하므로 관련 클래스에 조회 서비스를 적었다. 기준일자 영문명은 `ymd`, 터미널은 `tmnlId`, 시간 조회 바는 `hhmm`(E, Default `00:00`), 보기 전환은 `view`. 혼잡도 비고는 `여유, 보통, 혼잡, 매우혼잡, 산정 불가`. 4단계에서 바꿀 일일 전용 문장은 `stage2-draft.md`의 "4단계 재사용 구분"에 모았다.
+- 2026-12-11: 사용자가 결과 docx의 1)사용자 행을 Word에서 직접 고쳤다(21개 섹션). 이후 단계도 1)사용자 행은 건드리지 않는다.
+- 2026-12-11: 3단계 반영 완료(PM10401S~PM10404S). 사용자가 초안을 제안대로 확인했다(1)사용자 행은 사용자가 직접 수정).
+  - 검증: 4개 섹션이 초안과 일치(128건 대조, 불일치 0). 대상 외 덤프(1, 2단계 반영분과 사용자 수정분 포함)는 표 번호를 빼고 반영 전과 같다. 바뀐 zip 항목은 `document.xml`뿐이고 zip 무결성, `paraId` 중복 0, `_Toc` 863개, 스타일 3 직접 왼쪽 들여쓰기 0개, "·" 0개를 확인했다. 같은 초안을 두 번 반영해도 `document.xml`이 같다. 서식은 사용자가 Word로 확인한다.
+  - `uiux_spec.py` 변경: PM10404S처럼 작성 안내 문구 서식(빨간 기울임, `FF0000`)이 남은 섹션에서 그 서식이 새 텍스트로 이어지던 문제를 고쳤다. 텍스트 교체 시 빨간 글자의 `w:color`, `w:i`, `w:iCs`를 빼고(다른 섹션의 일반 셀 서식과 같아진다), 빨간 글자가 있는 자신의 표는 복제 원본으로 쓰지 않고 템플릿 표를 쓴다.
+  - 표 복제 원본(도구 자동 선택): PM10401S는 조회조건 표, 이벤트 표가 자기 표, PM10402S, PM10403S는 조회조건 표만 자기 표, PM10404S는 모두 템플릿 표.
+  - 공통 영역: 조회조건(기준일자 `ymd`), 조건 설정 단계(`activeTab`)와 상단 바 이벤트(기준일자클릭, 검색, 단계선택, 현재상태 저장, 시뮬레이션 실행)를 네 섹션에 같은 문장으로 적었다. 터미널 편집 선택 스위치는 단계 화면 3개에 적었다. `retrieveFcltMap`은 React에서 부르지 않아 적지 않았다. 터미널 선택 화면 안내 문구(선택과 관계없이 T1/T2 전체 실행)가 현행 동작(편집 선택 터미널만 실행)과 다른 점은 알림으로 끝냈다.
+  - 이번 단계에서 정한 이벤트 ID: `chkTerSe`, `btnStart`, `tabStep`, `btnTmnlEdit`, `btnHalf`, `btnAjmtAll`, `grdAjmtRt`, `btnBooth`, `imgOprHour`, `btnAln`, `btnCntStep`, `btnEditAply`(편집 영역 적용, 운영 반영 `btnAply`와 구분), `rdoOprYn`, `tmOprTime`. 재사용: `btnRun`(시뮬레이션 실행), `imgIland`, `imgDg`(시간대별 운영 차트의 블럭 선택), `btnFcltUnit`, `btnDetail`, `btnRevert`(취소).
