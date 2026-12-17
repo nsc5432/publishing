@@ -4,13 +4,19 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 public class CastApiContext {
     private final List<Consumer<PrintWriter>> errors = new ArrayList<>();
 
     public void addException(Exception exception) {
-        errors.add(exception::printStackTrace);
+        String errorId = UUID.randomUUID().toString().substring(0, 8);
+        log.error("CAST API 처리중 예외발생 [errorId={}]", errorId, exception);
+        addFailure("처리중 오류가 발생했습니다. 오류 ID: " + errorId);
     }
 
     public void addFailure(String reason) {
