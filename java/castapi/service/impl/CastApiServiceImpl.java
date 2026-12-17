@@ -62,7 +62,7 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
 
     @Override
     public String retrieveResourceInformation(String param, CastApiContext context) {
-        return retrieveResourceInformation(() -> {
+        return doRetrieveResourceInformation(() -> {
             Element root = CastApiXml.parseRootElement(param);
             CastReqGetResourceInformationDto infoDto = new CastReqGetResourceInformationDto();
             resourceInfoList(root, null, infoDto);
@@ -72,10 +72,10 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
 
     @Override
     public String retrieveResourceInformation(CastReqGetResourceInformationDto infoDto) {
-        return retrieveResourceInformation(() -> infoDto, new CastApiContext());
+        return doRetrieveResourceInformation(() -> infoDto, new CastApiContext());
     }
 
-    private String retrieveResourceInformation(
+    private String doRetrieveResourceInformation(
         ResourceRequestParser<CastReqGetResourceInformationDto> requestParser,
         CastApiContext context
     ) {
@@ -118,7 +118,7 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
 
     @Override
     public String retrieveResource(String param, CastApiContext context) {
-        return retrieveResource(() -> {
+        return doRetrieveResource(() -> {
             Element root = CastApiXml.parseRootElement(param);
             CastReqGetResourceDto resourceDto = new CastReqGetResourceDto();
             resourceList(root, null, resourceDto);
@@ -128,10 +128,10 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
 
     @Override
     public String retrieveResource(CastReqGetResourceDto resourceDto) {
-        return retrieveResource(() -> resourceDto, new CastApiContext());
+        return doRetrieveResource(() -> resourceDto, new CastApiContext());
     }
 
-    private String retrieveResource(
+    private String doRetrieveResource(
         ResourceRequestParser<CastReqGetResourceDto> requestParser,
         CastApiContext context
     ) {

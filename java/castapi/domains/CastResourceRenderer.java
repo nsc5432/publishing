@@ -196,22 +196,25 @@ public class CastResourceRenderer {
         return sb.toString();
     }
 
-    // FlightSchedule · CounterAllocation · GenericTable. 리소스 ID 에 맞는 GenericTable 이 없으면 비어 있다.
+    // FlightSchedule / CounterAllocation / GenericTable
     public Optional<String> renderTable(String type, CastReqGetResourceDto idto) {
         String resourceId = idto.getResourceID();
         if (FLIGHT_SCHEDULE.equals(type)) {
             return Optional.of(renderTable(FLIGHT_SCHEDULE_SPEC, idto));
         }
+
         if (COUNTER_ALLOCATION.equals(type)) {
             return Optional.of(resourceId.contains("CA")
                     ? renderTable(COUNTER_ALLOCATION_SPEC, idto)
                     : renderTable(SBD_ALLOCATION_SPEC, idto));
         }
+
         for (Map.Entry<String, TableSpec<?>> entry : GENERIC_TABLE_SPECS.entrySet()) {
             if (resourceId.contains(entry.getKey())) {
                 return Optional.of(renderTable(entry.getValue(), idto));
             }
         }
+
         return Optional.empty();
     }
 
@@ -250,12 +253,12 @@ public class CastResourceRenderer {
         return sb.toString();
     }
 
-    // CAST 테이블은 열 단위다. 필드마다 모든 행의 값을 쉼표로 이어 m:col 하나에 싣는다.
     private <T> String renderTable(TableSpec<T> spec, CastReqGetResourceDto idto) {
         List<T> rows = spec.query.apply(castApiMapper, idto);
         List<String> tags = new ArrayList<>(spec.fields.keySet());
         List<FieldInfo<T>> fields = new ArrayList<>(spec.fields.values());
         StringBuilder[] values = new StringBuilder[fields.size()];
+
         for (int f = 0; f < values.length; f++) {
             values[f] = new StringBuilder(rows.size() * 16);
         }
@@ -277,20 +280,25 @@ public class CastResourceRenderer {
         StringBuilder sb = new StringBuilder();
         CastApiXml.openGetResource(sb);
         appendResourceInfo(sb, spec.resourceType, idto.getResourceID(), DEFAULT_AUTHOR, spec.resourceType, lastModified);
+
         sb.append(TAB_THREE).append(RESOURCE_CONTENT_START);
         sb.append(System.lineSeparator());
         sb.append(TAB_FOUR).append(M_TABLE_REQ_START).append(spec.allowDefaultValue)
           .append(FRIENDLYNAME).append(spec.friendlyName).append(XML_ID).append(spec.tableId).append(FNC_S_QUOT_ONE).append(">");
         sb.append(System.lineSeparator());
+
         for (int f = 0; f < values.length; f++) {
             String xmlTag = tags.get(f);
             appendColumn(sb, friendlyNameOf(spec.naming, xmlTag), fields.get(f).pKind, pNameOf(spec.naming, xmlTag), values[f]);
         }
+
         sb.append(TAB_FOUR).append(M_TABLE_END);
         sb.append(System.lineSeparator());
         sb.append(TAB_THREE).append(RESOURCE_CONTENT_END);
         sb.append(System.lineSeparator());
+
         CastApiXml.closeGetResource(sb, true);
+
         return sb.toString();
     }
 
