@@ -8,9 +8,9 @@ public interface CastApiService {
     public String retrieveResourceInformation(String param);
     public String retrieveResourceInformation(String param, CastApiContext context);
     public String retrieveResourceInformation(CastReqGetResourceInformationDto infoDto);
-    public String retrieveResource(String param);
-    public String retrieveResource(String param, CastApiContext context);
-    public String retrieveResource(CastReqGetResourceDto resourceDto);
+    public String retrieveResource(String param, String webAppPath);
+    public String retrieveResource(String param, CastApiContext context, String webAppPath);
+    public String retrieveResource(CastReqGetResourceDto resourceDto, String webAppPath);
     public String saveResult(String param);
     public String saveResult(String param, CastApiContext context);
 }

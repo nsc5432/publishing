@@ -3,6 +3,7 @@ package aoms.pm.castapi.domains;
 import static aoms.pm.castapi.service.statics.CastApiConstants.*;
 import static aoms.pm.castapi.service.statics.CastApiFieldMaps.*;
 
+import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -218,12 +219,12 @@ public class CastResourceRenderer {
         return Optional.empty();
     }
 
-    public String renderModel(String type, CastReqGetResourceDto idto) {
+    public String renderModel(String type, CastReqGetResourceDto idto, String webAppPath) {
         CastModelDto ms = CAST_EXPRESS_MODEL.equals(type) ? castApiMapper.retrieveCASTExModel(idto) : castApiMapper.retrieveCASTModel(idto);
         if (ms == null) throw new IllegalStateException("CAST 모델 리소스가 없습니다.");
 
-        String filePath = ms.getFileNm();
-        if (filePath == null || !FileUtil.isExistsFile(filePath)) throw new IllegalStateException("CAST 모델 파일이 없습니다.");
+        String filePath = resolveModelFilePath(webAppPath, ms.getFileNm());
+        if (!FileUtil.isExistsFile(filePath)) throw new IllegalStateException("CAST 모델 파일이 없습니다.");
 
         StringBuilder fileValue;
         try {
@@ -251,6 +252,13 @@ public class CastResourceRenderer {
         sb.append(System.lineSeparator());
         CastApiXml.closeGetResource(sb, true);
         return sb.toString();
+    }
+
+    private static String resolveModelFilePath(String webAppPath, String modelFileNm) {
+        if (webAppPath == null) throw new IllegalStateException("웹 애플리케이션 경로를 확인할 수 없습니다.");
+        if (modelFileNm == null || modelFileNm.isBlank()) throw new IllegalStateException("CAST 모델 파일명이 없습니다.");
+
+        return webAppPath + File.separator + "cast" + File.separator + modelFileNm;
     }
 
     private <T> String renderTable(TableSpec<T> spec, CastReqGetResourceDto idto) {

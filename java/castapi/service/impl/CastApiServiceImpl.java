@@ -112,28 +112,29 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
     // ---- REQ_GetResource ----
 
     @Override
-    public String retrieveResource(String param){
-        return retrieveResource(param, new CastApiContext());
+    public String retrieveResource(String param, String webAppPath){
+        return retrieveResource(param, new CastApiContext(), webAppPath);
     }
 
     @Override
-    public String retrieveResource(String param, CastApiContext context) {
+    public String retrieveResource(String param, CastApiContext context, String webAppPath) {
         return doRetrieveResource(() -> {
             Element root = CastApiXml.parseRootElement(param);
             CastReqGetResourceDto resourceDto = new CastReqGetResourceDto();
             resourceList(root, null, resourceDto);
             return resourceDto;
-        }, context);
+        }, context, webAppPath);
     }
 
     @Override
-    public String retrieveResource(CastReqGetResourceDto resourceDto) {
-        return doRetrieveResource(() -> resourceDto, new CastApiContext());
+    public String retrieveResource(CastReqGetResourceDto resourceDto, String webAppPath) {
+        return doRetrieveResource(() -> resourceDto, new CastApiContext(), webAppPath);
     }
 
     private String doRetrieveResource(
         ResourceRequestParser<CastReqGetResourceDto> requestParser,
-        CastApiContext context
+        CastApiContext context,
+        String webAppPath
     ) {
         try {
 
@@ -149,7 +150,7 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
                     throw new IllegalStateException("등록되지 않은 사용자 PropertySet입니다.");
             }
 
-            return renderResource(resourceDto, context);
+            return renderResource(resourceDto, context, webAppPath);
         } catch (IllegalStateException | ParserConfigurationException | SAXException | IOException e) {
             context.addException(e);
         }
@@ -165,7 +166,7 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
         return no.compareTo("500") >= 0 && no.compareTo("998") <= 0;
     }
 
-    private String renderResource(CastReqGetResourceDto idto, CastApiContext context) {
+    private String renderResource(CastReqGetResourceDto idto, CastApiContext context, String webAppPath) {
         String type = idto.getResourceType();
         switch (type) {
             case FLIGHT_SCHEDULE:
@@ -180,7 +181,7 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
                 return propertySetRenderer.render(idto);
             case CAST_MODEL:
             case CAST_EXPRESS_MODEL:
-                return resourceRenderer.renderModel(type, idto);
+                return resourceRenderer.renderModel(type, idto, webAppPath);
             default:
                 break;
         }

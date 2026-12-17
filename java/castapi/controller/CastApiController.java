@@ -1,5 +1,7 @@
 package aoms.pm.castapi.controller;
 
+import javax.servlet.http.HttpServletRequest;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -64,11 +66,12 @@ public class CastApiController extends BaseAomsRestController {
      * @return
      **/	
 	@PostMapping(value = "/REQ_GetResource.do")
-    public String resGetResource(@RequestBody String param) {
+    public String resGetResource(@RequestBody String param, HttpServletRequest request) {
+        String webAppPath = request.getServletContext().getRealPath("/");
         return castApiExecutor.execute(
-            "GetResource", 
+            "GetResource",
             param,
-            context -> castApiService.retrieveResource(param, context)
+            context -> castApiService.retrieveResource(param, context, webAppPath)
         );
     }
 
@@ -124,10 +127,11 @@ public class CastApiController extends BaseAomsRestController {
     // WhatIf 요청
     // GET /castrest/rest/json/REQ_GetResource_Test.do?resourceType=GenericTable&resourceID=WhatIfDefinitionTable
     @GetMapping(value = "/REQ_GetResource_Test.do")
-    public String getResource(@RequestParam("resourceType") String resourceType, @RequestParam("resourceID") String resourceID) {
+    public String getResource(@RequestParam("resourceType") String resourceType, @RequestParam("resourceID") String resourceID, HttpServletRequest request) {
+        String webAppPath = request.getServletContext().getRealPath("/");
         CastReqGetResourceDto resourceDto = new CastReqGetResourceDto();
         resourceDto.setResourceType(resourceType);
         resourceDto.setResourceID(resourceID);
-        return castApiService.retrieveResource(resourceDto);
+        return castApiService.retrieveResource(resourceDto, webAppPath);
     }
 }

@@ -74,6 +74,8 @@ FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되
   일일과 같은 001 원천이다. 원천 PS는 `CastPropertySetRenderer`, 나머지는 `CastUserSnapshotPublisher` 상수다(2026-10-16 INPUT_BASE 제거). 실행 등록 시
   리소스를 미리 렌더해 검사하지 않으므로 원천 누락은 CAST 단계에서 드러난다.
   운영자료가 없는 것과 사용자가 저장한 미운영 조건을 구분한다.
+- CASTModel·CASTExpressModel의 모델 정보 `FILE_NM`에는 경로 없이 파일명만 저장한다. `CastResourceRenderer.renderModel`이
+  `<웹앱 루트(getServletContext().getRealPath("/"))>/cast/<파일명>`으로 읽는다(2026-12-18).
 
 ## 시설 리소스
 
