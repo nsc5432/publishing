@@ -9,7 +9,7 @@ DA가 PM 테이블·컬럼 표준화를 끝내고 `PM_DB현행화.xlsx`(시트 `
 | 단계 | 대상 | 상태 |
 |---|---|---|
 | 1단계 | 검사 도구 + `CastConfigMapper`, `CastApiLogMapper`, `CastFcltWtngRsltMapper` | 완료 |
-| 2단계 | `CastSmltMapper`, `CastExecutionMapper` | 대기 |
+| 2단계 | `CastSmltMapper`, `CastExecutionMapper` | 완료 |
 | 3단계 | `CastApiMapper` | 대기 |
 | 4단계 | `CastUserSmltMapper`, `CastFltPsgMapper`, `CastDepMapper`, `CastChknMapper` | 대기 |
 | 5단계 | `CastDsbdMapper`, `CastResourceConditionMapper`, `CastSmltExcnRptMapper` + 마감 | 대기 |
@@ -206,3 +206,21 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
     - 체크인 유형 시트의 `KOS_RT`, `SRVC_HR` 값 수정과 서비스 시트의 `VL_TYPE` 수정.
     - CAST 로그: 설정 조회(`retrieveSettings`)와 저장(`insertLog`).
     - 10분 대기 결과: 적재(`insertFcltWtngRsltList`)와 조회(`retrieveFcltWtngRsltList`).
+- 2026-12-20 2단계 완료.
+  - **수정**: 대상 2개 파일이 0건이다(수정 전 74건: COLUMN 68, TABLE 6). 전체는 309건이 남았다(COLUMN 251, NOTNULL 29, TABLE 29). XML 형식 검사, `${}` 검사, `git diff --check`를 통과했다. statement id, `parameterType`, `resultType`, `#{}` 이름, `<choose test>` 문자열은 바뀌지 않았다.
+  - **`--labels HEAD` 2건(의도된 변경)**:
+    - `retrieveSmltStng`: §2 결정대로 `SLF_ID`, `PRNT_ID`, `FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID`를 SELECT에서 뺐다. UNION이 아니므로 NULL 라벨을 두지 않았다.
+    - `retrievePropertySetRequest`: `SELECT U.*`를 컬럼 나열로 바꿨다(§3-6). `UserSmltReqDto` 필드 전부와 감사 컬럼, 구 `QUEUE_DT`·`EXCT_DT`·`END_DT` 라벨을 넣었다. 구 `CKNCT_TYPE_CNTRL_RSRC_ID`는 삭제됐고 신규 `SMLT_RSLT_ID`는 DTO 필드가 없어 넣지 않았다.
+  - **처리 방식**:
+    - `retrieveExecutionResources`의 STNG 쪽은 `CAST(NULL AS VARCHAR2(100)) AS FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID`로 둔다. UNION ALL의 라벨은 첫 SELECT가 정하므로 USER_MSTR 쪽은 물리 컬럼만 바꾸고 별칭을 붙이지 않았다.
+    - STNG의 `FCLTY_OPNG_EMI_RSRC_ID`는 `FCLT_OPER_DPTCNY_RSRC_ID`, `FCLTY_OPNG_IMMI_RSRC_ID`는 `FCLTY_OPER_ENTCNY_SRNG_RSRC_ID`로 매핑했다(§5.2).
+    - `reserveRsrcNo`의 `<when test="kind == 'FS'">` 분기에서 리소스 원천 테이블명과 ID 컬럼을 바꿨다(`SCHDL/CKNCT/SBD_ATRB`의 `SCHDL_ATRB_GROUP_ID` → 각 `*_ATRB_ID`, 보안검색·환승보안검색·입국심사 테이블과 ID, `SHOW_HR_ATRB`).
+  - **환승보안검색 리소스 ID 영향**: `SmltStngDto.fcltyOpngTrScrtyCntrlRsrcId`, `slfId`, `prntId`를 읽는 Java 코드는 없다. 일일 실행의 리소스 참조를 쓰는 `CastSmltExcnRptAssembler.rsrcIdList`, `CastSmryServiceImpl.retrieveUserExclFltCnt`, `CastUser*Cond`도 이 필드를 쓰지 않는다. 환승보안검색 ID를 쓰는 `CastPropertySetRenderer.renderUserPropertySet`과 `CastSetResourceHandler.validateUserResult`는 `UserSmltReqDto`(USER_MSTR의 `FCLTY_OPER_TRNS_SCSH_EQPMNT_ID`)에서 읽으므로 영향이 없다.
+  - **도구 한계(3단계 이후 참고)**: 같은 `<select>` 안에서 결과 라벨과 이름이 같은 토큰을 건너뛰므로, 인라인 뷰의 `MIN(SMLT_TYPE) AS SMLT_TYPE`처럼 라벨과 같은 이름의 구 컬럼을 식 안에서 읽으면 잡지 못한다. 이번에는 6곳을 직접 고쳤다. 단계마다 바뀌는 구 컬럼명을 `rg --pcre2 '(?<!AS )(?<![A-Z_.])구컬럼(?![A-Z_])'`로 한 번 더 확인한다.
+  - **차단 항목**: `SMLT_DMND_ID VARCHAR2(8)`(매핑표 §C-1)은 이 단계에서 읽기(`retrievePropertySetRequest`)만 한다. INSERT는 3·4단계 Mapper에 있다.
+  - **실제 DB 확인 필요**(백엔드 환경):
+    - 실행 설정 조회: `retrieveSmltStng`(일일·What-If 구분 `smltType` 조건 포함), `retrieveBaseSmltId`, `hasModel`.
+    - 실행 목록·요약: `retrieveSmltFlfmt`, `retrieveSmltFlfmtList`, `retrieveSmltFlfmtSmry`(사용자 요청 상태 `New`/`Failed`/`Cancelled`와 일일 `Auto` 행이 함께 나오는지).
+    - 대기 요청 삭제: `deleteWaitingUserSmlt`.
+    - 리소스 번호 할당: `reserveRsrcNo`(`kind`=`FS`, `PS` 모두).
+    - 실행 리소스 참조: `retrieveExecutionResources`(일일·사용자 실행 각각), `retrievePropertySetRequest`(PS500~998 사용자 PropertySet 렌더링).
