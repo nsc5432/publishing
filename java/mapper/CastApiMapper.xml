@@ -174,7 +174,7 @@
              INNER JOIN PMOWN.TN_PM_ENTGT_DPTGT_OPER_HR_MNG C
                 ON A.OPER_HR_CRLTN_SN = C.OPER_HR_CRLTN_SN AND B.ELMNT_SN = C.ELMNT_SN
              WHERE A.OPER_HR_STTS_CD = 'DPL'
-               AND REPLACE(NVL((SELECT DEP_ARR_YMD FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB WHERE SCHDL_ATRB_GROUP_ID = #{rsrcNo} GROUP BY DEP_ARR_YMD), #{baseYmd}), '/', '') BETWEEN C.OPER_BGNG_YMD AND NVL(C.OPER_END_YMD, '21001231')
+               AND REPLACE(NVL((SELECT DEP_ARR_YMD FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB WHERE SCHDL_ATRB_ID = #{rsrcNo} GROUP BY DEP_ARR_YMD), #{baseYmd}), '/', '') BETWEEN C.OPER_BGNG_YMD AND NVL(C.OPER_END_YMD, '21001231')
           ) D
          WHERE D.OPER_HR_CRLTN_SN = D.LATEST_CRLTN_SN
     </sql>
@@ -238,7 +238,7 @@
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_FlightSchedule' || A.SCHDL_ATRB_ID
               FROM PMOWN.TN_PM_SMLT_SCHDL_MSTR A
              WHERE A.USE_YN = 'Y'
-               AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB B WHERE B.SCHDL_ATRB_GROUP_ID = A.SCHDL_ATRB_ID)
+               AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB B WHERE B.SCHDL_ATRB_ID = A.SCHDL_ATRB_ID)
             </if>
             <if test='types.contains("CounterAllocation")'>
             <!-- 체크인카운터 배정: 일일 CA001 -->
@@ -254,7 +254,7 @@
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_CounterAllocation' || A.CKNCT_ATRB_ID
               FROM PMOWN.TN_PM_SMLT_CKNCT_MSTR A
              WHERE A.USE_YN = 'Y'
-               AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB B WHERE B.SCHDL_ATRB_GROUP_ID = A.CKNCT_ATRB_ID)
+               AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB B WHERE B.CKNCT_ATRB_ID = A.CKNCT_ATRB_ID)
             <!-- 셀프백드롭 배정: 일일 SBD001 -->
             UNION ALL
             SELECT 'CounterAllocation', 'SBD001', 'Operative self-bag drop'
@@ -268,7 +268,7 @@
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_SBDCounterAllocation' || A.SBD_ATRB_ID
               FROM PMOWN.TN_PM_SMLT_SBD_MSTR A
              WHERE A.USE_YN = 'Y'
-               AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_SBD_ATRB B WHERE B.SCHDL_ATRB_GROUP_ID = A.SBD_ATRB_ID)
+               AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_SBD_ATRB B WHERE B.SBD_ATRB_ID = A.SBD_ATRB_ID)
             </if>
             <if test='types.contains("PropertySet")'>
             <!-- 속성 세트 (PS+속성그룹 ID / 사용자 PS5xx) -->
@@ -304,33 +304,33 @@
              WHERE A.USE_YN = 'Y'
             <!-- 입국심사 운영시간표 (FacilityOpeningTable_Immigration) -->
             UNION ALL
-            SELECT 'GenericTable', 'FacilityOpeningTable_Immigration' || A.ENTCNY_ATRB_ID, 'Operative Facility Opening Table Immigration'
+            SELECT 'GenericTable', 'FacilityOpeningTable_Immigration' || A.ENTCNY_SRNG_ATRB_ID, 'Operative Facility Opening Table Immigration'
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_Immigration'
               FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_ENTCNY_MSTR A
              WHERE A.USE_YN = 'Y'
             <!-- 출국심사 운영시간표 (FacilityOpeningTable_Emigration) -->
             UNION ALL
-            SELECT 'GenericTable', 'FacilityOpeningTable_Emigration' || A.DPTCNY_ATRB_ID, 'Operative Facility Opening Table Emigration'
+            SELECT 'GenericTable', 'FacilityOpeningTable_Emigration' || A.DPTCNY_SRNG_ATRB_ID, 'Operative Facility Opening Table Emigration'
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_Emigration'
               FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTCNY_MSTR A
              WHERE A.USE_YN = 'Y'
             <!-- 보안검색 운영시간표 (FacilityOpeningTable_SecurityControl) -->
             UNION ALL
-            SELECT 'GenericTable', 'FacilityOpeningTable_SecurityControl' || A.SCRTY_CNTRL_ATRB_ID, 'Operative Facility Opening Table SecurityControl'
+            SELECT 'GenericTable', 'FacilityOpeningTable_SecurityControl' || A.SCSH_EQPMNT_ATRB_ID, 'Operative Facility Opening Table SecurityControl'
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_SecurityControl'
-              FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_MSTR A
+              FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_MSTR A
              WHERE A.USE_YN = 'Y'
             <!-- 환승보안검색 운영시간표 (FacilityOpeningTable_TransferSecurityControl) -->
             UNION ALL
-            SELECT 'GenericTable', 'FacilityOpeningTable_TransferSecurityControl' || A.TRNST_SCRTY_CNTRL_ATRB_ID, 'Operative Facility Opening Table TrasnferSecurityControl'
+            SELECT 'GenericTable', 'FacilityOpeningTable_TransferSecurityControl' || A.TRNS_SCSH_EQPMNT_ATRB_ID, 'Operative Facility Opening Table TrasnferSecurityControl'
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_SecurityTransferControl'
-              FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNST_SCRTY_CNTRL_MSTR A
+              FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNS_SCSH_EQPMNT_MSTR A
              WHERE A.USE_YN = 'Y'
             <!-- 리포팅 시간그룹 (ReportingProfilesTimeGroups) -->
             UNION ALL
-            SELECT 'GenericTable', 'ReportingProfilesTimeGroups' || A.RPT_STNG_ATRB_ID, 'Reporting Profiles Time Groups'
+            SELECT 'GenericTable', 'ReportingProfilesTimeGroups' || A.RPT_TMZN_GROUP_ATRB_ID, 'Reporting Profiles Time Groups'
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_ReportingProfilesTimeGroups'
-              FROM PMOWN.TN_PM_SMLT_RPT_STNG_HR_GROUP_MSTR A
+              FROM PMOWN.TN_PM_SMLT_RPT_TMZN_GROUP_MSTR A
              WHERE A.USE_YN = 'Y'
             <!-- WhatIf 정의 테이블 (WhatIfDefinitionTable) -->
             UNION ALL
@@ -779,12 +779,36 @@
                        ELSE TO_CHAR(A.LAST_BAG_INPUT_DT, 'YYYY-MM-DD"T"HH24:MI":00.000"')
                        END AS baggageT2       -- 최종수하물투입일시(RS의 운항편자원 정보)
                   FROM (
-                    SELECT A.*
+                    SELECT A.DOM_INTL_SE_CD
+                         , A.ARR_DEP_SE_CD
+                         , A.TMNL_ID
+                         , A.ALN_CD
+                         , A.ALN_TYPE_CD AS ALN_CTGRY
+                         , A.FLTNM
+                         , A.DEP_ARR_YMD
+                         , A.DEP_ARR_HM
+                         , A.ARR_DEP_ARPT_CD
+                         , A.ACST_NO
+                         , A.GATE_NO
+                         , A.SMLT_GATE_TYPE_CD AS GATE_TYPE
+                         , A.ARCFT_STGCP
+                         , A.BDPSG_CNT
+                         , A.TRNS_BDPSG_CNT
+                         , A.CRSL_NO
+                         , A.ARCFT_SUBTYPE_CD
+                         , A.CKNCT_RANGE_CN
+                         , A.SLF_CHKN_PSBLTY_YN
+                         , A.IRR_FLT_YN
+                         , A.BUS_NEED_YN
+                         , A.WAYO_ID
+                         /* 'YYYYMMDDHH24MI' 문자열(VARCHAR2(12))이라 TIMESTAMP 로 바꿔 바깥 TO_CHAR 출력을 유지한다 */
+                         , TO_TIMESTAMP(A.FRST_BAG_INPUT_DT, 'YYYYMMDDHH24MI') AS FRST_BAG_INPUT_DT
+                         , TO_TIMESTAMP(A.LAST_BAG_INPUT_DT, 'YYYYMMDDHH24MI') AS LAST_BAG_INPUT_DT
                          , TO_NUMBER(SUBSTR(TRIM(A.DEP_ARR_HM), 1, 2)) * 60 + TO_NUMBER(SUBSTR(TRIM(A.DEP_ARR_HM), 3, 2)) AS FS_SCHD_MIN
                          , TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 1, 2)) * 60 + TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 3, 2)) AS FS_PREDC_MIN
                          , TO_NUMBER(SUBSTR(TRIM(A.ACTL_HM), 1, 2)) * 60 + TO_NUMBER(SUBSTR(TRIM(A.ACTL_HM), 3, 2)) AS FS_ACTL_MIN
                       FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB A
-                     WHERE A.SCHDL_ATRB_GROUP_ID = #{rsrcNo}
+                     WHERE A.SCHDL_ATRB_ID = #{rsrcNo}
                   ) A
               ) X
              ORDER BY X.domStatus, X.flightDirection, X.depArrTerminal, X.flightNumber, X.flightNumberID
@@ -821,7 +845,7 @@
             </when>
             <otherwise>
                 <bind name="trnsRsrcNo" value="resourceID.replace('CA', '')"/>
-                SELECT REPLACE(NVL((SELECT DEP_ARR_YMD FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB WHERE SCHDL_ATRB_GROUP_ID = #{trnsRsrcNo} GROUP BY DEP_ARR_YMD), #{baseYmd}), '/', '') AS EXCN_YMD
+                SELECT REPLACE(NVL((SELECT DEP_ARR_YMD FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB WHERE SCHDL_ATRB_ID = #{trnsRsrcNo} GROUP BY DEP_ARR_YMD), #{baseYmd}), '/', '') AS EXCN_YMD
                   FROM DUAL
             </otherwise>
         </choose>
@@ -831,7 +855,7 @@
          WHERE EXISTS (
                 SELECT 1
                   FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB S
-                 WHERE S.SCHDL_ATRB_GROUP_ID = #{trnsRsrcNo}
+                 WHERE S.SCHDL_ATRB_ID = #{trnsRsrcNo}
                    AND DECODE(S.TMNL_ID, 'P02', 'P01', S.TMNL_ID) = DECODE(T.TMNL_ID, 'P02', 'P01', T.TMNL_ID)
                )
         </if>
@@ -916,17 +940,17 @@
                          , A.ALN_CD
                          , A.DOM_INTL_SE_CD
                          , A.CRTR_YMD
-                         , A.CHKN_OPEN_PRNMNT_DT AS STA_DT
-                         , A.CHKN_CLOSE_PRNMNT_DT AS END_DT
-                         , CASE WHEN TO_NUMBER(A.CHKN_OPEN_PRNMNT_DT) &lt;= TO_NUMBER(A.CHKN_CLOSE_PRNMNT_DT) THEN 'N' ELSE 'Y' END AS RON_YN
-                         , NVL(A.CHKN_GRD_CD,' ') AS TRVL_CLSS
-                         , NVL(A.CHKN_GROUP_CD,' ') AS GRP_STAT
-                         , NVL(A.CHKN_KND_CD,' ') AS CIC_TYPE
-                         , NVL(A.CHKN_FWK_CD,' ') AS NONFUNC_STAT
+                         , A.CKNCT_OPEN_PRNMNT_DT AS STA_DT
+                         , A.CKNCT_CLOSE_PRNMNT_DT AS END_DT
+                         , CASE WHEN TO_NUMBER(A.CKNCT_OPEN_PRNMNT_DT) &lt;= TO_NUMBER(A.CKNCT_CLOSE_PRNMNT_DT) THEN 'N' ELSE 'Y' END AS RON_YN
+                         , NVL(A.SMLT_CHKN_GRD_CD,' ') AS TRVL_CLSS
+                         , NVL(A.SMLT_CHKN_GROUP_CD,' ') AS GRP_STAT
+                         , NVL(A.SMLT_CHKN_KND_CD,' ') AS CIC_TYPE
+                         , NVL(A.SMLT_CHKN_FWK_CD,' ') AS NONFUNC_STAT
                          , A.CHKN_TYPE_CD
-                         , '"' || A.CHKN_TYPE_DTL_INFO || '"' AS CHKN_TYPE_DTL_INFO
+                         , '"' || A.CKNCT_TYPE_DTL_INFO || '"' AS CHKN_TYPE_DTL_INFO
                       FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB A
-                     WHERE A.SCHDL_ATRB_GROUP_ID = #{rsrcNo}) Y
+                     WHERE A.CKNCT_ATRB_ID = #{rsrcNo}) Y
             </otherwise>
         </choose>
              UNION ALL
@@ -1043,17 +1067,17 @@
                          , A.ALN_CD
                          , A.DOM_INTL_SE_CD
                          , A.CRTR_YMD AS OPR_DT
-                         , A.OPER_BGNG_DT AS STA_DT
-                         , A.OPER_END_DT AS END_DT
-                         , CASE WHEN TO_NUMBER(A.OPER_BGNG_DT) &lt;= TO_NUMBER(A.OPER_END_DT) THEN 'N' ELSE 'Y' END AS RON_YN
-                         , NVL(A.CHKN_GRD_CD,' ') AS TRVL_CLSS
-                         , NVL(A.CHKN_GROUP_CD,' ') AS GRP_STAT
-                         , NVL(A.CHKN_KND_CD,' ') AS CIC_TYPE
-                         , NVL(A.CHKN_FWK_CD,' ') AS NONFUNC_STAT
+                         , A.SBD_OPER_BGNG_DT AS STA_DT
+                         , A.SBD_OPER_END_DT AS END_DT
+                         , CASE WHEN TO_NUMBER(A.SBD_OPER_BGNG_DT) &lt;= TO_NUMBER(A.SBD_OPER_END_DT) THEN 'N' ELSE 'Y' END AS RON_YN
+                         , NVL(A.SMLT_CHKN_GRD_CD,' ') AS TRVL_CLSS
+                         , NVL(A.SMLT_CHKN_GROUP_CD,' ') AS GRP_STAT
+                         , NVL(A.SMLT_CHKN_KND_CD,' ') AS CIC_TYPE
+                         , NVL(A.SMLT_CHKN_FWK_CD,' ') AS NONFUNC_STAT
                          , NVL(A.CHKN_TYPE_CD,' ') AS CHKN_TYPE_CD
-                         , NVL(A.CHKN_TYPE_DTL_INFO,' ') AS CHKN_TYPE_DTL_INFO
+                         , NVL(A.CKNCT_TYPE_DTL_INFO,' ') AS CHKN_TYPE_DTL_INFO
                       FROM PMOWN.TN_PM_SMLT_SBD_ATRB A
-                     WHERE A.SCHDL_ATRB_GROUP_ID = #{rsrcNo}) Y
+                     WHERE A.SBD_ATRB_ID = #{rsrcNo}) Y
             </otherwise>
         </choose>
           ) K
@@ -1095,7 +1119,7 @@
                  , MIN_VL
                  , MAX_VL
                  , DSTB_MAX_VL
-                 , VL_TYPE
+                 , VL_TYPE_CD AS VL_TYPE
                  , SWTC_FNC_ID
                  , FRST_REG_DT
                  , LAST_MDFCN_DT
@@ -1104,9 +1128,9 @@
                INNER JOIN
                (SELECT SUBSTR(A.PSG_SRVC_PARA_CD,1,2) AS cd
                       , A.PSG_SRVC_PARA_CD AS subCd
-                      , A.PSG_SRVC_PARA_CD_NM AS subCdNm
+                      , A.PSG_SRVC_PARA_NM AS subCdNm
                       , A.PSG_SMLT_APLCN_NM AS USER_DEF_COL_NM
-                      , A.PSG_SMLT_APLCN_EXPLN AS USER_DEF_COL_EXPLN
+                      , A.PSG_SMLT_EXPLN AS USER_DEF_COL_EXPLN
                    FROM PMOWN.TN_PM_SMLT_PSG_SRVC_PARA_CD A
                   WHERE A.USE_YN = 'Y') BB ON AA.FCLTY_SE_CD = BB.subCd
     </select>
@@ -1122,21 +1146,21 @@
              , DECODE(B.PSG_FIX_PARA_CND_TYPE_CD, '01', 'Simple Shares', '02', 'Reporting Profile', '03', 'Case of (multiple)', '04', 'Shares') AS pKind
              , B.PSG_FIX_PARA_CND_TYPE_CD AS tyCd
              , 'PS' || A.FIX_ATRB_GROUP_ID AS resourceID
-             , B.VL_TYPE AS vlType
+             , B.VL_TYPE_CD AS vlType
           FROM (
             SELECT A.FIX_ATRB_GROUP_ID, A.PSG_ATRB_CD, 1 AS SRC_ORD
               FROM PMOWN.TN_PM_SMLT_PSG_ATRB A
              WHERE A.FIX_ATRB_GROUP_ID = #{rsrcNo}
             UNION ALL
             SELECT A.FIX_ATRB_GROUP_ID, A.PSG_ATRB_CD, 2 AS SRC_ORD
-              FROM PMOWN.TN_PM_SMLT_SHOW_UP_ATRB A
+              FROM PMOWN.TN_PM_SMLT_SHOW_HR_ATRB A
              WHERE A.FIX_ATRB_GROUP_ID = #{rsrcNo}
           ) A
          INNER JOIN PMOWN.TN_PM_SMLT_PSG_FIX_PARA_CD B
             ON A.PSG_ATRB_CD = B.PSG_FIX_PARA_CD
            AND B.USE_YN = 'Y'
          GROUP BY A.SRC_ORD, A.FIX_ATRB_GROUP_ID, A.PSG_ATRB_CD
-                , B.PSG_SMLT_APLCN_NM, B.PSG_FIX_PARA_CND_VL, B.PSG_FIX_PARA_GROUP_CD, B.PSG_FIX_PARA_CND_TYPE_CD, B.VL_TYPE
+                , B.PSG_SMLT_APLCN_NM, B.PSG_FIX_PARA_CND_VL, B.PSG_FIX_PARA_GROUP_CD, B.PSG_FIX_PARA_CND_TYPE_CD, B.VL_TYPE_CD
          ORDER BY cd
     </select>
 
@@ -1155,25 +1179,25 @@
                   , 'FacilityOpeningTable_SecurityControl Resource ID' AS pFriendlyName
                   , 'String' AS vlType
                   , '' AS unitName
-                  , 'FacilityOpeningTable_SecurityControl'||A.SCRTY_CNTRL_ATRB_ID AS val
-          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_MSTR A
-        WHERE A.SCRTY_CNTRL_ATRB_ID = #{rsrcNo}
+                  , 'FacilityOpeningTable_SecurityControl'||A.SCSH_EQPMNT_ATRB_ID AS val
+          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_MSTR A
+        WHERE A.SCSH_EQPMNT_ATRB_ID = #{rsrcNo}
         UNION ALL
         SELECT 'FacilityOpeningTable_ImmigrationResourceID' AS pName
                   , 'FacilityOpeningTable_Immigration Resource ID' AS pFriendlyName
                   , 'String' AS vlType
                   , '' AS unitName
-                  , 'FacilityOpeningTable_Immigration'||A.ENTCNY_ATRB_ID AS val
+                  , 'FacilityOpeningTable_Immigration'||A.ENTCNY_SRNG_ATRB_ID AS val
           FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_ENTCNY_MSTR A
-        WHERE A.ENTCNY_ATRB_ID = #{rsrcNo}
+        WHERE A.ENTCNY_SRNG_ATRB_ID = #{rsrcNo}
         UNION ALL
         SELECT 'FacilityOpeningTable_EmigrationResourceID' AS pName
                   , 'FacilityOpeningTable_Emigration Resource ID' AS pFriendlyName
                   , 'String' AS vlType
                   , '' AS unitName
-                  , 'FacilityOpeningTable_Emigration'||A.DPTCNY_ATRB_ID AS val
+                  , 'FacilityOpeningTable_Emigration'||A.DPTCNY_SRNG_ATRB_ID AS val
           FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTCNY_MSTR A
-        WHERE A.DPTCNY_ATRB_ID = #{rsrcNo}
+        WHERE A.DPTCNY_SRNG_ATRB_ID = #{rsrcNo}
         UNION ALL
         SELECT 'FacilityOpeningTable_DepartureGateResourceID' AS pName
                   , 'FacilityOpeningTable_DepartureGate Resource ID' AS pFriendlyName
@@ -1187,9 +1211,9 @@
                   , 'FacilityOpeningTable_TransferSecurityControl Resource ID' AS pFriendlyName
                   , 'String' AS vlType
                   , '' AS unitName
-                  , 'FacilityOpeningTable_TransferSecurityControl'||A.TRNST_SCRTY_CNTRL_ATRB_ID AS val
-          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNST_SCRTY_CNTRL_MSTR A
-        WHERE A.TRNST_SCRTY_CNTRL_ATRB_ID = #{rsrcNo}
+                  , 'FacilityOpeningTable_TransferSecurityControl'||A.TRNS_SCSH_EQPMNT_ATRB_ID AS val
+          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNS_SCSH_EQPMNT_MSTR A
+        WHERE A.TRNS_SCSH_EQPMNT_ATRB_ID = #{rsrcNo}
         UNION ALL
         SELECT 'CheckinTypeResourceID' AS pName
                   , 'CheckinType Resource ID' AS pFriendlyName
@@ -1216,7 +1240,7 @@
              , B.PSG_FIX_PARA_CND_VL AS value1
              , A.USER_DEF_1_VL AS value2
              , B.PSG_FIX_PARA_CND_VL AS psgFixParaCndVl
-             , B.VL_TYPE AS vlType
+             , B.VL_TYPE_CD AS vlType
           FROM (
             SELECT A.PSG_DTL_SE_CD, A.INPT_VL, A.USER_DEF_1_VL
               FROM PMOWN.TN_PM_SMLT_PSG_ATRB A
@@ -1224,7 +1248,7 @@
                AND A.PSG_ATRB_CD = #{cd}
             UNION ALL
             SELECT A.PSG_DTL_SE_CD, A.INPT_VL, A.USER_DEF_1_VL
-              FROM PMOWN.TN_PM_SMLT_SHOW_UP_ATRB A
+              FROM PMOWN.TN_PM_SMLT_SHOW_HR_ATRB A
              WHERE A.FIX_ATRB_GROUP_ID = #{rsrcNo}
                AND A.PSG_ATRB_CD = #{cd}
           ) A
@@ -1334,7 +1358,7 @@
         /* CastApiMapper.retrieveCheckInCounterServiceTime(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replaceAll('CCST|CheckinCounterServiceTime', '')"/>
         SELECT CASE WHEN A.ALN_CD = 'Default' THEN '&lt;default&gt;' ELSE A.ALN_CD END AS airline
-             , TO_CHAR(A.AVG_VL) AS serviceTime
+             , TO_CHAR(A.SRVC_HR_AVG_VL) AS serviceTime
              , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_CKNCT_SRVC_MSTR M WHERE M.USE_YN = 'Y' AND M.CKNCT_SRVC_ATRB_ID = #{rsrcNo}) AS lastModified
           FROM PMOWN.TN_PM_SMLT_CKNCT_SRVC_ATRB A
          WHERE A.CKNCT_SRVC_ATRB_ID = #{rsrcNo}
@@ -1347,8 +1371,8 @@
         SELECT CASE WHEN A.ALN_CD = 'Default' THEN '&lt;default&gt;' ELSE A.ALN_CD END AS airlineCode
              , TO_CHAR(A.CKNCT_RT) AS counterShare
              , TO_CHAR(A.CKNCT_VL) AS counterValue
-             , TO_CHAR(A.KOS_RT) AS kioskShare
-             , TO_CHAR(A.KOS_VL) AS kioskValue
+             , TO_CHAR(A.KOSK_RT) AS kioskShare
+             , TO_CHAR(A.KOSK_VL) AS kioskValue
              , TO_CHAR(A.MOBL_RT) AS mobileShare
              , TO_CHAR(A.MOBL_VL) AS mobileValue
              , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_CKNCT_TYPE_MSTR M WHERE M.USE_YN = 'Y' AND M.CKNCT_TYPE_ATRB_ID = #{rsrcNo}) AS lastModified
@@ -1397,12 +1421,12 @@
                        THEN '1899-12-30T' || TO_CHAR(TO_DATE(B.OPER_END_1_HR || '00', 'HH24:MI:SS'),'HH24:MI:SS') || '.000'
                        ELSE '1899-12-30T23:59:00.000'
                        END, ' ', '') AS endTime
-             , NVL(A.SD_DR, ' ') AS sideDoor
-             , NVL(A.FCLT_RCG, ' ') AS facialRecognition
+             , NVL(A.SPECL_DPTGT_YN, ' ') AS sideDoor
+             , NVL(A.FCLT_CERT_CD, ' ') AS facialRecognition
              , TO_CHAR(A.FCLTY_CNT) AS currentNumberofLanes
              , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_MSTR M WHERE M.USE_YN = 'Y' AND M.DPTGT_ATRB_ID = #{rsrcNo}) AS lastModified
-          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB A
-         CROSS JOIN (SELECT REPLACE(NVL((SELECT DEP_ARR_YMD FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB WHERE SCHDL_ATRB_GROUP_ID = #{rsrcNo} GROUP BY DEP_ARR_YMD), #{baseYmd}), '/', '') AS EXCN_YMD FROM DUAL) D
+          FROM PMOWN.TN_PM_SMLT_FCLTY_ENTGT_DPTGT A
+         CROSS JOIN (SELECT REPLACE(NVL((SELECT DEP_ARR_YMD FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB WHERE SCHDL_ATRB_ID = #{rsrcNo} GROUP BY DEP_ARR_YMD), #{baseYmd}), '/', '') AS EXCN_YMD FROM DUAL) D
           LEFT OUTER JOIN (<include refid="dplOperHrRows"/>) B
             ON A.OPER_BGNG_HM IS NULL
            AND A.TMNL_ID = B.TMNL_ID
@@ -1418,11 +1442,11 @@
         <bind name="rsrcNo" value="resourceID.replaceAll('FOTE|FacilityOpeningTable_Emigration', '')"/>
         SELECT A.TMNL_ID AS terminal
              , A.FCLT_SE_CD || 'G' || A.GATE_NO AS location
-             , CASE WHEN A.DPTCNY_TYPE_CD = '1' THEN 'Normal' WHEN A.DPTCNY_TYPE_CD = '2' THEN 'Automatic' ELSE '' END AS immigrationType
+             , CASE WHEN A.DPTCNY_SRNG_TYPE_CD = '1' THEN 'Normal' WHEN A.DPTCNY_SRNG_TYPE_CD = '2' THEN 'Automatic' ELSE '' END AS immigrationType
              , TO_CHAR(A.FCLTY_CNT) AS currentNumberofLanes
-             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTCNY_MSTR M WHERE M.USE_YN = 'Y' AND M.DPTCNY_ATRB_ID = #{rsrcNo}) AS lastModified
+             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTCNY_MSTR M WHERE M.USE_YN = 'Y' AND M.DPTCNY_SRNG_ATRB_ID = #{rsrcNo}) AS lastModified
           FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTCNY_ATRB A
-         WHERE A.DPTCNY_ATRB_ID = #{rsrcNo}
+         WHERE A.DPTCNY_SRNG_ATRB_ID = #{rsrcNo}
          ORDER BY A.TMNL_ID, A.GATE_NO, A.FCLT_SE_CD
     </select>
 
@@ -1451,16 +1475,16 @@
                        THEN '1899-12-30T' || TO_CHAR(TO_DATE(B.OPER_END_1_HR || '00', 'HH24:MI:SS'),'HH24:MI:SS') || '.000'
                        ELSE '1899-12-30T23:59:00.000'
                        END, ' ', '') AS endTime
-             , CASE WHEN A.PSPRT LIKE '%,%' THEN '&quot;' ELSE '' END || A.PSPRT || CASE WHEN A.PSPRT LIKE '%,%' THEN '&quot;' ELSE '' END AS passport
-             , CASE WHEN A.ENTCNY_TYPE_CD = '1' THEN 'Normal' WHEN A.ENTCNY_TYPE_CD = '2' THEN 'Automatic' ELSE '' END AS immigrationType
+             , CASE WHEN A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD LIKE '%,%' THEN '&quot;' ELSE '' END || A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD || CASE WHEN A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD LIKE '%,%' THEN '&quot;' ELSE '' END AS passport
+             , CASE WHEN A.ENTCNY_TYPE_ID = '1' THEN 'Normal' WHEN A.ENTCNY_TYPE_ID = '2' THEN 'Automatic' ELSE '' END AS immigrationType
              , TO_CHAR(A.FCLTY_CNT) AS currentNumberofLanes
-             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_ENTCNY_MSTR M WHERE M.USE_YN = 'Y' AND M.ENTCNY_ATRB_ID = #{rsrcNo}) AS lastModified
+             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_ENTCNY_MSTR M WHERE M.USE_YN = 'Y' AND M.ENTCNY_SRNG_ATRB_ID = #{rsrcNo}) AS lastModified
           FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_ENTCNY_ATRB A
          INNER JOIN (<include refid="dplOperHrRows"/>) B
             ON A.TMNL_ID = B.TMNL_ID
            AND A.FCLT_SE_CD = B.FCLT_SE_CD
            AND A.FCLTY_TYPE_ID = B.FCLTY_TYPE_ID
-         WHERE A.ENTCNY_ATRB_ID = #{rsrcNo}
+         WHERE A.ENTCNY_SRNG_ATRB_ID = #{rsrcNo}
          ORDER BY A.TMNL_ID, A.FCLT_SE_CD, A.FCLTY_TYPE_ID, B.PRD_SN, B.ELMNT_SN
     </select>
 
@@ -1470,9 +1494,9 @@
         SELECT A.TMNL_ID AS terminal
              , A.FCLT_SE_CD || 'G' || A.GATE_NO AS location
              , TO_CHAR(A.FCLTY_CNT) AS currentNumberofLanes
-             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_MSTR M WHERE M.USE_YN = 'Y' AND M.SCRTY_CNTRL_ATRB_ID = #{rsrcNo}) AS lastModified
-          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_ATRB A
-         WHERE A.SCRTY_CNTRL_ATRB_ID = #{rsrcNo}
+             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_MSTR M WHERE M.USE_YN = 'Y' AND M.SCSH_EQPMNT_ATRB_ID = #{rsrcNo}) AS lastModified
+          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_ATRB A
+         WHERE A.SCSH_EQPMNT_ATRB_ID = #{rsrcNo}
          ORDER BY A.TMNL_ID, A.FCLT_SE_CD, A.GATE_NO
     </select>
 
@@ -1503,8 +1527,8 @@
                        ELSE '1899-12-30T23:59:00.000'
                        END, ' ', '') AS endTime
              , TO_CHAR(A.FCLTY_CNT) AS currentNumberofLanes
-             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNST_SCRTY_CNTRL_MSTR M WHERE M.USE_YN = 'Y' AND M.TRNST_SCRTY_CNTRL_ATRB_ID = #{rsrcNo}) AS lastModified
-          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNST_SCRTY_CNTRL_ATRB A
+             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNS_SCSH_EQPMNT_MSTR M WHERE M.USE_YN = 'Y' AND M.TRNS_SCSH_EQPMNT_ATRB_ID = #{rsrcNo}) AS lastModified
+          FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_TRNS_SCSH_EQPMNT_ATRB A
          INNER JOIN (
             SELECT TMNL_ID, FCLT_SE_CD, FCLTY_TYPE_ID, PRD_SN, ELMNT_SN, BGNG_YMD, END_YMD, OPER_BGNG_1_HR, OPER_END_1_HR
               FROM DPL
@@ -1517,7 +1541,7 @@
             ON A.TMNL_ID = B.TMNL_ID
            AND A.FCLT_SE_CD = B.FCLT_SE_CD
            AND A.FCLTY_TYPE_ID = B.FCLTY_TYPE_ID
-         WHERE A.TRNST_SCRTY_CNTRL_ATRB_ID = #{rsrcNo}
+         WHERE A.TRNS_SCSH_EQPMNT_ATRB_ID = #{rsrcNo}
            <!-- 시작 = 종료(미운영 0000~0000)는 길이 0 구간이라 CAST 가 결과 없이 끝난다 -->
            AND NVL(B.OPER_BGNG_1_HR, '0000') != NVL(B.OPER_END_1_HR, '2359')
          ORDER BY A.TMNL_ID, A.FCLT_SE_CD, A.FCLTY_TYPE_ID, B.PRD_SN, B.ELMNT_SN
@@ -1527,37 +1551,37 @@
         /* CastApiMapper.retrieveRptProfHrGroupCntrl(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replaceAll('RPTG|ReportingProfilesTimeGroups', '')"/>
         SELECT TO_CHAR(A.SCHDL_HR) AS scheduledHour
-             , A.GROUP_NM AS groupName
-             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_RPT_STNG_HR_GROUP_MSTR M WHERE M.USE_YN = 'Y' AND M.RPT_STNG_ATRB_ID = #{rsrcNo}) AS lastModified
-          FROM PMOWN.TN_PM_SMLT_RPT_STNG_HR_GROUP_ATRB A
-         WHERE A.RPT_STNG_ATRB_ID = #{rsrcNo}
-         ORDER BY A.SCHDL_HR, A.GROUP_NM
+             , A.RPT_TMZN_GROUP_NM AS groupName
+             , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_RPT_TMZN_GROUP_MSTR M WHERE M.USE_YN = 'Y' AND M.RPT_TMZN_GROUP_ATRB_ID = #{rsrcNo}) AS lastModified
+          FROM PMOWN.TN_PM_SMLT_RPT_TMZN_GROUP_ATRB A
+         WHERE A.RPT_TMZN_GROUP_ATRB_ID = #{rsrcNo}
+         ORDER BY A.SCHDL_HR, A.RPT_TMZN_GROUP_NM
     </select>
 
     <select id="retrieveWhatIfCntrl" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto">
         /* CastApiMapper.retrieveWhatIfCntrl(CastReqGetResourceDto dto) */
     -- 상태와 관계없이 전체 요청을 내보낸다. CAST 가 돌려보낸 상태 목록에 없는 요청은 삭제되므로 여기서 거르면 진행 중인 요청이 지워진다.
     -- 빈 칸은 ' ' 로 채운다 (Java 가 컬럼마다 행 값을 이어 붙인다).
-    SELECT NVL(SMLT_REQ_ID,' ') AS whatIfRunId
-         , NVL(MDL_RSRC_ID,' ') AS model
+    SELECT NVL(SMLT_DMND_ID,' ') AS whatIfRunId
+         , NVL(SMLT_MDL_ID,' ') AS model
          , NVL(FLT_SCHDL_RSRC_ID,' ') AS fs
-         , NVL(CKNCT_ALCTN_RSRC_ID,' ') AS ca
-         , NVL(SBD_CNTRL_ALCTN_ID,' ') AS sbd
+         , NVL(RSRC_ALTMNT_CKNCT_ID,' ') AS ca
+         , NVL(RSRC_ALTMNT_SBD_ID,' ') AS sbd
          , NVL(PRPT_STNG_RSRC_ID,' ') AS ps
-         , NVL(FCLTY_OPNG_DPTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableDepartureGate
-         , NVL(FCLTY_OPNG_DPTCNY_RSRC_ID,' ') AS facilityOpeningTableEmigration
-         , NVL(FCLTY_OPNG_ENTCNY_RSRC_ID,' ') AS facilityOpeningTableImmigration
-         , NVL(FCLTY_OPNG_SCRTY_CNTRL_RSRC_ID,' ') AS facilityOpeningTableSecurityControl
-         , NVL(FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID,' ') AS facilityOpeningTableTransferSecurityControl
-         , NVL(CKNCT_SRVC_HR_RSRC_ID,' ') AS checkinCounterServiceTime
-         , NVL(CHKN_TYPE_RSRC_ID,' ') AS checkinType
-         , NVL(RPT_STNG_ATRB_ID,' ') AS rptStngId
-         , NVL(SMLT_REQ_ID,' ') AS simulationResultSuffix
-         , NVL(SMLT_STTS,' ') AS status
+         , NVL(FCLTY_OPER_DPTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableDepartureGate
+         , NVL(FCLTY_OPER_DPTCNY_RSRC_ID,' ') AS facilityOpeningTableEmigration
+         , NVL(FCLTY_OPER_ENTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableImmigration
+         , NVL(FCLTY_OPER_SCSH_EQPMNT_ID,' ') AS facilityOpeningTableSecurityControl
+         , NVL(FCLTY_OPER_TRNS_SCSH_EQPMNT_ID,' ') AS facilityOpeningTableTransferSecurityControl
+         , NVL(CKNCT_SRVC_ID,' ') AS checkinCounterServiceTime
+         , NVL(CHKN_TYPE_ID,' ') AS checkinType
+         , NVL(RPT_TMZN_GROUP_ATRB_ID,' ') AS rptStngId
+         , NVL(SMLT_DMND_ID,' ') AS simulationResultSuffix
+         , NVL(SMLT_STTS_CD,' ') AS status
          , NVL(TO_CHAR(NVL(LAST_MDFCN_DT,FRST_REG_DT),'YYYY-MM-DD"T"HH24:MI:SS'),' ') AS lastChange
          , TO_CHAR(SYSDATE, 'YYYY-MM-DD"T"HH24:MI:SS') AS lastModified
       FROM PMOWN.TN_PM_SMLT_USER_MSTR
-     ORDER BY SMLT_REQ_ID
+     ORDER BY SMLT_DMND_ID
     </select>
 
     <!-- ===================== 시뮬레이션 결과 저장 (REQ_SetResource) ===================== -->
@@ -1576,26 +1600,23 @@
              (  SMLT_ID
               , SMLT_MDL_SN
               , SMLT_NM
-              , SMLT_TYPE
+              , SMLT_TYPE_CD
               , CRTR_DT
               , EXCN_YMD
               , TMNL_ID
-              , SLF_ID
-              , PRNT_ID
               , FLT_SCHDL_RSRC_ID
               , BAG_ALCTN_RSRC_ID
               , CKNCT_ALCTN_RSRC_ID
-              , PRPT_SET_RSRC_ID
-              , MDL_RSRC_ID
+              , PRPT_STNG_RSRC_ID
+              , SMLT_MDL_ID
               , EXCN_ID
-              , CKNCT_SRVC_HR_RSRC_ID
-              , CHKN_TYPE_RSRC_ID
-              , FCLTY_OPNG_DPTCNY_SRNG_RSRC_ID
-              , FCLTY_OPNG_EMI_RSRC_ID
-              , FCLTY_OPNG_IMMI_RSRC_ID
-              , FCLTY_OPNG_SCRTY_CNTRL_RSRC_ID
-              , FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID
-              , SBD_CNTRL_ALCTN_ID
+              , CKNCT_SRVC_ID
+              , CKNCT_TYPE_MNG_RSRC_ID
+              , FCLTY_OPER_DPTCNY_SRNG_RSRC_ID
+              , FCLT_OPER_DPTCNY_RSRC_ID
+              , FCLTY_OPER_ENTCNY_SRNG_RSRC_ID
+              , FCLTY_OPER_SCSH_EQPMNT_ID
+              , SBD_RSRC_ID
               , PLAN_BGNG_DT
               , PLAN_END_DT
               , SMLT_BGNG_DT
@@ -1613,8 +1634,6 @@
               , NVL(#{excnYmd}, substr(replace(replace(#{startTime},'T',' '),'-',''),1,8))
               -- 사용자 실행이면 요청의 터미널을 따른다. 일일은 예전대로 P01
               , NVL(#{tmnlId}, 'P01')
-              , #{selfID}
-              , #{parentID}
               , #{flightScheduleResourceID}
               , #{bagAllocationResourceID}
               , #{checkInAllocationResourceID}
@@ -1627,7 +1646,6 @@
               , #{facilityOpeningTableEmigrationResourceID}
               , #{facilityOpeningTableImmigrationResourceID}
               , #{facilityOpeningTableSecurityControlResourceID}
-              , #{facilityOpeningTableTransferSecurityControlResourceID}
               , #{sbdCounterAllocationResourceID}
               , substr(replace(#{startTime},'T',' '),1,19)
               , substr(replace(#{stopTime},'T',' '),1,19)
@@ -1648,7 +1666,7 @@
             , SMLT_EXCN_DT
             , SMLT_ACTL_DT
             , PSG_FCLT_CD
-            , REL_EVENT_CD
+            , REL_EVENT_CNT
             , WTNG_PSG_CNT
             , TRNST_PSG_CNT
             , AVG_PRCS_HR
@@ -1704,7 +1722,8 @@
             , FRST_REG_DT)
     SELECT
                 #{smltId}
-              , (SELECT NVL(MAX(SMLT_SN),0) + 1 FROM PMOWN.TN_PM_SMLT_RSLT_DTL_REG_EXCL WHERE SMLT_ID = #{smltId})
+              -- SMLT_SN 은 VARCHAR2(10)이라 문자 비교('9' > '10')를 피하려고 숫자로 바꿔 채번한다
+              , (SELECT TO_CHAR(NVL(MAX(TO_NUMBER(SMLT_SN)),0) + 1) FROM PMOWN.TN_PM_SMLT_RSLT_DTL_REG_EXCL WHERE SMLT_ID = #{smltId})
               , #{psgFcltDesc}
               , 'CAST'
               , #{loginIpAddr}
@@ -1759,51 +1778,63 @@
     <update id="updateWhatIfDefinitionTableStts" parameterType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto">
         /* CastApiMapper.updateWhatIfDefinitionTable(CastWhatIfCntrlDto dto) */
         UPDATE PMOWN.TN_PM_SMLT_USER_MSTR
-        SET    SMLT_STTS = #{status}
-             , EXCT_DT = CASE
+        SET    SMLT_STTS_CD = #{status}
+             , SMLT_EXCN_DT = CASE
                            WHEN #{status} = 'Executing' THEN CURRENT_TIMESTAMP
-                            ELSE EXCT_DT
+                            ELSE SMLT_EXCN_DT
                          END
-             , END_DT = CASE
+             , SMLT_END_DT = CASE
                            WHEN #{status} IN ('Finished', 'Failed', 'Cancelled') THEN CURRENT_TIMESTAMP
-                           ELSE END_DT
+                           ELSE SMLT_END_DT
                         END
              , LAST_MDFR_ID = 'SYSTEM'
              , LAST_MDFR_IP_ADDR = #{loginIpAddr}
              , LAST_MDFCN_DT = CURRENT_TIMESTAMP
-        WHERE SMLT_REQ_ID = #{whatIfRunId}
-        AND SMLT_STTS = #{fromStatus}
+        WHERE SMLT_DMND_ID = #{whatIfRunId}
+        AND SMLT_STTS_CD = #{fromStatus}
     </update>
 
     <select id="checkWhatIfIdList" parameterType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto" resultType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto">
         /* CastApiMapper.checkWhatIfIdList(CastWhatIfCntrlDto dto) */
-    SELECT SMLT_REQ_ID AS whatIfRunId
-         , SMLT_STTS AS status
+    SELECT SMLT_DMND_ID AS whatIfRunId
+         , SMLT_STTS_CD AS status
       FROM PMOWN.TN_PM_SMLT_USER_MSTR
     </select>
 
     <delete id="deleteWhatIfDefinitionTable">
         DELETE FROM PMOWN.TN_PM_SMLT_USER_MSTR
-        WHERE SMLT_REQ_ID = #{whatIfRunId}
+        WHERE SMLT_DMND_ID = #{whatIfRunId}
     </delete>
 
     <select id="retrieveUserReqByFsRsrcId" resultType="aoms.pm.cast.dto.UserSmltReqDto">
         /* CastApiMapper.retrieveUserReqByFsRsrcId(String fltSchdlRsrcId) */
-        SELECT *
-        FROM PMOWN.TN_PM_SMLT_USER_MSTR
-        WHERE FLT_SCHDL_RSRC_ID = #{fltSchdlRsrcId}
+        SELECT U.SMLT_DMND_ID AS SMLT_REQ_ID, U.SMLT_ID, U.EXCN_YMD,
+               U.SMLT_MDL_ID AS MDL_RSRC_ID, U.FLT_SCHDL_RSRC_ID,
+               U.RSRC_ALTMNT_CKNCT_ID AS CKNCT_ALCTN_RSRC_ID, U.RSRC_ALTMNT_SBD_ID AS SBD_CNTRL_ALCTN_ID,
+               U.PRPT_STNG_RSRC_ID,
+               U.FCLTY_OPER_DPTCNY_SRNG_RSRC_ID AS FCLTY_OPNG_DPTCNY_SRNG_RSRC_ID,
+               U.FCLTY_OPER_DPTCNY_RSRC_ID AS FCLTY_OPNG_DPTCNY_RSRC_ID,
+               U.FCLTY_OPER_ENTCNY_SRNG_RSRC_ID AS FCLTY_OPNG_ENTCNY_RSRC_ID,
+               U.FCLTY_OPER_SCSH_EQPMNT_ID AS FCLTY_OPNG_SCRTY_CNTRL_RSRC_ID,
+               U.FCLTY_OPER_TRNS_SCSH_EQPMNT_ID AS FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID,
+               U.CKNCT_SRVC_ID AS CKNCT_SRVC_HR_RSRC_ID, U.CHKN_TYPE_ID AS CHKN_TYPE_RSRC_ID,
+               U.RPT_TMZN_GROUP_ATRB_ID AS RPT_STNG_ATRB_ID, U.SMLT_STTS_CD AS SMLT_STTS,
+               U.WTNG_REG_DT AS QUEUE_DT, U.SMLT_EXCN_DT AS EXCT_DT, U.SMLT_END_DT AS END_DT, U.ERR_MSG_CN AS ERR_MSG,
+               U.FRST_RGTR_ID, U.FRST_RGTR_IP_ADDR, U.FRST_REG_DT, U.LAST_MDFR_ID, U.LAST_MDFR_IP_ADDR, U.LAST_MDFCN_DT
+        FROM PMOWN.TN_PM_SMLT_USER_MSTR U
+        WHERE U.FLT_SCHDL_RSRC_ID = #{fltSchdlRsrcId}
     </select>
 
     <update id="updateUserReqFinished" parameterType="aoms.pm.cast.dto.UserSmltReqDto">
         /* CastApiMapper.updateUserReqFinished(UserSmltReqDto dto) */
         UPDATE PMOWN.TN_PM_SMLT_USER_MSTR
-        SET    SMLT_STTS = 'Finished'
-             , END_DT = CURRENT_TIMESTAMP
+        SET    SMLT_STTS_CD = 'Finished'
+             , SMLT_END_DT = CURRENT_TIMESTAMP
              , LAST_MDFR_ID = 'CAST'
              , LAST_MDFR_IP_ADDR = #{loginIpAddr}
              , LAST_MDFCN_DT = CURRENT_TIMESTAMP
-        WHERE SMLT_REQ_ID = #{smltReqId}
-        AND SMLT_STTS IN ('New', 'Executing', 'Finished')
+        WHERE SMLT_DMND_ID = #{smltReqId}
+        AND SMLT_STTS_CD IN ('New', 'Executing', 'Finished')
     </update>
 
     <!-- ===================== 기준일자 ===================== -->

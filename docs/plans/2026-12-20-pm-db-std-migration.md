@@ -10,7 +10,7 @@ DA가 PM 테이블·컬럼 표준화를 끝내고 `PM_DB현행화.xlsx`(시트 `
 |---|---|---|
 | 1단계 | 검사 도구 + `CastConfigMapper`, `CastApiLogMapper`, `CastFcltWtngRsltMapper` | 완료 |
 | 2단계 | `CastSmltMapper`, `CastExecutionMapper` | 완료 |
-| 3단계 | `CastApiMapper` | 대기 |
+| 3단계 | `CastApiMapper` | 완료 |
 | 4단계 | `CastUserSmltMapper`, `CastFltPsgMapper`, `CastDepMapper`, `CastChknMapper` | 대기 |
 | 5단계 | `CastDsbdMapper`, `CastResourceConditionMapper`, `CastSmltExcnRptMapper` + 마감 | 대기 |
 
@@ -224,3 +224,22 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
     - 대기 요청 삭제: `deleteWaitingUserSmlt`.
     - 리소스 번호 할당: `reserveRsrcNo`(`kind`=`FS`, `PS` 모두).
     - 실행 리소스 참조: `retrieveExecutionResources`(일일·사용자 실행 각각), `retrievePropertySetRequest`(PS500~998 사용자 PropertySet 렌더링).
+- 2026-12-20 3단계 완료.
+  - **수정**: `CastApiMapper.xml`이 0건이다(수정 전 126건: COLUMN 112, TABLE 14). 리소스 조회 → What-If 제어 → 결과 저장 순서로 묶음마다 도구를 돌렸다. 전체는 183건이 남았다(COLUMN 139, NOTNULL 29, TABLE 15, 4·5단계 Mapper만 남음). XML 형식 검사, `${}` 검사, `git diff --check`를 통과했다. statement id, `parameterType`, `resultType`, `<choose test>` 문자열은 바뀌지 않았다. `#{}`는 `insertSimSet`에서 계획대로 `#{selfID}`, `#{parentID}`, `#{facilityOpeningTableTransferSecurityControlResourceID}` 3개만 빠졌다.
+  - **`--labels HEAD` 1건(의도된 변경)**: `retrieveUserReqByFsRsrcId`의 `SELECT *`를 컬럼 나열로 바꿨다(§3-6). 도구가 잡지 않은 곳이라 직접 찾았다. 목록과 라벨은 2단계 `CastExecutionMapper.retrievePropertySetRequest`와 같다.
+  - **처리 방식**:
+    - 사용자 FS(`retrieveFlightSchedule`의 `otherwise`)는 안쪽 `SELECT A.*`를 바깥이 쓰는 컬럼 나열로 바꿨다. `ALN_TYPE_CD AS ALN_CTGRY`, `SMLT_GATE_TYPE_CD AS GATE_TYPE`로 라벨을 맞췄다.
+    - `FRST_BAG_INPUT_DT`, `LAST_BAG_INPUT_DT`는 같은 안쪽 SELECT에서 `TO_TIMESTAMP(col, 'YYYYMMDDHH24MI') AS 구컬럼`으로 바꿨다. 바깥 `TO_CHAR(…, 'YYYY-MM-DD"T"HH24:MI":00.000"')`와 `= ''` 비교는 그대로다. 4단계 저장 형식도 `YYYYMMDDHH24MI`로 맞춰야 한다(매핑표 §C-5).
+    - `insertSimResultDtlRegExcl`의 `SMLT_SN` 채번은 `TO_CHAR(NVL(MAX(TO_NUMBER(SMLT_SN)),0) + 1)`로 바꿨다.
+    - `insertSimSet`은 삭제 3개 컬럼과 VALUES 짝을 뺐다. `FCLTY_OPNG_EMI_RSRC_ID`는 `FCLT_OPER_DPTCNY_RSRC_ID`, `FCLTY_OPNG_IMMI_RSRC_ID`는 `FCLTY_OPER_ENTCNY_SRNG_RSRC_ID`로 넣는다(2단계 조회와 같은 매핑). STNG의 `CKNCT_ALCTN_RSRC_ID`는 이름이 같아 그대로 둔다.
+    - `retrievePropertySetSvc`의 인라인 뷰 `VL_TYPE`(SRVC_ATRB)은 라벨과 이름이 같아 도구가 잡지 못했다. `VL_TYPE_CD AS VL_TYPE`로 직접 고쳤다.
+    - 리소스 CSV 열 별칭(camelCase)과 바깥 쿼리의 인라인 뷰 라벨 참조(`Y.CHKN_TYPE_DTL_INFO`, `AA.VL_TYPE` 등)는 그대로 둔다.
+  - **도구 한계(4·5단계 참고)**: 도구는 `SELECT *`·`A.*`를 잡지 않는다. 단계마다 `rg -n 'SELECT\s+(\w+\.)?\*' <대상 Mapper>`로 확인한다.
+  - **차단 항목**: `SMLT_DMND_ID VARCHAR2(8)`(매핑표 §C-1). `CastApiMapper`는 USER_MSTR을 ID로 조회·수정·삭제만 하고 INSERT는 하지 않는다. INSERT는 4단계 `CastUserSmltMapper.insertUserReq`에 있다.
+  - **실제 DB 확인 필요**(백엔드 환경):
+    - 리소스 목록: `retrieveResourceInformation`(`GenericTable`의 보안검색·환승보안검색·리포팅 시간그룹, 사용자 FS·CA·SBD 존재 여부).
+    - 사용자 리소스 발행: `retrieveFlightSchedule`(FS002~, `baggageT1`·`baggageT2` 형식), `retrieveCounterAllocation`(CA002~와 환승 체크인 행), `retrieveSelfCheckInCountAndBagDrop`(SBD002~).
+    - PropertySet: `retrievePropertySetSvc`, `retrievePropertySetPax`, `retrievePropertySetPaxDtl`, `retrievePropertySetId`.
+    - GenericTable: `retrieveCheckInCounterServiceTime`, `retrieveCheckinType`, `retrieveFcltyOpngTblDptg`, `retrieveFcltyOpngTblEmig`, `retrieveFcltyOpngTblImmig`(`passport` 따옴표), `retrieveFcltyOpngTblScrtyCntrl`, `retrieveFcltyOpngTblTrnstScrtyCntrl`, `retrieveRptStngHrGroupCntrl`.
+    - What-If: `retrieveWhatIfCntrl`, `updateWhatIfDefinitionTableStts`, `checkWhatIfIdList`, `deleteWhatIfDefinitionTable`, `retrieveUserReqByFsRsrcId`, `updateUserReqFinished`.
+    - 결과 저장: `insertSimSet`(일일·사용자 실행), `insertSimResultDtl`, `insertSimResultDtlRegExcl`(같은 `SMLT_ID`로 10건 넘게 쌓일 때 채번).
