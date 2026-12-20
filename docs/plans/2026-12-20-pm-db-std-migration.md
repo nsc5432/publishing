@@ -8,7 +8,7 @@ DA가 PM 테이블·컬럼 표준화를 끝내고 `PM_DB현행화.xlsx`(시트 `
 
 | 단계 | 대상 | 상태 |
 |---|---|---|
-| 1단계 | 검사 도구 + `CastConfigMapper`, `CastApiLogMapper`, `CastFcltWtngRsltMapper` | 대기 |
+| 1단계 | 검사 도구 + `CastConfigMapper`, `CastApiLogMapper`, `CastFcltWtngRsltMapper` | 완료 |
 | 2단계 | `CastSmltMapper`, `CastExecutionMapper` | 대기 |
 | 3단계 | `CastApiMapper` | 대기 |
 | 4단계 | `CastUserSmltMapper`, `CastFltPsgMapper`, `CastDepMapper`, `CastChknMapper` | 대기 |
@@ -78,6 +78,14 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
 - **스키마 검사**: `PMOWN.표준테이블 별칭`을 해석해 `별칭.컬럼`이 엑셀의 해당 테이블에 있는지 본다(가능한 범위의 정적 검사). 접두어 없는 컬럼은 FROM 테이블이 하나일 때만 검사한다.
 - **INSERT 검사**: 대상 컬럼 목록에 엑셀의 `NOT NULL`이면서 기본값이 없는 컬럼이 빠졌는지 본다.
 - 결과는 파일, statement id, 행 번호로 출력한다. 0건이면 종료 코드 0이다.
+
+1단계에서 만든 도구의 사용법과 한계는 다음과 같다.
+- 파일을 주지 않으면 `java/mapper/*.xml` 전체를 검사한다. 결과 종류는 `TABLE`, `COLUMN`, `SCHEMA`, `NOTNULL`이다.
+- `--labels HEAD <Mapper…>`: `<select>`마다 최상위 SELECT의 결과 라벨 목록을 기준 리비전과 비교한다(§6-4 보조 검사). 종류는 `LABEL`이다.
+- 별칭은 정의된 괄호(서브쿼리) 범위에서 바깥쪽으로 찾는다. 그래서 같은 문장에서 별칭 A를 PM 테이블과 다른 소유자 테이블에 함께 써도 구분한다. PM 테이블이 아닌 대상(`GOOWN.…`, CTE, 인라인 뷰)의 별칭은 스키마 검사를 하지 않는다.
+- `<sql>` 조각은 그 조각을 include하는 문장들의 테이블을 합쳐서 검사한다. `<choose>` 분기별 테이블은 구분하지 못하므로, 조각 안의 구 컬럼은 "어느 테이블에서는 구 컬럼이고 어느 테이블에도 유효하지 않을 때"만 잡는다.
+- 접두어 없는 컬럼은 문장에 PM 테이블이 하나일 때만 잡는다. 같은 `<select>` 안에서 결과 라벨과 이름이 같은 토큰은 건너뛴다(ORDER BY 라벨 참조).
+- 동적 컬럼 목록(`<include>`)을 쓰는 INSERT는 NOT NULL 검사를 하지 않는다.
 
 ---
 
@@ -162,7 +170,7 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
 2. XML 형식 검사: `python -I -c "import sys,xml.etree.ElementTree as E;[E.parse(f) for f in sys.argv[1:]]" java/mapper/<대상>.xml`
 3. `rg -n '\$\{' --glob '*.xml' java/mapper`에서 주석 줄을 빼고 0건이다.
 4. `git diff`를 검토한다. statement id, `parameterType`, `resultType`, `#{…}` 이름, `<choose test>` 문자열은 바뀌지 않아야 한다. SELECT 라벨이 기존과 같아야 한다.
-   - 보조 검사: 바꾸기 전과 후의 statement별 `AS` 라벨 집합을 비교하는 짧은 스크립트를 scratchpad에 만들어 차이가 없는지 본다.
+   - 보조 검사: `python -I -X utf8 docs/plans/pm-db-std/tools/check_std.py --labels HEAD <대상 Mapper>`가 0건이다.
 5. 타입 검사, lint, React 회귀검사는 실행하지 않는다(Mapper XML과 문서만 바뀐다). 커밋 보고에 생략 이유를 적는다.
 6. 실제 DB 확인이 필요한 statement는 §7에 적어 사용자에게 넘긴다.
 
@@ -171,3 +179,30 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
 단계가 끝날 때마다 아래에 날짜, 결과, 다음 단계로 넘길 내용(도구 변경점, 새로 정한 처리 방식, DA 회신 반영 여부, 실제 DB 확인이 필요한 statement)을 적는다.
 
 - 2026-12-20: 계획을 세웠다. 범위는 `java/mapper`만이다. `TN_PM_PSG_WTNG_INFO`는 유지한다. STNG의 `SLF_ID`, `PRNT_ID`, 환승보안검색 리소스는 삭제한다. 한글 컬럼명은 `CKNCT_CLOSE_PRNMNT_DT`로 본다. `BOOTH_NO`는 순번을 문자로 저장한다. 매핑 근거는 기존 DDL(`java/ddl/cast-ddl.sql` 등)과 Mapper SQL, 신규는 엑셀이다. DDL에 없는 테이블(`TN_PM_BDPSG_ANCE_RSLT`, `TN_PM_PSG_PRCS_GRD`, `TN_PM_PSG_DPTCNY_TRNS_PRFMNC`)은 Mapper 사용 컬럼과 엑셀을 직접 대조했고 바뀌는 컬럼이 없다.
+- 2026-12-20 1단계 완료.
+  - **도구**: `docs/plans/pm-db-std/tools/check_std.py`를 만들었다. 사용법과 한계는 §4에 있다. 일부러 틀린 SQL을 넣은 시험 Mapper로 확인했다. 서브쿼리의 다른 소유자 별칭, 구 컬럼, 없는 컬럼, INSERT NOT NULL 누락, UPDATE SET 오류를 모두 잡았다.
+  - **기준선**(수정 전 `java/mapper` 전체): 509건(COLUMN 417, NOTNULL 40, TABLE 52, SCHEMA 0). NOTNULL은 모두 구 컬럼명 때문에 생긴 것으로, 컬럼을 바꾸면 사라진다.
+
+    | Mapper | 건수 | Mapper | 건수 |
+    |---|---|---|---|
+    | CastApiMapper | 126 | CastDepMapper | 27 |
+    | CastConfigMapper | 104 | CastResourceConditionMapper | 19 |
+    | CastUserSmltMapper | 69 | CastFltPsgMapper | 18 |
+    | CastExecutionMapper | 38 | CastFcltWtngRsltMapper | 15 |
+    | CastSmltMapper | 36 | CastSmltExcnRptMapper | 10 |
+    | CastChknMapper | 32 | CastDsbdMapper | 8 |
+    | | | CastApiLogMapper | 7 |
+
+  - **수정**: 대상 3개 파일이 0건이고 `--labels HEAD`도 0건이다. 전체는 383건이 남았다(COLUMN 319, NOTNULL 29, TABLE 35). XML 형식 검사와 `${}` 검사를 통과했다. statement id, `parameterType`, `resultType`, `#{}` 이름, `<choose test>` 문자열은 바뀌지 않았다.
+  - **처리 방식**:
+    - `retrieveAplyHstryListBySet`은 `TN_PM_SMLT_ATRB_APLCN_STNG S`를 `APLCN_STNG_SN`으로 INNER JOIN해 `SRC_/TGT_FIX_ATRB_GROUP_ID`를 채운다. 세트 이력과 상세 이력에는 같은 `sourceId`와 `BASE_FIX_ATRB_GROUP_ID`가 들어가므로(`CastConfigServiceImpl` 383·421행) 값이 같다.
+    - `insertAplyHstry`에서 두 컬럼과 VALUES의 `#{srcFixAtrbGroupId}`, `#{tgtFixAtrbGroupId}`를 뺐다. DTO 필드는 그대로 둔다.
+    - `insertAplyHstryDtl`이 `COL_NM`에 넣는 `#{columnNm}` 값은 §2 결정대로 구 이름(`KOS_RT` 등) 논리 키를 그대로 저장한다.
+    - `CastFcltWtngRsltMapper.retrieveFcltWtngRsltList`는 원래 별칭 없이 컬럼명이 라벨이었다. 바뀐 6개 컬럼에만 `AS 구컬럼`을 붙였다.
+  - **2단계 이후 참고**: `TN_PM_SMLT_FCLTY_ENTGT_DPTGT`(구 `FCLTY_OPNG_DPTGT_ATRB`)와 `SCSH_EQPMNT_ATRB`는 `CastResourceConditionMapper`, `CastSmltExcnRptMapper`, `CastDsbdMapper`에도 나온다(5단계 대상).
+  - **실제 DB 확인 필요**(백엔드 환경):
+    - Cast 설정: 카테고리 복제(`insertFromGroup`), 값 수정(`updateAtrbValue`), 운영 반영(`insertAplySetHstry`, `insertAplyHstry`, `insertAplyHstryDtl`).
+    - 이력: 이력 조회(`retrieveAplySetHstryList`, `retrieveAplyHstryListBySet`, `retrieveAplyHstryDtlList`), 되돌리기(`updateAplySetHstryCancel`, `updateAplyHstryCancelBySet`).
+    - 체크인 유형 시트의 `KOS_RT`, `SRVC_HR` 값 수정과 서비스 시트의 `VL_TYPE` 수정.
+    - CAST 로그: 설정 조회(`retrieveSettings`)와 저장(`insertLog`).
+    - 10분 대기 결과: 적재(`insertFcltWtngRsltList`)와 조회(`retrieveFcltWtngRsltList`).

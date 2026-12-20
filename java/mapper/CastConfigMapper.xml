@@ -75,7 +75,7 @@
     <sql id="cfgTable">
         <choose>
             <when test='sheetCd == "PSG_ATRB"'>PMOWN.TN_PM_SMLT_PSG_ATRB</when>
-            <when test='sheetCd == "SHOW_UP_ATRB"'>PMOWN.TN_PM_SMLT_SHOW_UP_ATRB</when>
+            <when test='sheetCd == "SHOW_UP_ATRB"'>PMOWN.TN_PM_SMLT_SHOW_HR_ATRB</when>
             <when test='sheetCd == "SRVC_ATRB"'>PMOWN.TN_PM_SMLT_SRVC_ATRB</when>
             <when test='sheetCd == "CKNCT_TYPE_ATRB"'>PMOWN.TN_PM_SMLT_CKNCT_TYPE_ATRB</when>
         </choose>
@@ -166,12 +166,12 @@
             <when test='columnNm == "MIN_VL"'>MIN_VL</when>
             <when test='columnNm == "MAX_VL"'>MAX_VL</when>
             <when test='columnNm == "DSTB_MAX_VL"'>DSTB_MAX_VL</when>
-            <when test='columnNm == "VL_TYPE"'>VL_TYPE</when>
+            <when test='columnNm == "VL_TYPE"'>VL_TYPE_CD</when>
             <when test='columnNm == "VRFC_FNC_ID"'>VRFC_FNC_ID</when>
             <when test='columnNm == "CKNCT_RT"'>CKNCT_RT</when>
-            <when test='columnNm == "KOS_RT"'>KOS_RT</when>
+            <when test='columnNm == "KOS_RT"'>KOSK_RT</when>
             <when test='columnNm == "MOBL_RT"'>MOBL_RT</when>
-            <when test='columnNm == "SRVC_HR"'>SRVC_HR</when>
+            <when test='columnNm == "SRVC_HR"'>SRVC_HR_VL</when>
         </choose>
     </sql>
 
@@ -182,12 +182,12 @@
             <when test='columnNm == "MIN_VL"'>A.MIN_VL</when>
             <when test='columnNm == "MAX_VL"'>A.MAX_VL</when>
             <when test='columnNm == "DSTB_MAX_VL"'>A.DSTB_MAX_VL</when>
-            <when test='columnNm == "VL_TYPE"'>A.VL_TYPE</when>
+            <when test='columnNm == "VL_TYPE"'>A.VL_TYPE_CD</when>
             <when test='columnNm == "VRFC_FNC_ID"'>A.VRFC_FNC_ID</when>
             <when test='columnNm == "CKNCT_RT"'>A.CKNCT_RT</when>
-            <when test='columnNm == "KOS_RT"'>A.KOS_RT</when>
+            <when test='columnNm == "KOS_RT"'>A.KOSK_RT</when>
             <when test='columnNm == "MOBL_RT"'>A.MOBL_RT</when>
-            <when test='columnNm == "SRVC_HR"'>A.SRVC_HR</when>
+            <when test='columnNm == "SRVC_HR"'>A.SRVC_HR_VL</when>
         </choose>
     </sql>
 
@@ -198,12 +198,12 @@
             <when test='columnNm == "MIN_VL"'>B.MIN_VL</when>
             <when test='columnNm == "MAX_VL"'>B.MAX_VL</when>
             <when test='columnNm == "DSTB_MAX_VL"'>B.DSTB_MAX_VL</when>
-            <when test='columnNm == "VL_TYPE"'>B.VL_TYPE</when>
+            <when test='columnNm == "VL_TYPE"'>B.VL_TYPE_CD</when>
             <when test='columnNm == "VRFC_FNC_ID"'>B.VRFC_FNC_ID</when>
             <when test='columnNm == "CKNCT_RT"'>B.CKNCT_RT</when>
-            <when test='columnNm == "KOS_RT"'>B.KOS_RT</when>
+            <when test='columnNm == "KOS_RT"'>B.KOSK_RT</when>
             <when test='columnNm == "MOBL_RT"'>B.MOBL_RT</when>
-            <when test='columnNm == "SRVC_HR"'>B.SRVC_HR</when>
+            <when test='columnNm == "SRVC_HR"'>B.SRVC_HR_VL</when>
         </choose>
     </sql>
 
@@ -215,10 +215,10 @@
             NVL(A.INPT_VL, ' ') AS INPT_VL,
             NVL(P.PSG_FIX_PARA_CD_NM, ' ') AS ATRB_CD_NM,
             NVL(D.PSG_FIX_PARA_CD_NM, ' ') AS DTL_SE_CD_NM,
-            NVL(D.VL_TYPE, 'String') AS CATALOG_VL_TYPE,
+            NVL(D.VL_TYPE_CD, 'String') AS CATALOG_VL_TYPE,
             NVL(D.PSG_FIX_PARA_CND_TYPE_CD, ' ') AS CND_TYPE_CD,
             NVL(D.PSG_FIX_PARA_CND_VL, ' ') AS CND_VL,
-            NVL(D.PRE_PRCS_YN, 'N') AS PRE_PRCS_YN
+            NVL(D.BFHD_PRCS_YN, 'N') AS PRE_PRCS_YN
         FROM <include refid="cfgTable"/> A
         JOIN PMOWN.TN_PM_SMLT_PSG_FIX_PARA_CD P
             ON P.PSG_FIX_PARA_CD = A.PSG_ATRB_CD
@@ -257,7 +257,7 @@
             NVL(A.MIN_VL, 0) AS MIN_VL,
             NVL(A.MAX_VL, 0) AS MAX_VL,
             NVL(A.DSTB_MAX_VL, 0) AS DSTB_MAX_VL,
-            NVL(A.VL_TYPE, ' ') AS VL_TYPE,
+            NVL(A.VL_TYPE_CD, ' ') AS VL_TYPE,
             NVL(A.SWTC_FNC_ID, ' ') AS SWTC_FNC_ID,
             NVL(A.VRFC_FNC_ID, ' ') AS VRFC_FNC_ID,
             A.FCLTY_SE_CD AS ATRB_CD_NM,
@@ -280,9 +280,9 @@
             A.ALN_CD AS ATRB_CD,
             ' ' AS DTL_SE_CD,
             NVL(TO_CHAR(A.CKNCT_RT), ' ') AS CKNCT_RT,
-            NVL(TO_CHAR(A.KOS_RT), ' ')   AS KOS_RT,
+            NVL(TO_CHAR(A.KOSK_RT), ' ')   AS KOS_RT,
             NVL(TO_CHAR(A.MOBL_RT), ' ')   AS MOB_RT,
-            NVL(TO_CHAR(A.SRVC_HR), ' ')  AS SRVC_HR,
+            NVL(TO_CHAR(A.SRVC_HR_VL), ' ')  AS SRVC_HR,
             A.ALN_CD AS ATRB_CD_NM,
             ' ' AS DTL_SE_CD_NM,
             'Number' AS CATALOG_VL_TYPE,
@@ -376,21 +376,21 @@
     <select id="retrieveAplyHstrySn" resultType="long">
         /* CastConfigMapper.retrieveAplyHstrySn */
         <!-- 001 FOR UPDATE 잠금 안에서만 호출한다. 잠금 없이 부르면 동시 반영이 같은 번호를 받는다 -->
-        SELECT NVL(MAX(A.APLY_SN), 0) + 1
-        FROM PMOWN.TH_PM_SMLT_ATRB_APLY_HSTRY A
+        SELECT NVL(MAX(A.APLCN_SN), 0) + 1
+        FROM PMOWN.TN_PM_SMLT_ATRB_APLCN A
     </select>
 
     <select id="retrieveAplySetSn" resultType="long">
         /* CastConfigMapper.retrieveAplySetSn */
-        SELECT NVL(MAX(A.APLY_SET_SN), 0) + 1
-        FROM PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY A
+        SELECT NVL(MAX(A.APLCN_STNG_SN), 0) + 1
+        FROM PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG A
     </select>
 
     <insert id="insertAplySetHstry" parameterType="aoms.pm.cast.dto.CastConfigAplySetHstryDto">
         /* CastConfigMapper.insertAplySetHstry */
-        INSERT INTO PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY (
-            APLY_SET_SN, SRC_FIX_ATRB_GROUP_ID, TGT_FIX_ATRB_GROUP_ID, APLY_ROW_CNT,
-            CNCL_YN, FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
+        INSERT INTO PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG (
+            APLCN_STNG_SN, ORGNL_FIX_ATRB_GROUP_ID, TRGT_FIX_ATRB_GROUP_ID, APLCN_ROW_CNT,
+            CNL_YN, FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         ) VALUES (
             #{aplySetSn}, #{srcFixAtrbGroupId}, #{tgtFixAtrbGroupId}, 0,
             'N', #{loginUserId}, #{loginIpAddr}, CURRENT_TIMESTAMP
@@ -399,31 +399,27 @@
 
     <update id="updateAplySetRowCnt">
         /* CastConfigMapper.updateAplySetRowCnt */
-        UPDATE PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY
-        SET APLY_ROW_CNT = #{aplyRowCnt}
-        WHERE APLY_SET_SN = #{aplySetSn}
+        UPDATE PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG
+        SET APLCN_ROW_CNT = #{aplyRowCnt}
+        WHERE APLCN_STNG_SN = #{aplySetSn}
     </update>
 
     <insert id="insertAplyHstry" parameterType="aoms.pm.cast.dto.CastConfigAplyHstryDto">
         /* CastConfigMapper.insertAplyHstry */
-        INSERT INTO PMOWN.TH_PM_SMLT_ATRB_APLY_HSTRY (
-            APLY_SN,
-            APLY_SET_SN,
-            SRC_FIX_ATRB_GROUP_ID,
-            TGT_FIX_ATRB_GROUP_ID,
+        INSERT INTO PMOWN.TN_PM_SMLT_ATRB_APLCN (
+            APLCN_SN,
+            APLCN_STNG_SN,
             TMNL_ID,
             TBL_NM,
-            SHEET_NM,
-            APLY_ROW_CNT,
-            CNCL_YN,
+            SHET_NM,
+            APLCN_ROW_CNT,
+            CNL_YN,
             FRST_RGTR_ID,
             FRST_RGTR_IP_ADDR,
             FRST_REG_DT
         ) VALUES (
             #{aplySn},
             #{aplySetSn},
-            #{srcFixAtrbGroupId},
-            #{tgtFixAtrbGroupId},
             #{tmnlId},
             #{tblNm},
             #{sheetNm},
@@ -437,8 +433,8 @@
 
     <insert id="insertAplyHstryDtl">
         /* CastConfigMapper.insertAplyHstryDtl */
-        INSERT INTO PMOWN.TH_PM_SMLT_ATRB_APLY_HSTRY_DTL (
-            APLY_SN, ATRB_CD, DTL_SE_CD, COLUMN_NM, BEF_VL, AFT_VL,
+        INSERT INTO PMOWN.TN_PM_SMLT_ATRB_APLCN_DTL (
+            APLCN_SN, SMLT_ATRB_CD, DTL_SE_CD, COL_NM, CHG_BFR_VL, CHG_AFTR_VL,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         )
         <foreach collection="valueColumnList" item="columnNm" separator=" UNION ALL ">
@@ -469,98 +465,100 @@
     <select id="retrieveAplyHstryDtlList" resultType="aoms.pm.cast.dto.CastConfigAplyHstryDtlDto">
         /* CastConfigMapper.retrieveAplyHstryDtlList */
         SELECT
-            A.APLY_SN AS APLY_SN,
-            A.ATRB_CD AS ATRB_CD,
+            A.APLCN_SN AS APLY_SN,
+            A.SMLT_ATRB_CD AS ATRB_CD,
             A.DTL_SE_CD AS DTL_SE_CD,
-            A.COLUMN_NM AS COLUMN_NM,
-            A.BEF_VL AS BEF_VL,
-            A.AFT_VL AS AFT_VL
-        FROM PMOWN.TH_PM_SMLT_ATRB_APLY_HSTRY_DTL A
+            A.COL_NM AS COLUMN_NM,
+            A.CHG_BFR_VL AS BEF_VL,
+            A.CHG_AFTR_VL AS AFT_VL
+        FROM PMOWN.TN_PM_SMLT_ATRB_APLCN_DTL A
         WHERE 1 = 1
-        AND A.APLY_SN = #{aplySn}
-        ORDER BY A.ATRB_CD, A.DTL_SE_CD, A.COLUMN_NM
+        AND A.APLCN_SN = #{aplySn}
+        ORDER BY A.SMLT_ATRB_CD, A.DTL_SE_CD, A.COL_NM
     </select>
 
     <select id="retrieveAplySetHstryList" resultType="aoms.pm.cast.dto.CastConfigAplySetHstryDto">
         /* CastConfigMapper.retrieveAplySetHstryList */
         SELECT
-            A.APLY_SET_SN AS APLY_SET_SN,
-            A.SRC_FIX_ATRB_GROUP_ID AS SRC_FIX_ATRB_GROUP_ID,
-            A.TGT_FIX_ATRB_GROUP_ID AS TGT_FIX_ATRB_GROUP_ID,
-            NVL(A.APLY_ROW_CNT, 0) AS APLY_ROW_CNT,
-            NVL(A.CNCL_YN, 'N') AS CNCL_YN,
+            A.APLCN_STNG_SN AS APLY_SET_SN,
+            A.ORGNL_FIX_ATRB_GROUP_ID AS SRC_FIX_ATRB_GROUP_ID,
+            A.TRGT_FIX_ATRB_GROUP_ID AS TGT_FIX_ATRB_GROUP_ID,
+            NVL(A.APLCN_ROW_CNT, 0) AS APLY_ROW_CNT,
+            NVL(A.CNL_YN, 'N') AS CNCL_YN,
             CASE
-                WHEN NVL(A.CNCL_YN, 'N') = 'N'
+                WHEN NVL(A.CNL_YN, 'N') = 'N'
                  AND NOT EXISTS (
                     SELECT 1
-                    FROM PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY N
-                    WHERE N.TGT_FIX_ATRB_GROUP_ID = A.TGT_FIX_ATRB_GROUP_ID
-                    AND NVL(N.CNCL_YN, 'N') = 'N'
-                    AND N.APLY_SET_SN &gt; A.APLY_SET_SN
+                    FROM PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG N
+                    WHERE N.TRGT_FIX_ATRB_GROUP_ID = A.TRGT_FIX_ATRB_GROUP_ID
+                    AND NVL(N.CNL_YN, 'N') = 'N'
+                    AND N.APLCN_STNG_SN &gt; A.APLCN_STNG_SN
                  ) THEN 'Y'
                 ELSE 'N'
             END AS REVERTABLE_YN,
             NVL(TO_CHAR(A.FRST_REG_DT, 'YYYYMMDDHH24MISS'), ' ') AS FRST_REG_DT,
             NVL(A.FRST_RGTR_ID, ' ') AS FRST_RGTR_ID
-        FROM PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY A
-        WHERE A.TGT_FIX_ATRB_GROUP_ID = '001'
-        ORDER BY A.APLY_SET_SN DESC
+        FROM PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG A
+        WHERE A.TRGT_FIX_ATRB_GROUP_ID = '001'
+        ORDER BY A.APLCN_STNG_SN DESC
     </select>
 
     <select id="retrieveAplySetHstryForUpdate" resultType="aoms.pm.cast.dto.CastConfigAplySetHstryDto">
         /* CastConfigMapper.retrieveAplySetHstryForUpdate */
         SELECT
-            A.APLY_SET_SN AS APLY_SET_SN,
-            A.SRC_FIX_ATRB_GROUP_ID AS SRC_FIX_ATRB_GROUP_ID,
-            A.TGT_FIX_ATRB_GROUP_ID AS TGT_FIX_ATRB_GROUP_ID,
-            NVL(A.APLY_ROW_CNT, 0) AS APLY_ROW_CNT,
-            NVL(A.CNCL_YN, 'N') AS CNCL_YN
-        FROM PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY A
-        WHERE A.APLY_SET_SN = #{aplySetSn}
+            A.APLCN_STNG_SN AS APLY_SET_SN,
+            A.ORGNL_FIX_ATRB_GROUP_ID AS SRC_FIX_ATRB_GROUP_ID,
+            A.TRGT_FIX_ATRB_GROUP_ID AS TGT_FIX_ATRB_GROUP_ID,
+            NVL(A.APLCN_ROW_CNT, 0) AS APLY_ROW_CNT,
+            NVL(A.CNL_YN, 'N') AS CNCL_YN
+        FROM PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG A
+        WHERE A.APLCN_STNG_SN = #{aplySetSn}
         FOR UPDATE WAIT 3
     </select>
 
     <select id="retrieveAplyHstryListBySet" resultType="aoms.pm.cast.dto.CastConfigAplyHstryDto">
         /* CastConfigMapper.retrieveAplyHstryListBySet */
         SELECT
-            A.APLY_SN AS APLY_SN,
-            A.APLY_SET_SN AS APLY_SET_SN,
-            A.SRC_FIX_ATRB_GROUP_ID AS SRC_FIX_ATRB_GROUP_ID,
-            A.TGT_FIX_ATRB_GROUP_ID AS TGT_FIX_ATRB_GROUP_ID,
+            A.APLCN_SN AS APLY_SN,
+            A.APLCN_STNG_SN AS APLY_SET_SN,
+            S.ORGNL_FIX_ATRB_GROUP_ID AS SRC_FIX_ATRB_GROUP_ID,
+            S.TRGT_FIX_ATRB_GROUP_ID AS TGT_FIX_ATRB_GROUP_ID,
             NVL(A.TMNL_ID, ' ') AS TMNL_ID,
             NVL(A.TBL_NM, ' ') AS TBL_NM,
-            NVL(A.SHEET_NM, ' ') AS SHEET_NM,
-            NVL(A.APLY_ROW_CNT, 0) AS APLY_ROW_CNT,
-            NVL(A.CNCL_YN, 'N') AS CNCL_YN
-        FROM PMOWN.TH_PM_SMLT_ATRB_APLY_HSTRY A
-        WHERE A.APLY_SET_SN = #{aplySetSn}
-        ORDER BY A.APLY_SN
+            NVL(A.SHET_NM, ' ') AS SHEET_NM,
+            NVL(A.APLCN_ROW_CNT, 0) AS APLY_ROW_CNT,
+            NVL(A.CNL_YN, 'N') AS CNCL_YN
+        FROM PMOWN.TN_PM_SMLT_ATRB_APLCN A
+        JOIN PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG S
+            ON S.APLCN_STNG_SN = A.APLCN_STNG_SN
+        WHERE A.APLCN_STNG_SN = #{aplySetSn}
+        ORDER BY A.APLCN_SN
     </select>
 
     <update id="updateAplySetHstryCancel">
         /* CastConfigMapper.updateAplySetHstryCancel */
-        UPDATE PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY A
-        SET CNCL_YN = 'Y',
-            CNCL_DT = CURRENT_TIMESTAMP,
-            CNCL_RGTR_ID = #{loginUserId}
-        WHERE A.APLY_SET_SN = #{aplySetSn}
-        AND A.CNCL_YN = 'N'
+        UPDATE PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG A
+        SET CNL_YN = 'Y',
+            CNL_DT = CURRENT_TIMESTAMP,
+            CNL_PIC_ID = #{loginUserId}
+        WHERE A.APLCN_STNG_SN = #{aplySetSn}
+        AND A.CNL_YN = 'N'
         AND NOT EXISTS (
             SELECT 1
-            FROM PMOWN.TH_PM_SMLT_ATRB_APLY_SET_HSTRY N
-            WHERE N.TGT_FIX_ATRB_GROUP_ID = A.TGT_FIX_ATRB_GROUP_ID
-            AND NVL(N.CNCL_YN, 'N') = 'N'
-            AND N.APLY_SET_SN &gt; A.APLY_SET_SN
+            FROM PMOWN.TN_PM_SMLT_ATRB_APLCN_STNG N
+            WHERE N.TRGT_FIX_ATRB_GROUP_ID = A.TRGT_FIX_ATRB_GROUP_ID
+            AND NVL(N.CNL_YN, 'N') = 'N'
+            AND N.APLCN_STNG_SN &gt; A.APLCN_STNG_SN
         )
     </update>
 
     <update id="updateAplyHstryCancelBySet">
         /* CastConfigMapper.updateAplyHstryCancelBySet */
-        UPDATE PMOWN.TH_PM_SMLT_ATRB_APLY_HSTRY
-        SET CNCL_YN = 'Y',
-            CNCL_DT = CURRENT_TIMESTAMP,
-            CNCL_RGTR_ID = #{loginUserId}
-        WHERE APLY_SET_SN = #{aplySetSn}
-        AND CNCL_YN = 'N'
+        UPDATE PMOWN.TN_PM_SMLT_ATRB_APLCN
+        SET CNL_YN = 'Y',
+            CNL_DT = CURRENT_TIMESTAMP,
+            CNL_PIC_ID = #{loginUserId}
+        WHERE APLCN_STNG_SN = #{aplySetSn}
+        AND CNL_YN = 'N'
     </update>
 </mapper>
