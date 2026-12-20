@@ -11,7 +11,7 @@ DA가 PM 테이블·컬럼 표준화를 끝내고 `PM_DB현행화.xlsx`(시트 `
 | 1단계 | 검사 도구 + `CastConfigMapper`, `CastApiLogMapper`, `CastFcltWtngRsltMapper` | 완료 |
 | 2단계 | `CastSmltMapper`, `CastExecutionMapper` | 완료 |
 | 3단계 | `CastApiMapper` | 완료 |
-| 4단계 | `CastUserSmltMapper`, `CastFltPsgMapper`, `CastDepMapper`, `CastChknMapper` | 대기 |
+| 4단계 | `CastUserSmltMapper`, `CastFltPsgMapper`, `CastDepMapper`, `CastChknMapper` | 완료 |
 | 5단계 | `CastDsbdMapper`, `CastResourceConditionMapper`, `CastSmltExcnRptMapper` + 마감 | 대기 |
 
 상태 값: 대기 → 진행 중 → 완료
@@ -85,7 +85,7 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
 - 별칭은 정의된 괄호(서브쿼리) 범위에서 바깥쪽으로 찾는다. 그래서 같은 문장에서 별칭 A를 PM 테이블과 다른 소유자 테이블에 함께 써도 구분한다. PM 테이블이 아닌 대상(`GOOWN.…`, CTE, 인라인 뷰)의 별칭은 스키마 검사를 하지 않는다.
 - `<sql>` 조각은 그 조각을 include하는 문장들의 테이블을 합쳐서 검사한다. `<choose>` 분기별 테이블은 구분하지 못하므로, 조각 안의 구 컬럼은 "어느 테이블에서는 구 컬럼이고 어느 테이블에도 유효하지 않을 때"만 잡는다.
 - 접두어 없는 컬럼은 문장에 PM 테이블이 하나일 때만 잡는다. 같은 `<select>` 안에서 결과 라벨과 이름이 같은 토큰은 건너뛴다(ORDER BY 라벨 참조).
-- 동적 컬럼 목록(`<include>`)을 쓰는 INSERT는 NOT NULL 검사를 하지 않는다.
+- 동적 컬럼 목록(`<include>`)을 쓰는 INSERT와 `<choose>` 분기마다 대상 테이블을 바꾸는 INSERT(`CastUserSmltMapper.insertRsrcMstr`)는 NOT NULL·스키마 검사를 하지 않는다. 분기 안의 컬럼은 직접 확인한다.
 
 ---
 
@@ -243,3 +243,21 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
     - GenericTable: `retrieveCheckInCounterServiceTime`, `retrieveCheckinType`, `retrieveFcltyOpngTblDptg`, `retrieveFcltyOpngTblEmig`, `retrieveFcltyOpngTblImmig`(`passport` 따옴표), `retrieveFcltyOpngTblScrtyCntrl`, `retrieveFcltyOpngTblTrnstScrtyCntrl`, `retrieveRptStngHrGroupCntrl`.
     - What-If: `retrieveWhatIfCntrl`, `updateWhatIfDefinitionTableStts`, `checkWhatIfIdList`, `deleteWhatIfDefinitionTable`, `retrieveUserReqByFsRsrcId`, `updateUserReqFinished`.
     - 결과 저장: `insertSimSet`(일일·사용자 실행), `insertSimResultDtl`, `insertSimResultDtlRegExcl`(같은 `SMLT_ID`로 10건 넘게 쌓일 때 채번).
+- 2026-12-20 4단계 완료.
+  - **수정**: 대상 4개 파일이 0건이다(수정 전 146건: COLUMN 107, NOTNULL 29, TABLE 10). `--labels HEAD`도 0건이다. 전체는 37건이 남았다(COLUMN 32, TABLE 5, 5단계 Mapper만 남음. NOTNULL은 0건). XML 형식 검사, `${}` 검사, `git diff --check`를 통과했다. statement id, `parameterType`, `resultType`, `#{}` 이름, `<choose test>` 문자열은 바뀌지 않았다.
+  - **도구 변경**: `insertRsrcMstr`는 `<choose>` 분기마다 대상 테이블과 컬럼 목록 앞부분이 달라서 첫 분기만 컬럼 목록으로 읽혀 NOTNULL 오탐 2건이 났다. 컬럼 목록 안에 다른 `PMOWN.` 테이블이 나오면 `<include>`처럼 판정하지 않게 했다(§4). 이 문장의 `PRCS_STTS_CD` → `SMLT_PRCS_STTS_CD`, 보안검색 마스터 테이블·ID·명 컬럼은 직접 고쳤다.
+  - **처리 방식**:
+    - USER_* 조건 테이블의 `OWNER_USER_ID`, `EXCN_YMD`만 `SMLT_USER_ID`, `TRGT_YMD`로 바꿨다. `insertUserReq`(USER_MSTR)의 `EXCN_YMD`와 `CastChknMapper`의 XML 주석(`STNG.EXCN_YMD`)은 그대로다. 이 4개 Mapper 밖에서 USER_* 조건 테이블을 읽는 곳은 없다.
+    - `retrieveSaveDt`, `hasCurrentConditions`는 UNION ALL의 첫 SELECT에서 `SMLT_USER_ID AS OWNER_USER_ID`, `TRGT_YMD AS EXCN_YMD`로 라벨을 주고, 나머지 SELECT는 물리 컬럼만 바꿨다. 바깥 WHERE는 그대로다. 접두어 없는 다중 테이블이라 도구가 잡지 못하는 곳이다.
+    - 부스: 저장은 `TO_CHAR(#{booth.boothNo})`, 조회는 `TO_NUMBER(A.CKNCT_ID) AS BOOTH_NO`, 정렬은 `TO_NUMBER(A.CKNCT_ID)`다. `insertCknctAtrb`의 `C.BOOTH_NO = B.BOOTH_NO`는 B가 바인드 값(`UserSmltRsrcSnapshotDto.ChknBoothAltmntRow`의 `int`)으로 만든 CTE이고 C는 `CAOWN.TN_CA_CKNCT`의 `ROW_NUMBER`라 숫자끼리 비교한다. USER_CKNCT를 읽지 않으므로 고치지 않았다.
+    - `OPER_BGNG_HOUR`, `OPER_END_HOUR`: 저장은 `LPAD(TO_CHAR(#{x}), 2, '0')`(`'00'`~`'24'`), 조회는 `TO_NUMBER`(DEP는 기존대로 `NVL(…, 0)`)다. 형식은 DA 회신 전 2자리 0 채움이다(매핑표 §C-5). `insertCknctAtrb`, `insertDptgtAtrb`의 `LPAD(B/H.OPER_…_HOUR, …)`는 바인드 CTE라 그대로다.
+    - `insertSchdlAtrbFromDaily`의 `FRST/LAST_BAG_INPUT_DT`는 원천(`CastApiMapper.dailyFlightScheduleRows`의 `ARVL_DT + n/1440`)이 DATE라 `TO_CHAR(…, 'YYYYMMDDHH24MI')`로 저장한다. 3단계 조회의 `TO_TIMESTAMP(…, 'YYYYMMDDHH24MI')`와 형식이 같다. `insertSchdlAtrbFromSrc`는 SCHDL_ATRB끼리 복사라 그대로다.
+    - `insertDptgtAtrb`의 `LANE_RAW`는 표준 테이블을 직접 읽는 곳에서 `T.SPECL_DPTGT_YN AS SD_DR`, `T.FCLT_CERT_CD AS FCLT_RCG`로 라벨을 주고, 같은 SELECT의 `CASE`·`PARTITION BY`는 새 컬럼으로 바꿨다. 바깥 `R.`·`L.` 참조는 그대로다.
+    - `updateSchdlAtrbCknctRange`의 `SELECT A.*`(SCHDL_ATRB)는 MERGE `USING` 안쪽 값이고 바깥은 이름이 바뀌지 않은 컬럼(`ARR_DEP_SE_CD`, `FLTNM`, `DEP_ARR_YMD`, `DEP_ARR_HM`, `ALN_CD`, `TMNL_ID`, `PREDC_HM`)만 읽어서 나열하지 않았다.
+    - `AJMT_MTHD_CD`: 엑셀에도 기본값 `'RATIO'`가 있다(§5.4의 "없어진다"는 틀렸다. 매핑표 비고를 고쳤다). `insertUserFltPsg`, `updateUserFltPsg`는 원래 `'RATIO'`를 넣는다. `insertUserReq`는 `SMLT_STTS_CD`에 `'New'`를 넣는다.
+  - **차단 항목**: `insertUserReq`가 `SMLT_DMND_ID VARCHAR2(8)`에 `WI`+8자리(10자)를 넣으므로 DA가 길이를 늘리기 전에는 사용자 시뮬레이션 요청 등록이 실패한다(매핑표 §C-1).
+  - **실제 DB 확인 필요**(백엔드 환경):
+    - 조건 저장·조회: 체크인(`insertUserChknIslandList`, `insertUserChknBoothAltmntList`, `retrieveUserChknIslandList`, `retrieveUserChknBoothAltmntList`의 부스 순서), 출국장(`insertUserDepList`, `insertUserDepOperHrList`, `retrieveUserDepList`, `retrieveUserDepOperHrList`), 항공편 여객(`insertUserFltPsg`, `updateUserFltPsg`, `retrieveUserFltPsg`, `insertUserFltPsgHourList`, `retrieveUserFltPsgHourList`)과 각 delete. 이관된 기존 시각 값이 `'7'`이어도 `TO_NUMBER`로 읽힌다.
+    - 저장 시각·조건 존재: `retrieveSaveDt`, `hasCurrentConditions`.
+    - 기준값 조회: `CastDepMapper.retrieveScCntList`, `retrieveBaseLaneCntList`, `CastChknMapper.retrieveChknBoothOperList`(사용자 CA 분기).
+    - 실행 등록과 리소스 스냅샷: `insertUserReq`(§C-1 해결 후), `insertRsrcMstr`(5개 `rsrcTable` 분기), `insertSchdlAtrbFromDaily`(`FRST/LAST_BAG_INPUT_DT` 저장 값이 12자리인지), `insertSchdlAtrbFromSrc`, `insertCknctAtrb`, `updateSchdlAtrbCknctRange`, `insertSbdAtrb`, `insertSbdAtrbKiosk`, `insertDptgtAtrb`, `countScrtyCntrlDiffFromDaily`, `insertScrtyCntrlAtrb`.

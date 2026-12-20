@@ -6,13 +6,13 @@
     <select id="retrieveSaveDt" resultType="string">
         /* CastUserSmltMapper.retrieveSaveDt */
         SELECT TO_CHAR(MAX(SAVE_DT), 'YYYYMMDDHH24MISS') FROM (
-            SELECT OWNER_USER_ID, EXCN_YMD, TMNL_ID, NVL(LAST_MDFCN_DT, FRST_REG_DT) AS SAVE_DT
+            SELECT SMLT_USER_ID AS OWNER_USER_ID, TRGT_YMD AS EXCN_YMD, TMNL_ID, NVL(LAST_MDFCN_DT, FRST_REG_DT) AS SAVE_DT
             FROM PMOWN.TN_PM_SMLT_USER_FLT_PSG_AJMT
             UNION ALL
-            SELECT OWNER_USER_ID, EXCN_YMD, TMNL_ID, NVL(LAST_MDFCN_DT, FRST_REG_DT)
+            SELECT SMLT_USER_ID, TRGT_YMD, TMNL_ID, NVL(LAST_MDFCN_DT, FRST_REG_DT)
             FROM PMOWN.TN_PM_SMLT_USER_CHKN_ISL
             UNION ALL
-            SELECT OWNER_USER_ID, EXCN_YMD, TMNL_ID, NVL(LAST_MDFCN_DT, FRST_REG_DT)
+            SELECT SMLT_USER_ID, TRGT_YMD, TMNL_ID, NVL(LAST_MDFCN_DT, FRST_REG_DT)
             FROM PMOWN.TN_PM_SMLT_USER_DPTGT
         )
         WHERE OWNER_USER_ID = #{loginUserId} AND EXCN_YMD = #{ymd} AND TMNL_ID = #{fcltTmnlId}
@@ -20,10 +20,10 @@
 
     <select id="hasCurrentConditions" resultType="int">
         SELECT COUNT(*) FROM (
-            SELECT OWNER_USER_ID, EXCN_YMD, TMNL_ID, 'CHKN' AS AREA_CD
+            SELECT SMLT_USER_ID AS OWNER_USER_ID, TRGT_YMD AS EXCN_YMD, TMNL_ID, 'CHKN' AS AREA_CD
             FROM PMOWN.TN_PM_SMLT_USER_CHKN_ISL
             UNION ALL
-            SELECT OWNER_USER_ID, EXCN_YMD, TMNL_ID, 'DEP' AS AREA_CD
+            SELECT SMLT_USER_ID, TRGT_YMD, TMNL_ID, 'DEP' AS AREA_CD
             FROM PMOWN.TN_PM_SMLT_USER_DPTGT
         )
         WHERE OWNER_USER_ID = #{scope.loginUserId} AND EXCN_YMD = #{scope.ymd} AND TMNL_ID = #{scope.fcltTmnlId} AND AREA_CD = #{area}
@@ -32,24 +32,24 @@
     <insert id="insertUserReq" parameterType="aoms.pm.cast.dto.UserSmltReqDto">
         /* CastUserSmltMapper.insertUserReq */
         INSERT INTO PMOWN.TN_PM_SMLT_USER_MSTR (
-            SMLT_REQ_ID,
+            SMLT_DMND_ID,
             SMLT_ID,
             EXCN_YMD,
-            MDL_RSRC_ID,
+            SMLT_MDL_ID,
             FLT_SCHDL_RSRC_ID,
-            CKNCT_ALCTN_RSRC_ID,
-            SBD_CNTRL_ALCTN_ID,
+            RSRC_ALTMNT_CKNCT_ID,
+            RSRC_ALTMNT_SBD_ID,
             PRPT_STNG_RSRC_ID,
-            FCLTY_OPNG_DPTCNY_SRNG_RSRC_ID,
-            FCLTY_OPNG_DPTCNY_RSRC_ID,
-            FCLTY_OPNG_ENTCNY_RSRC_ID,
-            FCLTY_OPNG_SCRTY_CNTRL_RSRC_ID,
-            FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID,
-            CKNCT_SRVC_HR_RSRC_ID,
-            CHKN_TYPE_RSRC_ID,
-            RPT_STNG_ATRB_ID,
-            SMLT_STTS,
-            QUEUE_DT,
+            FCLTY_OPER_DPTCNY_SRNG_RSRC_ID,
+            FCLTY_OPER_DPTCNY_RSRC_ID,
+            FCLTY_OPER_ENTCNY_SRNG_RSRC_ID,
+            FCLTY_OPER_SCSH_EQPMNT_ID,
+            FCLTY_OPER_TRNS_SCSH_EQPMNT_ID,
+            CKNCT_SRVC_ID,
+            CHKN_TYPE_ID,
+            RPT_TMZN_GROUP_ATRB_ID,
+            SMLT_STTS_CD,
+            WTNG_REG_DT,
             FRST_RGTR_ID,
             FRST_RGTR_IP_ADDR,
             FRST_REG_DT
@@ -86,9 +86,9 @@
             <when test='rsrcTable == "CKNCT"'>PMOWN.TN_PM_SMLT_CKNCT_MSTR (CKNCT_ATRB_ID, CKNCT_ATRB_NM,</when>
             <when test='rsrcTable == "SBD"'>PMOWN.TN_PM_SMLT_SBD_MSTR (SBD_ATRB_ID, SBD_ATRB_NM,</when>
             <when test='rsrcTable == "DPTGT"'>PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_MSTR (DPTGT_ATRB_ID, DPTGT_ATRB_NM,</when>
-            <when test='rsrcTable == "SCRTY_CNTRL"'>PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_MSTR (SCRTY_CNTRL_ATRB_ID, SCRTY_CNTRL_ATRB_NM,</when>
+            <when test='rsrcTable == "SCRTY_CNTRL"'>PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_MSTR (SCSH_EQPMNT_ATRB_ID, SCSH_EQPMNT_ATRB_NM,</when>
         </choose>
-            PRCS_STTS_CD, CFMTN_YN, USE_YN,
+            SMLT_PRCS_STTS_CD, CFMTN_YN, USE_YN,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         ) VALUES (
             #{snapshot.rsrcNo},
@@ -101,9 +101,9 @@
     <insert id="insertSchdlAtrbFromDaily" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
         /* CastUserSmltMapper.insertSchdlAtrbFromDaily */
         INSERT INTO PMOWN.TN_PM_SMLT_SCHDL_ATRB (
-            SCHDL_ATRB_GROUP_ID, DOM_INTL_SE_CD, ARR_DEP_SE_CD, TMNL_ID, ALN_CD, ALN_CTGRY,
+            SCHDL_ATRB_ID, DOM_INTL_SE_CD, ARR_DEP_SE_CD, TMNL_ID, ALN_CD, ALN_TYPE_CD,
             FLTNM, DEP_ARR_YMD, DEP_ARR_HM, PREDC_HM, ACTL_HM,
-            ARR_DEP_ARPT_CD, ACST_NO, GATE_NO, GATE_TYPE, ARCFT_STGCP,
+            ARR_DEP_ARPT_CD, ACST_NO, GATE_NO, SMLT_GATE_TYPE_CD, ARCFT_STGCP,
             BDPSG_CNT, TRNS_BDPSG_CNT, CRSL_NO, ARCFT_SUBTYPE_CD, CKNCT_RANGE_CN,
             SLF_CHKN_PSBLTY_YN, IRR_FLT_YN, TDFLT_YN, BUS_NEED_YN, WAYO_ID,
             FRST_BAG_INPUT_DT, LAST_BAG_INPUT_DT,
@@ -129,7 +129,7 @@
             ), 0),
             X.TRANSFERPAX, X.BELT, X.AIRCRAFTTYPE, X.CHECKINRANGE,
             X.SBDAVAILABLE, X.GD_IRR_YN, X.TRIANGLE, X.BUS, X.ARRIVALGATE,
-            X.FRST_BAG_INPUT_DT, X.LAST_BAG_INPUT_DT,
+            TO_CHAR(X.FRST_BAG_INPUT_DT, 'YYYYMMDDHH24MI'), TO_CHAR(X.LAST_BAG_INPUT_DT, 'YYYYMMDDHH24MI'),
             #{loginUserId}, #{loginIpAddr}, CURRENT_TIMESTAMP
         FROM (
             SELECT
@@ -156,9 +156,9 @@
     <insert id="insertSchdlAtrbFromSrc" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
         /* CastUserSmltMapper.insertSchdlAtrbFromSrc */
         INSERT INTO PMOWN.TN_PM_SMLT_SCHDL_ATRB (
-            SCHDL_ATRB_GROUP_ID, DOM_INTL_SE_CD, ARR_DEP_SE_CD, TMNL_ID, ALN_CD, ALN_CTGRY,
+            SCHDL_ATRB_ID, DOM_INTL_SE_CD, ARR_DEP_SE_CD, TMNL_ID, ALN_CD, ALN_TYPE_CD,
             FLTNM, DALY_FLTSH_ID, DEP_ARR_YMD, DEP_ARR_HM, PREDC_HM, ACTL_HM,
-            ARR_DEP_ARPT_CD, ACST_NO, GATE_NO, GATE_TYPE, ARCFT_STGCP,
+            ARR_DEP_ARPT_CD, ACST_NO, GATE_NO, SMLT_GATE_TYPE_CD, ARCFT_STGCP,
             BDPSG_CNT, TRNS_BDPSG_CNT, CRSL_NO, ARCFT_SUBTYPE_CD, CKNCT_RANGE_CN,
             SLF_CHKN_PSBLTY_YN, IRR_FLT_YN, TDFLT_YN, BUS_NEED_YN, WAYO_ID,
             FRST_BAG_INPUT_DT, LAST_BAG_INPUT_DT,
@@ -171,9 +171,9 @@
             </foreach>
         )
         SELECT
-            #{rsrcNo}, A.DOM_INTL_SE_CD, A.ARR_DEP_SE_CD, A.TMNL_ID, A.ALN_CD, A.ALN_CTGRY,
+            #{rsrcNo}, A.DOM_INTL_SE_CD, A.ARR_DEP_SE_CD, A.TMNL_ID, A.ALN_CD, A.ALN_TYPE_CD,
             A.FLTNM, A.DALY_FLTSH_ID, A.DEP_ARR_YMD, A.DEP_ARR_HM, A.PREDC_HM, A.ACTL_HM,
-            A.ARR_DEP_ARPT_CD, A.ACST_NO, A.GATE_NO, A.GATE_TYPE, A.ARCFT_STGCP,
+            A.ARR_DEP_ARPT_CD, A.ACST_NO, A.GATE_NO, A.SMLT_GATE_TYPE_CD, A.ARCFT_STGCP,
             GREATEST(NVL(A.BDPSG_CNT, 0) + ROUND(
                 CASE
                     WHEN A.ARR_DEP_SE_CD = 'D' AND A.DOM_INTL_SE_CD != 'D'
@@ -191,7 +191,7 @@
             A.FRST_BAG_INPUT_DT, A.LAST_BAG_INPUT_DT,
             #{loginUserId}, #{loginIpAddr}, CURRENT_TIMESTAMP
         FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB A
-        WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{srcFltSchdlRsrcId}, 'FS', '')
+        WHERE A.SCHDL_ATRB_ID = REPLACE(#{srcFltSchdlRsrcId}, 'FS', '')
           AND A.ARR_DEP_SE_CD = 'D'
           AND DECODE(A.TMNL_ID, 'P02', 'P01', A.TMNL_ID) IN (<foreach collection="tmnlGrpIdList" item="tmnlGrpId" separator=",">#{tmnlGrpId}</foreach>)
     </insert>
@@ -199,9 +199,9 @@
     <insert id="insertCknctAtrb" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
         /* CastUserSmltMapper.insertCknctAtrb */
         INSERT INTO PMOWN.TN_PM_SMLT_CKNCT_ATRB (
-            SCHDL_ATRB_GROUP_ID, BLCK_ID, TMNL_ID, CKNCT_ID, ALN_CD, DOM_INTL_SE_CD,
-            CRTR_YMD, CHKN_OPEN_PRNMNT_DT, CHKN_CLOSE_PRNMNT_DT, CHKN_TYPE_CD,
-            CHKN_TYPE_DTL_INFO,
+            CKNCT_ATRB_ID, BLCK_ID, TMNL_ID, CKNCT_ID, ALN_CD, DOM_INTL_SE_CD,
+            CRTR_YMD, CKNCT_OPEN_PRNMNT_DT, CKNCT_CLOSE_PRNMNT_DT, CHKN_TYPE_CD,
+            CKNCT_TYPE_DTL_INFO,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         )
         WITH ALTMNT AS (
@@ -292,23 +292,23 @@
                                  , TO_NUMBER(SUBSTR(A.DEP_ARR_HM, 1, 2)) * 60 + TO_NUMBER(SUBSTR(A.DEP_ARR_HM, 3, 2)) AS SCHDL_MIN
                                  , TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 1, 2)) * 60 + TO_NUMBER(SUBSTR(TRIM(A.PREDC_HM), 3, 2)) AS PREDC_MIN
                               FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB A
-                             WHERE A.SCHDL_ATRB_GROUP_ID = #{rsrcNo}
+                             WHERE A.SCHDL_ATRB_ID = #{rsrcNo}
                                AND A.ARR_DEP_SE_CD = 'D'
                           ) D
                       ) S
                   ) F
                   LEFT JOIN PMOWN.TN_PM_SMLT_CKNCT_ATRB C
-                    ON C.SCHDL_ATRB_GROUP_ID = #{rsrcNo}
+                    ON C.CKNCT_ATRB_ID = #{rsrcNo}
                    AND C.TMNL_ID = F.TMNL_GRP_ID
                    AND C.ALN_CD = F.ALN_CD
-                   AND TO_DATE(C.CHKN_OPEN_PRNMNT_DT, 'YYYYMMDDHH24MI') &lt; F.CHKN_END_DT
-                   AND TO_DATE(C.CHKN_CLOSE_PRNMNT_DT, 'YYYYMMDDHH24MI') > F.CHKN_BGN_DT
+                   AND TO_DATE(C.CKNCT_OPEN_PRNMNT_DT, 'YYYYMMDDHH24MI') &lt; F.CHKN_END_DT
+                   AND TO_DATE(C.CKNCT_CLOSE_PRNMNT_DT, 'YYYYMMDDHH24MI') > F.CHKN_BGN_DT
                  GROUP BY F.ARR_DEP_SE_CD, F.FLTNM, F.DEP_ARR_YMD, F.DEP_ARR_HM, SUBSTR(C.CKNCT_ID, 1, 1)
               ) G
              GROUP BY G.ARR_DEP_SE_CD, G.FLTNM, G.DEP_ARR_YMD, G.DEP_ARR_HM
         ) U
         ON (
-                T.SCHDL_ATRB_GROUP_ID = #{rsrcNo}
+                T.SCHDL_ATRB_ID = #{rsrcNo}
             AND T.ARR_DEP_SE_CD = U.ARR_DEP_SE_CD
             AND T.FLTNM = U.FLTNM
             AND T.DEP_ARR_YMD = U.DEP_ARR_YMD
@@ -322,8 +322,8 @@
         /* CastUserSmltMapper.insertSbdAtrb */
         <bind name="baseYmd" value="excnYmd"/>
         INSERT INTO PMOWN.TN_PM_SMLT_SBD_ATRB (
-            SCHDL_ATRB_GROUP_ID, BLCK_ID, TMNL_ID, CKNCT_ID, ALN_CD, DOM_INTL_SE_CD,
-            CRTR_YMD, OPER_BGNG_DT, OPER_END_DT, CHKN_TYPE_CD, CHKN_TYPE_DTL_INFO,
+            SBD_ATRB_ID, BLCK_ID, TMNL_ID, CKNCT_ID, ALN_CD, DOM_INTL_SE_CD,
+            CRTR_YMD, SBD_OPER_BGNG_DT, SBD_OPER_END_DT, CHKN_TYPE_CD, CKNCT_TYPE_DTL_INFO,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         )
         WITH ISL AS (
@@ -372,8 +372,8 @@
     <insert id="insertSbdAtrbKiosk" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
         /* CastUserSmltMapper.insertSbdAtrbKiosk */
         INSERT INTO PMOWN.TN_PM_SMLT_SBD_ATRB (
-            SCHDL_ATRB_GROUP_ID, BLCK_ID, TMNL_ID, CKNCT_ID, ALN_CD, DOM_INTL_SE_CD,
-            CRTR_YMD, OPER_BGNG_DT, OPER_END_DT, CHKN_TYPE_CD, CHKN_TYPE_DTL_INFO,
+            SBD_ATRB_ID, BLCK_ID, TMNL_ID, CKNCT_ID, ALN_CD, DOM_INTL_SE_CD,
+            CRTR_YMD, SBD_OPER_BGNG_DT, SBD_OPER_END_DT, CHKN_TYPE_CD, CKNCT_TYPE_DTL_INFO,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         )
         WITH ISL AS (
@@ -418,9 +418,9 @@
 
     <insert id="insertDptgtAtrb" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
         /* CastUserSmltMapper.insertDptgtAtrb */
-        INSERT INTO PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB (
-            DPTGT_ATRB_ID, FCLTY_OPNG_SN, TMNL_ID, FCLT_SE_CD, GATE_NO, SD_DR, FCLT_RCG, FCLTY_TYPE_ID, FCLTY_CNT,
-            OPER_BGNG_HM, OPER_END_HM, GNRL_SRCH_CNTOM, SMART_PASS_SRCH_CNTOM,
+        INSERT INTO PMOWN.TN_PM_SMLT_FCLTY_ENTGT_DPTGT (
+            DPTGT_ATRB_ID, FCLTY_OPNG_SN, TMNL_ID, FCLT_SE_CD, GATE_NO, SPECL_DPTGT_YN, FCLT_CERT_CD, FCLTY_TYPE_ID, FCLTY_CNT,
+            OPER_BGNG_HM, OPER_END_HM, GNRL_SCSH_EQPMNT_CNT, SMTPS_SCSH_EQPMNT_CNT,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         )
         WITH DPTGT AS (
@@ -441,22 +441,22 @@
             <!-- CAST 는 SD × FR 조합별 레인 블록을 쓰므로 001 행 구조를 틀로 삼고, 입력 수량을 FR 그룹 안에서 001 레인 비율로 나눈다 -->
             SELECT
                 D.TMNL_ID, D.DPTGT_NO, D.GNRL_SRCH_CNTOM, D.SMART_PASS_SRCH_CNTOM,
-                T.FCLT_SE_CD, T.FCLTY_TYPE_ID, T.SD_DR, T.FCLT_RCG,
-                CASE T.FCLT_RCG
+                T.FCLT_SE_CD, T.FCLTY_TYPE_ID, T.SPECL_DPTGT_YN AS SD_DR, T.FCLT_CERT_CD AS FCLT_RCG,
+                CASE T.FCLT_CERT_CD
                     WHEN 'Y' THEN NVL(D.SMART_PASS_SRCH_CNTOM, 0)
                     WHEN 'N' THEN NVL(D.GNRL_SRCH_CNTOM, 0)
                     ELSE 0
                 END * NVL(
-                    NVL(T.FCLTY_CNT, 0) / NULLIF(SUM(NVL(T.FCLTY_CNT, 0)) OVER (PARTITION BY D.TMNL_ID, D.DPTGT_NO, T.FCLT_RCG), 0),
-                    1 / COUNT(*) OVER (PARTITION BY D.TMNL_ID, D.DPTGT_NO, T.FCLT_RCG)
+                    NVL(T.FCLTY_CNT, 0) / NULLIF(SUM(NVL(T.FCLTY_CNT, 0)) OVER (PARTITION BY D.TMNL_ID, D.DPTGT_NO, T.FCLT_CERT_CD), 0),
+                    1 / COUNT(*) OVER (PARTITION BY D.TMNL_ID, D.DPTGT_NO, T.FCLT_CERT_CD)
                 ) AS RAW_CNT,
-                CASE T.FCLT_RCG
+                CASE T.FCLT_CERT_CD
                     WHEN 'Y' THEN NVL(D.SMART_PASS_SRCH_CNTOM, 0)
                     WHEN 'N' THEN NVL(D.GNRL_SRCH_CNTOM, 0)
                     ELSE 0
                 END AS TRGT_CNT
             FROM DPTGT D
-                INNER JOIN PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB T
+                INNER JOIN PMOWN.TN_PM_SMLT_FCLTY_ENTGT_DPTGT T
                     ON  T.DPTGT_ATRB_ID = '001'
                     AND T.OPER_BGNG_HM IS NULL
                     AND T.TMNL_ID = D.TMNL_ID
@@ -511,8 +511,8 @@
         ), DAILY_ROWS AS (
             <!-- 사용자 행은 0대를 만들지 않으므로 001 의 0대 행(닫힌 출국장)도 비교에서 뺀다. 같으면 0대 행이 포함된 001 이 그대로 나간다 -->
             SELECT A.TMNL_ID, A.FCLT_SE_CD, A.GATE_NO, A.FCLTY_CNT
-            FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_ATRB A
-            WHERE A.SCRTY_CNTRL_ATRB_ID = '001'
+            FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_ATRB A
+            WHERE A.SCSH_EQPMNT_ATRB_ID = '001'
             AND A.FCLTY_CNT > 0
         )
         SELECT
@@ -525,8 +525,8 @@
 
     <insert id="insertScrtyCntrlAtrb" parameterType="aoms.pm.cast.dto.UserSmltRsrcSnapshotDto">
         /* CastUserSmltMapper.insertScrtyCntrlAtrb */
-        INSERT INTO PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_ATRB (
-            SCRTY_CNTRL_ATRB_ID, FCLTY_OPNG_SN, TMNL_ID, FCLT_SE_CD, GATE_NO, FCLTY_CNT,
+        INSERT INTO PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_ATRB (
+            SCSH_EQPMNT_ATRB_ID, FCLTY_OPNG_SN, TMNL_ID, FCLT_SE_CD, GATE_NO, FCLTY_CNT,
             FRST_RGTR_ID, FRST_RGTR_IP_ADDR, FRST_REG_DT
         )
         WITH DPTGT AS (

@@ -61,8 +61,8 @@
             NVL(A.AJMT_RT, 0) AS AJMT_RT
         FROM PMOWN.TN_PM_SMLT_USER_FLT_PSG_AJMT A
         WHERE 1 = 1
-        AND A.OWNER_USER_ID = #{loginUserId}
-        AND A.EXCN_YMD = #{ymd}
+        AND A.SMLT_USER_ID = #{loginUserId}
+        AND A.TRGT_YMD = #{ymd}
         AND A.TMNL_ID = #{fcltTmnlId}
     </select>
 
@@ -73,8 +73,8 @@
             NVL(A.AJMT_RT, 0) AS AJMT_RT
         FROM PMOWN.TN_PM_SMLT_USER_FLT_PSG_TMZN_AJMT A
         WHERE 1 = 1
-        AND A.OWNER_USER_ID = #{loginUserId}
-        AND A.EXCN_YMD = #{ymd}
+        AND A.SMLT_USER_ID = #{loginUserId}
+        AND A.TRGT_YMD = #{ymd}
         AND A.TMNL_ID = #{fcltTmnlId}
         ORDER BY A.BGNG_HM
     </select>
@@ -82,9 +82,9 @@
     <insert id="insertUserFltPsg" parameterType="aoms.pm.cast.dto.UserSmltFltPsgSaveDto">
         /* CastFltPsgMapper.insertUserFltPsg */
         INSERT INTO PMOWN.TN_PM_SMLT_USER_FLT_PSG_AJMT (
-            OWNER_USER_ID, EXCN_YMD,
+            SMLT_USER_ID, TRGT_YMD,
             TMNL_ID,
-            AJMT_TYPE_CD,
+            AJMT_MTHD_CD,
             AJMT_RT,
             FRST_RGTR_ID,
             FRST_RGTR_IP_ADDR,
@@ -103,14 +103,14 @@
     <update id="updateUserFltPsg" parameterType="aoms.pm.cast.dto.UserSmltFltPsgSaveDto">
         /* CastFltPsgMapper.updateUserFltPsg */
         UPDATE PMOWN.TN_PM_SMLT_USER_FLT_PSG_AJMT
-        SET AJMT_TYPE_CD = 'RATIO',
+        SET AJMT_MTHD_CD = 'RATIO',
             AJMT_RT = #{ajmtRt},
             LAST_MDFR_ID = #{loginUserId},
             LAST_MDFR_IP_ADDR = #{loginIpAddr},
             LAST_MDFCN_DT = CURRENT_TIMESTAMP
         WHERE 1 = 1
-        AND OWNER_USER_ID = #{loginUserId}
-        AND EXCN_YMD = #{ymd}
+        AND SMLT_USER_ID = #{loginUserId}
+        AND TRGT_YMD = #{ymd}
         AND TMNL_ID = #{fcltTmnlId}
     </update>
 
@@ -118,8 +118,8 @@
         /* CastFltPsgMapper.deleteUserFltPsgHourList */
         DELETE FROM PMOWN.TN_PM_SMLT_USER_FLT_PSG_TMZN_AJMT
         WHERE 1 = 1
-        AND OWNER_USER_ID = #{loginUserId}
-        AND EXCN_YMD = #{ymd}
+        AND SMLT_USER_ID = #{loginUserId}
+        AND TRGT_YMD = #{ymd}
         AND TMNL_ID = #{fcltTmnlId}
     </delete>
 
@@ -128,7 +128,7 @@
         INSERT ALL
         <foreach collection="hourList" item="hour">
         INTO PMOWN.TN_PM_SMLT_USER_FLT_PSG_TMZN_AJMT (
-            OWNER_USER_ID, EXCN_YMD,
+            SMLT_USER_ID, TRGT_YMD,
             TMNL_ID,
             BGNG_HM,
             AJMT_RT,

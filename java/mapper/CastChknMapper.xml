@@ -102,13 +102,13 @@
             <otherwise>
             SELECT
                 A.CKNCT_ID,
-                TO_DATE(A.CHKN_OPEN_PRNMNT_DT, 'YYYYMMDDHH24MI') AS BGN_DT,
-                TO_DATE(A.CHKN_CLOSE_PRNMNT_DT, 'YYYYMMDDHH24MI') AS END_DT
+                TO_DATE(A.CKNCT_OPEN_PRNMNT_DT, 'YYYYMMDDHH24MI') AS BGN_DT,
+                TO_DATE(A.CKNCT_CLOSE_PRNMNT_DT, 'YYYYMMDDHH24MI') AS END_DT
             FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB A
-            WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{cknctAlctnRsrcId}, 'CA', '')
+            WHERE A.CKNCT_ATRB_ID = REPLACE(#{cknctAlctnRsrcId}, 'CA', '')
             AND A.TMNL_ID = #{tmnlId}
-            AND A.CHKN_OPEN_PRNMNT_DT IS NOT NULL
-            AND A.CHKN_CLOSE_PRNMNT_DT IS NOT NULL
+            AND A.CKNCT_OPEN_PRNMNT_DT IS NOT NULL
+            AND A.CKNCT_CLOSE_PRNMNT_DT IS NOT NULL
             </otherwise>
         </choose>
         ) X
@@ -167,13 +167,13 @@
         /* CastChknMapper.retrieveUserChknIslandList */
         SELECT
             A.CHKN_ISL_CD AS ISLAND,
-            NVL(A.BOOTH_CNT, 0) AS BOOTH_CNT,
-            NVL(A.KOS_CNT, 0) AS KIOSK_CNT,
+            NVL(A.CKNCT_CNT, 0) AS BOOTH_CNT,
+            NVL(A.KOSK_CNT, 0) AS KIOSK_CNT,
             NVL(A.SBD_CNT, 0) AS BAG_DROP_CNT
         FROM PMOWN.TN_PM_SMLT_USER_CHKN_ISL A
         WHERE 1 = 1
-        AND A.OWNER_USER_ID = #{loginUserId}
-        AND A.EXCN_YMD = #{ymd}
+        AND A.SMLT_USER_ID = #{loginUserId}
+        AND A.TRGT_YMD = #{ymd}
         AND A.TMNL_ID = #{fcltTmnlId}
         ORDER BY A.CHKN_ISL_CD
     </select>
@@ -182,33 +182,33 @@
         /* CastChknMapper.retrieveUserChknBoothAltmntList */
         SELECT
             A.CHKN_ISL_CD AS ISLAND,
-            A.BOOTH_NO,
+            TO_NUMBER(A.CKNCT_ID) AS BOOTH_NO,
             A.ALN_CD,
-            A.OPER_BGNG_HOUR,
-            A.OPER_END_HOUR
-        FROM PMOWN.TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT A
+            TO_NUMBER(A.OPER_BGNG_HOUR) AS OPER_BGNG_HOUR,
+            TO_NUMBER(A.OPER_END_HOUR) AS OPER_END_HOUR
+        FROM PMOWN.TN_PM_SMLT_USER_CKNCT A
         WHERE 1 = 1
-        AND A.OWNER_USER_ID = #{loginUserId}
-        AND A.EXCN_YMD = #{ymd}
+        AND A.SMLT_USER_ID = #{loginUserId}
+        AND A.TRGT_YMD = #{ymd}
         AND A.TMNL_ID = #{fcltTmnlId}
-        ORDER BY A.CHKN_ISL_CD, A.BOOTH_NO, A.ALTMNT_SN
+        ORDER BY A.CHKN_ISL_CD, TO_NUMBER(A.CKNCT_ID), A.ALTMNT_SN
     </select>
 
     <delete id="deleteUserChknIslandList" parameterType="aoms.pm.cast.dto.UserSmltChknSaveDto">
         /* CastChknMapper.deleteUserChknIslandList */
         DELETE FROM PMOWN.TN_PM_SMLT_USER_CHKN_ISL
         WHERE 1 = 1
-        AND OWNER_USER_ID = #{loginUserId}
-        AND EXCN_YMD = #{ymd}
+        AND SMLT_USER_ID = #{loginUserId}
+        AND TRGT_YMD = #{ymd}
         AND TMNL_ID = #{fcltTmnlId}
     </delete>
 
     <delete id="deleteUserChknBoothAltmntList" parameterType="aoms.pm.cast.dto.UserSmltChknSaveDto">
         /* CastChknMapper.deleteUserChknBoothAltmntList */
-        DELETE FROM PMOWN.TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT
+        DELETE FROM PMOWN.TN_PM_SMLT_USER_CKNCT
         WHERE 1 = 1
-        AND OWNER_USER_ID = #{loginUserId}
-        AND EXCN_YMD = #{ymd}
+        AND SMLT_USER_ID = #{loginUserId}
+        AND TRGT_YMD = #{ymd}
         AND TMNL_ID = #{fcltTmnlId}
     </delete>
 
@@ -217,11 +217,11 @@
         INSERT ALL
         <foreach collection="islandList" item="island">
         INTO PMOWN.TN_PM_SMLT_USER_CHKN_ISL (
-            OWNER_USER_ID, EXCN_YMD,
+            SMLT_USER_ID, TRGT_YMD,
             TMNL_ID,
             CHKN_ISL_CD,
-            BOOTH_CNT,
-            KOS_CNT,
+            CKNCT_CNT,
+            KOSK_CNT,
             SBD_CNT,
             FRST_RGTR_ID,
             FRST_RGTR_IP_ADDR,
@@ -247,11 +247,11 @@
         <foreach collection="islandList" item="island">
             <foreach collection="island.boothList" item="booth">
                 <foreach collection="booth.altmntList" item="altmnt" index="altmntIdx">
-        INTO PMOWN.TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT (
-            OWNER_USER_ID, EXCN_YMD,
+        INTO PMOWN.TN_PM_SMLT_USER_CKNCT (
+            SMLT_USER_ID, TRGT_YMD,
             TMNL_ID,
             CHKN_ISL_CD,
-            BOOTH_NO,
+            CKNCT_ID,
             ALTMNT_SN,
             ALN_CD,
             OPER_BGNG_HOUR,
@@ -263,11 +263,11 @@
             #{loginUserId}, #{ymd},
             #{fcltTmnlId},
             #{island.island},
-            #{booth.boothNo},
+            TO_CHAR(#{booth.boothNo}),
             #{altmntIdx} + 1,
             #{altmnt.alnCd},
-            #{altmnt.operBgngHour},
-            #{altmnt.operEndHour},
+            LPAD(TO_CHAR(#{altmnt.operBgngHour}), 2, '0'),
+            LPAD(TO_CHAR(#{altmnt.operEndHour}), 2, '0'),
             #{loginUserId},
             #{loginIpAddr},
             CURRENT_TIMESTAMP

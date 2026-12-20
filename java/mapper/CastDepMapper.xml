@@ -21,9 +21,9 @@
         SELECT
             A.GATE_NO AS DPTGT_NO,
             A.FCLTY_CNT AS SCSH_CNTOM
-        FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_ATRB A
+        FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_ATRB A
         WHERE 1 = 1
-        AND A.SCRTY_CNTRL_ATRB_ID = REGEXP_REPLACE(#{scRsrcId}, 'FOTSC|FacilityOpeningTable_SecurityControl', '')
+        AND A.SCSH_EQPMNT_ATRB_ID = REGEXP_REPLACE(#{scRsrcId}, 'FOTSC|FacilityOpeningTable_SecurityControl', '')
         AND A.TMNL_ID = #{tmnlId}
         ORDER BY DPTGT_NO
     </select>
@@ -32,9 +32,9 @@
         /* CastDepMapper.retrieveBaseLaneCntList */
         SELECT
             A.GATE_NO AS DPTGT_NO,
-            SUM(CASE WHEN A.FCLT_RCG = 'N' THEN A.FCLTY_CNT ELSE 0 END) AS GNRL_SRCH_CNTOM,
-            SUM(CASE WHEN A.FCLT_RCG = 'Y' THEN A.FCLTY_CNT ELSE 0 END) AS SMART_PASS_SRCH_CNTOM
-        FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB A
+            SUM(CASE WHEN A.FCLT_CERT_CD = 'N' THEN A.FCLTY_CNT ELSE 0 END) AS GNRL_SRCH_CNTOM,
+            SUM(CASE WHEN A.FCLT_CERT_CD = 'Y' THEN A.FCLTY_CNT ELSE 0 END) AS SMART_PASS_SRCH_CNTOM
+        FROM PMOWN.TN_PM_SMLT_FCLTY_ENTGT_DPTGT A
         WHERE 1 = 1
         AND A.DPTGT_ATRB_ID = '001'
         AND A.OPER_BGNG_HM IS NULL
@@ -48,13 +48,13 @@
         SELECT
             A.DPTGT_NO,
             A.OPER_YN AS OPR_YN,
-            NVL(A.SCSH_CNTOM, 0) AS SCSH_CNTOM,
-            NVL(A.GNRL_SRCH_CNTOM, 0) AS GNRL_SRCH_CNTOM,
-            NVL(A.SMART_PASS_SRCH_CNTOM, 0) AS SMART_PASS_SRCH_CNTOM
+            NVL(A.SCSH_EQPMNT_CNT, 0) AS SCSH_CNTOM,
+            NVL(A.GNRL_SCSH_EQPMNT_CNT, 0) AS GNRL_SRCH_CNTOM,
+            NVL(A.SMTPS_SCSH_EQPMNT_CNT, 0) AS SMART_PASS_SRCH_CNTOM
         FROM PMOWN.TN_PM_SMLT_USER_DPTGT A
         WHERE 1 = 1
-        AND A.OWNER_USER_ID = #{loginUserId}
-        AND A.EXCN_YMD = #{ymd}
+        AND A.SMLT_USER_ID = #{loginUserId}
+        AND A.TRGT_YMD = #{ymd}
         AND A.TMNL_ID = #{fcltTmnlId}
         ORDER BY A.DPTGT_NO
     </select>
@@ -63,12 +63,12 @@
         /* CastDepMapper.retrieveUserDepOperHrList */
         SELECT
             A.DPTGT_NO,
-            NVL(A.OPER_BGNG_HOUR, 0) AS OPER_BGNG_HOUR,
-            NVL(A.OPER_END_HOUR, 0) AS OPER_END_HOUR
+            NVL(TO_NUMBER(A.OPER_BGNG_HOUR), 0) AS OPER_BGNG_HOUR,
+            NVL(TO_NUMBER(A.OPER_END_HOUR), 0) AS OPER_END_HOUR
         FROM PMOWN.TN_PM_SMLT_USER_DPTGT_OPER_HR A
         WHERE 1 = 1
-        AND A.OWNER_USER_ID = #{loginUserId}
-        AND A.EXCN_YMD = #{ymd}
+        AND A.SMLT_USER_ID = #{loginUserId}
+        AND A.TRGT_YMD = #{ymd}
         AND A.TMNL_ID = #{fcltTmnlId}
         ORDER BY A.DPTGT_NO, A.OPER_HR_SN
     </select>
@@ -77,8 +77,8 @@
         /* CastDepMapper.deleteUserDepList */
         DELETE FROM PMOWN.TN_PM_SMLT_USER_DPTGT
         WHERE 1 = 1
-        AND OWNER_USER_ID = #{loginUserId}
-        AND EXCN_YMD = #{ymd}
+        AND SMLT_USER_ID = #{loginUserId}
+        AND TRGT_YMD = #{ymd}
         AND TMNL_ID = #{fcltTmnlId}
     </delete>
 
@@ -86,8 +86,8 @@
         /* CastDepMapper.deleteUserDepOperHrList */
         DELETE FROM PMOWN.TN_PM_SMLT_USER_DPTGT_OPER_HR
         WHERE 1 = 1
-        AND OWNER_USER_ID = #{loginUserId}
-        AND EXCN_YMD = #{ymd}
+        AND SMLT_USER_ID = #{loginUserId}
+        AND TRGT_YMD = #{ymd}
         AND TMNL_ID = #{fcltTmnlId}
     </delete>
 
@@ -96,13 +96,13 @@
         INSERT ALL
         <foreach collection="dptgtList" item="dep">
         INTO PMOWN.TN_PM_SMLT_USER_DPTGT (
-            OWNER_USER_ID, EXCN_YMD,
+            SMLT_USER_ID, TRGT_YMD,
             TMNL_ID,
             DPTGT_NO,
             OPER_YN,
-            SCSH_CNTOM,
-            GNRL_SRCH_CNTOM,
-            SMART_PASS_SRCH_CNTOM,
+            SCSH_EQPMNT_CNT,
+            GNRL_SCSH_EQPMNT_CNT,
+            SMTPS_SCSH_EQPMNT_CNT,
             FRST_RGTR_ID,
             FRST_RGTR_IP_ADDR,
             FRST_REG_DT
@@ -128,7 +128,7 @@
         <foreach collection="dptgtList" item="dep">
             <foreach collection="dep.oprTimeList" item="oprTime" index="oprTimeIdx">
         INTO PMOWN.TN_PM_SMLT_USER_DPTGT_OPER_HR (
-            OWNER_USER_ID, EXCN_YMD,
+            SMLT_USER_ID, TRGT_YMD,
             TMNL_ID,
             DPTGT_NO,
             OPER_HR_SN,
@@ -142,8 +142,8 @@
             #{fcltTmnlId},
             #{dep.dptgtNo},
             #{oprTimeIdx} + 1,
-            #{oprTime.operBgngHour},
-            #{oprTime.operEndHour},
+            LPAD(TO_CHAR(#{oprTime.operBgngHour}), 2, '0'),
+            LPAD(TO_CHAR(#{oprTime.operEndHour}), 2, '0'),
             #{loginUserId},
             #{loginIpAddr},
             CURRENT_TIMESTAMP

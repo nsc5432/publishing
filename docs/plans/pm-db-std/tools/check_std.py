@@ -370,8 +370,8 @@ class Checker:
         offset = start
         for part in split_top(s[start:i - 1]):
             w = part.strip()
-            if w.startswith('__INC_'):
-                return  # 동적 컬럼 목록은 판정하지 않는다
+            if w.startswith('__INC_') or re.search(r'\bPMOWN\.', w, re.I):
+                return  # 동적 컬럼 목록(<include>, <choose> 분기별 대상 테이블)은 판정하지 않는다
             if w and re.fullmatch(r'(\w+\.)?\w+', w):
                 cols.append((w.split('.')[-1], offset + part.find(w)))
             offset += len(part) + 1
