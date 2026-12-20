@@ -15,14 +15,14 @@ Cast 설정 백엔드는 `CastConfigController` · `CastConfigServiceImpl` · `C
 
 - 체크인유형도 `TN_PM_SMLT_CKNCT_TYPE_ATRB` 하나에서 관리한다. `CKNCT_TYPE_ATRB_ID` 가 카테고리
   축이며 전처리 결과는 `999`, 운영 기준정보는 `001` 이다. `_PRC` 별도 테이블은 사용하지 않는다.
-- `TN_PM_SMLT_STNG.PRPT_SET_RSRC_ID` 는 CAST 가 결과에 실어 보내는 값을 서버가 **기록만** 하는 칸이다
+- `TN_PM_SMLT_STNG.PRPT_STNG_RSRC_ID` 는 CAST 가 결과에 실어 보내는 값을 서버가 **기록만** 하는 칸이다
   (`CastApiMapper.xml#insertSimSet`). 앱에서 일일 시뮬레이션이 쓸 PropertySet 을 바꿔 지정할 수 없고,
   **`001` 의 내용을 바꾸는 길뿐이다.**
-- 반영 대상 행은 카탈로그 `TN_PM_SMLT_PSG_FIX_PARA_CD.PRE_PRCS_YN = 'Y'` 로 가른다.
+- 반영 대상 행은 카탈로그 `TN_PM_SMLT_PSG_FIX_PARA_CD.BFHD_PRCS_YN = 'Y'` 로 가른다.
   파이프라인에 태스크를 더하면 `java/ddl/2026-09-02-atrb-pre-process.sql` (2) 의 코드 목록도 함께 늘린다.
-- 반영은 `TH_PM_SMLT_ATRB_APLY_HSTRY(_DTL)` 에 **적용 직전 값을 먼저 스냅샷**한 뒤 복사한다.
+- 반영은 `TN_PM_SMLT_ATRB_APLCN(_DTL)` 에 **적용 직전 값을 먼저 스냅샷**한 뒤 복사한다.
   되돌리기는 그 스냅샷을 `updateAtrbValue` 로 되쓴다. 스냅샷을 복사 뒤에 찍으면 되돌릴 값이 이미 덮인다.
-  이력 일련번호(`APLY_SN` · `APLY_SET_SN`)는 시퀀스 없이 `MAX + 1` 이다 (2026-10-28). 채번 전에 `001` 그룹 행을
+  이력 일련번호(`APLCN_SN` · `APLCN_STNG_SN`)는 시퀀스 없이 `MAX + 1` 이다 (2026-10-28). 채번 전에 `001` 그룹 행을
   `retrieveCategoryForUpdate` 로 잠가야 동시 반영이 같은 번호를 받지 않는다.
 - **운영 반영(카테고리→001)이 001 을 갱신하는 유일한 화면 경로다.** 카테고리 바 오른쪽 버튼 하나가
   **T1/T2 전체 설정을 한 번에** 밀고, 반영 세트 아래 시트마다 이력 1건을 남긴다. `999` 를 고르면 구 '전처리 반영'과
@@ -39,4 +39,4 @@ Cast 설정 백엔드는 `CastConfigController` · `CastConfigServiceImpl` · `C
 - **터미널은 그룹이 아니라 속성코드가 가른다.** 전처리 결과가 `999` 하나에 모이므로 T1/T2 가 같은
   `PSG_ATRB_CD` 를 쓰면 뒤엣것이 앞엣것을 지운다. `step5_save.assert_unique_keys` 가 이걸 막는다.
 
-전처리 비교 API의 CastConfigPreProcessDiffDto와 CastConfigPreProcessRowDto는 운영 반영으로 통합하면서 제거했다. 세트 이력 상세의 CastConfigAplySetDetailDto.groupId와 TH_PM_SMLT_ATRB_APLY_HSTRY.GROUP_ID도 제거됐다.
+전처리 비교 API의 CastConfigPreProcessDiffDto와 CastConfigPreProcessRowDto는 운영 반영으로 통합하면서 제거했다. 세트 이력 상세의 CastConfigAplySetDetailDto.groupId와 이력 테이블(현 TN_PM_SMLT_ATRB_APLCN)의 GROUP_ID도 제거됐다.

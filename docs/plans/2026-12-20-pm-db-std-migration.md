@@ -12,7 +12,7 @@ DA가 PM 테이블·컬럼 표준화를 끝내고 `PM_DB현행화.xlsx`(시트 `
 | 2단계 | `CastSmltMapper`, `CastExecutionMapper` | 완료 |
 | 3단계 | `CastApiMapper` | 완료 |
 | 4단계 | `CastUserSmltMapper`, `CastFltPsgMapper`, `CastDepMapper`, `CastChknMapper` | 완료 |
-| 5단계 | `CastDsbdMapper`, `CastResourceConditionMapper`, `CastSmltExcnRptMapper` + 마감 | 대기 |
+| 5단계 | `CastDsbdMapper`, `CastResourceConditionMapper`, `CastSmltExcnRptMapper` + 마감 | 완료 |
 
 상태 값: 대기 → 진행 중 → 완료
 
@@ -261,3 +261,20 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
     - 저장 시각·조건 존재: `retrieveSaveDt`, `hasCurrentConditions`.
     - 기준값 조회: `CastDepMapper.retrieveScCntList`, `retrieveBaseLaneCntList`, `CastChknMapper.retrieveChknBoothOperList`(사용자 CA 분기).
     - 실행 등록과 리소스 스냅샷: `insertUserReq`(§C-1 해결 후), `insertRsrcMstr`(5개 `rsrcTable` 분기), `insertSchdlAtrbFromDaily`(`FRST/LAST_BAG_INPUT_DT` 저장 값이 12자리인지), `insertSchdlAtrbFromSrc`, `insertCknctAtrb`, `updateSchdlAtrbCknctRange`, `insertSbdAtrb`, `insertSbdAtrbKiosk`, `insertDptgtAtrb`, `countScrtyCntrlDiffFromDaily`, `insertScrtyCntrlAtrb`.
+- 2026-12-20 5단계 완료(마감).
+  - **수정**: 대상 3개 파일이 0건이다(수정 전 37건: COLUMN 32, TABLE 5). `java/mapper/*.xml` 18개 전체도 0건이다(기준선 509건). `--labels HEAD`도 0건이다. XML 형식 검사(18개), `${}` 검사, `git diff --check`를 통과했다. statement id, `parameterType`, `resultType`, `#{}` 이름, `<choose test>` 문자열은 바뀌지 않았다.
+  - **변경 없음 확인**: `CastDepHallMapper`, `CastFcltMapper`, `CastMapMapper`, `CastSlfchknMapper`, `UserMapper`는 도구 0건이고, 구 컬럼명 `rg` 보조 검사(§5.2 기록의 패턴)에도 걸리는 곳이 없다.
+  - **처리 방식**:
+    - 세 파일 모두 WHERE·JOIN·식 안의 물리 컬럼과 테이블명만 바꿨다. 결과 라벨은 원래 계산식 별칭(`BGN_DT`, `OPER_BGNG_HOUR`, `GNRL_SRCH_CNTOM` 등)이라 새로 붙인 `AS`는 없다.
+    - `CastResourceConditionMapper.retrieveIslands`의 UNION ALL 두 번째 SELECT(SBD_ATRB)는 `SBD_OPER_BGNG_DT`, `SBD_OPER_END_DT`를 읽고 라벨은 첫 SELECT가 정한다.
+    - 보조 검사에 걸린 `retrieveBooths`의 `ORDER BY BOOTH_NO`는 결과 라벨 참조라 그대로 둔다. `CastSmltExcnRptMapper`의 `SELECT B.*`, `SELECT R.*`는 CTE·인라인 뷰를 읽으므로 그대로 둔다.
+  - **문서 갱신**: `docs/implementation/`의 `cast-config.md`, `cast-integration.md`, `cast-source-data.md`, `congestion.md`, `java-security.md`(`<choose>` 예시 리터럴과 `test` 키 유지 설명), `user-simulation.md`, `wait-results.md`의 테이블·컬럼명을 표준명으로 바꿨다. DTO 계약과 이어지는 곳(`WTNG_PSEC_SUM`, `SMLT_REQ_ID`)에는 라벨 유지를 적었다. `STNG`·`USER_MSTR`의 `EXCN_YMD`는 바뀌지 않으므로 그대로 둔다.
+  - **새로 확인한 영향**: `FcltWtngRsltRowConverter.MAX_METRIC_VALUE`는 12자리(`999_999_999_999L`) 기준이다. 표준 DB는 `NUMBER(10)`이라 10자리를 넘는 값은 Java 검사를 지나 DB 저장에서 실패한다. 10분 구간의 여객 수와 초 합계가 10자리에 이를 가능성은 낮다고 보고 Java는 고치지 않고 매핑표 §B ②(§C-7)로 둔다.
+  - **DA 확인 목록**: §C 7건 모두 회신이 없다. §C-1(`SMLT_DMND_ID` 길이)이 해결되기 전에는 사용자 시뮬레이션 요청 등록이 실패한다.
+  - **실제 DB smoke test**(백엔드 환경, 표준 DDL 적용 후). 단계별 상세 목록은 위 1~4단계 기록에 있고, 아래는 화면 흐름 순서의 핵심 statement다.
+    1. Cast 설정(1단계): `CastConfigMapper.updateAtrbValue` → 운영 반영 `insertAplySetHstry`·`insertAplyHstry`·`insertAplyHstryDtl` → 이력 `retrieveAplyHstryListBySet`(원본·대상 그룹 ID가 채워지는지) → 되돌리기 `updateAplyHstryCancelBySet`.
+    2. 일일 실행과 결과 수신(2·3단계): `CastExecutionMapper.retrieveExecutionResources` → CAST 리소스 발행 `CastApiMapper.retrieveResourceInformation`·`retrieveFcltyOpngTbl*` → 결과 저장 `insertSimSet`·`insertSimResultDtl`·`insertSimResultDtlRegExcl` → `CastFcltWtngRsltMapper.insertFcltWtngRsltList` → 로그 `CastApiLogMapper.insertLog`.
+    3. 요약보기(5단계): `CastDsbdMapper.retrieveSmltIdByYmd`(`Auto`·`WhatIf`) → `retrieveChknAlnAssignmentList`(사용자 CA 분기) → `retrieveScrtyOpenCountList` → `CastFcltWtngRsltMapper.retrieveFcltWtngRsltList`.
+    4. 사용자 시뮬레이션 조건(4·5단계): `CastResourceConditionMapper.retrieveFlightHours`·`retrieveIslands`·`retrieveBooths`·`retrieveGates`·`retrieveDepartureHours` → 조건 저장 `CastUserSmltMapper.insertUserChknBoothAltmntList`·`insertUserDepOperHrList`·`insertUserFltPsg` → 재조회 `retrieveUserChknBoothAltmntList`(부스 순서)·`retrieveSaveDt`.
+    5. 사용자 실행(4·3·2단계, §C-1 해결 후): `CastUserSmltMapper.insertUserReq` → `insertRsrcMstr`·`insertSchdlAtrbFromDaily`(`FRST/LAST_BAG_INPUT_DT` 12자리) → `CastApiMapper.retrieveFlightSchedule`(사용자 FS의 `baggageT1`·`baggageT2`)·`retrieveCounterAllocation`·`retrieveSelfCheckInCountAndBagDrop` → `CastExecutionMapper.retrievePropertySetRequest` → What-If `updateWhatIfDefinitionTableStts`·`updateUserReqFinished`.
+    6. 실행경과 팝업(5단계): `CastSmltExcnRptMapper.retrieveExclFltCnt`·`retrieveExclFltList`(사용자 실행, 출국장 터미널 조건)·`retrieveFltList`·`retrieveChknHourList`(사용자 CA의 2359 → 24시).

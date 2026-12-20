@@ -8,7 +8,7 @@
         FROM PMOWN.TN_PM_SMLT_STNG A
         WHERE 1 = 1
         AND A.EXCN_YMD = #{ymd}
-        AND A.SMLT_TYPE = #{smltType}
+        AND A.SMLT_TYPE_CD = #{smltType}
     </select>
 
     <select id="retrieveLastCalcDt" resultType="java.lang.String">
@@ -394,12 +394,12 @@
             <otherwise>
             SELECT A.CKNCT_ID, A.ALN_CD
             FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB A
-            WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{cknctAlctnRsrcId}, 'CA', '')
+            WHERE A.CKNCT_ATRB_ID = REPLACE(#{cknctAlctnRsrcId}, 'CA', '')
             AND A.TMNL_ID = #{tmnlId}
-            AND A.CHKN_OPEN_PRNMNT_DT IS NOT NULL
-            AND A.CHKN_CLOSE_PRNMNT_DT IS NOT NULL
-            AND TO_DATE(A.CHKN_OPEN_PRNMNT_DT, 'YYYYMMDDHH24MI') &lt;= #{bgnDt}
-            AND TO_DATE(A.CHKN_CLOSE_PRNMNT_DT, 'YYYYMMDDHH24MI') &gt; #{bgnDt}
+            AND A.CKNCT_OPEN_PRNMNT_DT IS NOT NULL
+            AND A.CKNCT_CLOSE_PRNMNT_DT IS NOT NULL
+            AND TO_DATE(A.CKNCT_OPEN_PRNMNT_DT, 'YYYYMMDDHH24MI') &lt;= #{bgnDt}
+            AND TO_DATE(A.CKNCT_CLOSE_PRNMNT_DT, 'YYYYMMDDHH24MI') &gt; #{bgnDt}
             </otherwise>
         </choose>
         )
@@ -432,8 +432,8 @@
             A.GATE_NO AS UNIT_CD,
             COUNT(*) AS TOT_CNT,
             MAX(A.FCLTY_CNT) AS OPR_CNT
-        FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCRTY_CNTRL_ATRB A
-        WHERE A.SCRTY_CNTRL_ATRB_ID = REPLACE(#{scrtyCntrlRsrcId}, 'FacilityOpeningTable_SecurityControl', '')
+        FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_SCSH_EQPMNT_ATRB A
+        WHERE A.SCSH_EQPMNT_ATRB_ID = REPLACE(#{scrtyCntrlRsrcId}, 'FacilityOpeningTable_SecurityControl', '')
         AND A.TMNL_ID = #{tmnlId}
         GROUP BY A.GATE_NO
         ORDER BY UNIT_CD

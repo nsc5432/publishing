@@ -21,7 +21,7 @@
 
 ## 혼잡등급
 
-- 평가시각 `t = hhmm`의 판정값은 `[t−10분, t)` 처리 여객의 가중평균 대기시간 `WTNG_PSEC_SUM / PRCS_PSG_CNT`(초)다. 판정과 정렬은 반올림 전 원값을 사용한다. 관측구간은 `QueueWaitWindow.WINDOW_MIN`을 공유한다.
+- 평가시각 `t = hhmm`의 판정값은 `[t−10분, t)` 처리 여객의 가중평균 대기시간 `WTNG_PSEC_SUM_CNT / PRCS_PSG_CNT`(초)다. DTO 라벨은 기존 이름(`WTNG_PSEC_SUM`)을 유지한다. 판정과 정렬은 반올림 전 원값을 사용한다. 관측구간은 `QueueWaitWindow.WINDOW_MIN`을 공유한다.
 - 기준표 `TN_PM_PSG_PRCS_GRD`의 체크인 `02`, 출국장 `04`는 정수 분 단위다. `CgnGradeScale`은 `[MIN×60, (MAX+1)×60)`으로 환산하고 4등급·연속·0 시작을 검증한다. 기준 부재, 중복, 범위 오류는 조회 실패로 처리한다. 경계값을 하드코딩하지 않는다. [분 단위 기준 적용 SQL](../../java/ddl/2026-10-24-psg-prcs-grd-wait-minute.sql)
 - 체크인은 CC, 출국장은 LGT를 사용한다. SC+SR은 보안검색대 추천·해소에 사용한다. 처리인원 0, 10분 결과 일부 미관측, 자정 경계의 전날 결과 부재, 출국장 대기시간 NULL, 기준 범위를 넘긴 값은 `cgnStatus: null`이다. `toLevelKey`·`toLevelLabel`은 중립 `*--unknown`을 사용한다.
 - 대표 등급은 산정 가능한 시설의 최고 심각도이며 전부 산정 불가면 `null`이다. 카드·알림은 대기시간 내림차순, 산정 불가를 뒤에 두고 동률이면 대기인원 내림차순 → 코드 순이다.

@@ -129,13 +129,13 @@
             <otherwise>
          WHERE B.TMNL_GRP_ID IN (
                 SELECT D.TMNL_ID
-                  FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_DPTGT_ATRB D
+                  FROM PMOWN.TN_PM_SMLT_FCLTY_ENTGT_DPTGT D
                  WHERE D.DPTGT_ATRB_ID = REPLACE(#{depId}, 'FacilityOpeningTable_DepartureGate', '')
                )
            AND NOT EXISTS (
                 SELECT 1
                   FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB S
-                 WHERE S.SCHDL_ATRB_GROUP_ID = REPLACE(#{fsId}, 'FS', '')
+                 WHERE S.SCHDL_ATRB_ID = REPLACE(#{fsId}, 'FS', '')
                    AND S.ARR_DEP_SE_CD = 'D'
                    AND S.FLTNM = B.FLTNM
                    AND S.DEP_ARR_YMD = B.GD_SE_YMD
@@ -187,7 +187,7 @@
                      , A.TRNS_BDPSG_CNT AS TRNS_PSG_CNT
                      , A.CKNCT_RANGE_CN
                   FROM PMOWN.TN_PM_SMLT_SCHDL_ATRB A
-                 WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{fsId}, 'FS', '')
+                 WHERE A.SCHDL_ATRB_ID = REPLACE(#{fsId}, 'FS', '')
                    AND A.ARR_DEP_SE_CD = 'D'
                 </otherwise>
             </choose>
@@ -246,15 +246,15 @@
                      , SUBSTR(A.CKNCT_ID, 1, 1) AS ISLAND
                      , A.CKNCT_ID
                      , A.ALN_CD
-                     , TO_DATE(SUBSTR(A.CHKN_OPEN_PRNMNT_DT, 1, 12), 'YYYYMMDDHH24MI') AS BGN_DT
-                     , CASE WHEN SUBSTR(A.CHKN_CLOSE_PRNMNT_DT, 9, 4) = '2359'
-                            THEN TO_DATE(SUBSTR(A.CHKN_CLOSE_PRNMNT_DT, 1, 8), 'YYYYMMDD') + 1
-                            ELSE TO_DATE(SUBSTR(A.CHKN_CLOSE_PRNMNT_DT, 1, 12), 'YYYYMMDDHH24MI')
+                     , TO_DATE(SUBSTR(A.CKNCT_OPEN_PRNMNT_DT, 1, 12), 'YYYYMMDDHH24MI') AS BGN_DT
+                     , CASE WHEN SUBSTR(A.CKNCT_CLOSE_PRNMNT_DT, 9, 4) = '2359'
+                            THEN TO_DATE(SUBSTR(A.CKNCT_CLOSE_PRNMNT_DT, 1, 8), 'YYYYMMDD') + 1
+                            ELSE TO_DATE(SUBSTR(A.CKNCT_CLOSE_PRNMNT_DT, 1, 12), 'YYYYMMDDHH24MI')
                        END AS END_DT
                   FROM PMOWN.TN_PM_SMLT_CKNCT_ATRB A
-                 WHERE A.SCHDL_ATRB_GROUP_ID = REPLACE(#{caId}, 'CA', '')
-                   AND A.CHKN_OPEN_PRNMNT_DT IS NOT NULL
-                   AND A.CHKN_CLOSE_PRNMNT_DT IS NOT NULL
+                 WHERE A.CKNCT_ATRB_ID = REPLACE(#{caId}, 'CA', '')
+                   AND A.CKNCT_OPEN_PRNMNT_DT IS NOT NULL
+                   AND A.CKNCT_CLOSE_PRNMNT_DT IS NOT NULL
                 </otherwise>
             </choose>
         ),

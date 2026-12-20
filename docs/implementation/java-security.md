@@ -17,10 +17,11 @@ Sparrow SAST 재발 방지 규칙이다. 진단 및 조치 기록은 [SAST 개�
   ```xml
   <choose>
       <when test='sheet == "PSG_ATRB"'>PMOWN.TN_PM_SMLT_PSG_ATRB</when>
-      <when test='sheet == "SHOW_UP_ATRB"'>PMOWN.TN_PM_SMLT_SHOW_UP_ATRB</when>
+      <when test='sheet == "SHOW_UP_ATRB"'>PMOWN.TN_PM_SMLT_SHOW_HR_ATRB</when>
   </choose>
   ```
 
+  `test` 의 키는 논리 키라 테이블 · 컬럼명이 표준명으로 바뀌어도 그대로 두고 리터럴만 바꾼다.
   `test` 의 문자열은 큰따옴표로 감싼다 — OGNL 은 `'A'` 같은 한 글자를 char 로 읽어 String 과 같지 않다고 본다.
 - 점(`.`)으로 이어지는 스키마 · 별칭은 분기 리터럴 안에 같이 쓴다(`PMOWN.TN_…` · `A.INPT_VL`). `A.<include …/>` 처럼
   조각 앞에 두면 `A. INPT_VL` 로 렌더돼 동작하지 않는다. 별칭이 여럿이면 별칭별 조각을 둔다.

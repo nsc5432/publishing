@@ -1,17 +1,17 @@
 # 시설별 10분 대기 결과 저장·조회
 
-CAST 결과 수신 트랜잭션 안에서 실행 · 모델마다 `TN_PM_SMLT_FCLT_WTNG_RSLT`에 10분 기본 통계를 한 번 저장하고,
+CAST 결과 수신 트랜잭션 안에서 실행 · 모델마다 `TN_PM_SMLT_FCLTY_WTNG_RSLT`에 10분 기본 통계를 한 번 저장하고,
 카드 · 맵 · 체크인 상세 · 혼잡해소 팝업 · 출국장 화면의 등급 · 추천 · 해소는 이 통계를 읽는 공통 평가
 `domains/wtng/FcltWtngDay` 하나로 계산한다 ([설계 · 구현](../plans/2026-10-24-fclt-wtng-rslt-db-design.md) §12 · §14).
 
-`TN_PM_SMLT_FCLT_WTNG_RSLT` 는 2026-10-26 컬럼을 줄였다. 시작 대기 · 도착은 앞 행 종료 대기로 도출하고 관측은 `OBSRVN_YN` 만 둔다 ([계획](../plans/2026-10-26-fclt-wtng-rslt-slim.md)).
+`TN_PM_SMLT_FCLTY_WTNG_RSLT`(구 `TN_PM_SMLT_FCLT_WTNG_RSLT`) 는 2026-10-26 컬럼을 줄였다. 시작 대기 · 도착은 앞 행 종료 대기로 도출하고 관측은 `OBSRVN_YN` 만 둔다 ([계획](../plans/2026-10-26-fclt-wtng-rslt-slim.md)).
 
 2026-11-13 구간 키를 `SEC_BGNG_DT`에서 `SEC_END_DT`로 변경했다. 한 행은 `[SEC_END_DT−10분, SEC_END_DT)`이며,
 원천 `SMLT_ACTL_DT`와 같은 구간 종료시각을 저장한다. 평가시각 t의 현재 결과는 `SEC_END_DT = t`,
 앞으로의 `[t, u)` 집계는 종료시각 `(t, u]`를 읽는다. 수신 · 조회를 중지한 상태에서
 `java/ddl/2026-11-13-fclt-wtng-rslt-sec-end.sql`로 기존 시각을 10분 이동하고 새 코드를 배포한다.
 
-이 테이블의 데이터 수치 컬럼은 표본 수 `WTNG_NOCS` 만 `NUMBER(2,0)`, 나머지 11개는 `NUMBER(12,0)` 을 쓴다. `WTNG_PSEC_SUM` · `PRCS_PSEC_SUM` 은 정수 초 합계다. 저장 · 조회 경계에서 소수 합계와 12자리 범위 초과를 거부하며, 평균 · 1분 분배의 소수 계산은 유지한다.
+이 테이블의 데이터 수치 컬럼은 표본 수 `WTNG_NOCS` 만 `NUMBER(2,0)`, 나머지 11개는 `NUMBER(10,0)` 을 쓴다(표준화 전 `NUMBER(12,0)`). `WTNG_PSEC_SUM_CNT` · `PRCS_PSEC_SUM_CNT` 는 정수 초 합계이며 조회 라벨은 기존 이름(`WTNG_PSEC_SUM` · `PRCS_PSEC_SUM`)을 유지한다. 저장 · 조회 경계에서 소수 합계와 범위 초과를 거부하며, 평균 · 1분 분배의 소수 계산은 유지한다. 범위 검사(`FcltWtngRsltRowConverter.MAX_METRIC_VALUE`)는 아직 12자리 기준이라 10자리를 넘는 값은 DB 저장에서 실패한다([매핑표](../plans/pm-db-std/mapping.md) §B ②).
 
 - `FCLT_TYPE_CD` 는 `CHKN`(CC 공용 Queue) · `DEP`(LGT) · `SC`(SC+SR) 세 가지다 (2026-11-01). 2026-11-01 전 `DEP` 행은 SC+SR 이라
   `java/ddl/2026-11-01-fclt-wtng-rslt-dep-lgt.sql` 로 `SC` 로 옮긴다. 이 스크립트는 새 코드 배포 **전에** 실행한다 — 제약이 `SC` 를 막으면 결과 수신이 롤백된다.

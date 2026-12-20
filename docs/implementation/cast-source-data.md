@@ -10,9 +10,9 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   실행 일자 전날 12:00 ~ 익일 03:00 으로 덧붙인다(2026-11-25, `CastApiMapper.transferCheckinRows`). ICN001 모델 기본 배정이
   2026-02-11 ~ 02-13 에 묶여 다른 일자에서는 닫혀 있었다. CAST 가 같은 블록을 교체하는지 덧붙이는지는 실연계로 확인한다.
   사용자 CA는 같은 번호 FS에 운항편이 있는 터미널 그룹(P02는 P01)만 붙인다. [실행 대상 터미널](user-simulation.md#현재상태와-실행)
-- SBD `AirlineCode`는 `CHKN_TYPE_DTL_INFO`를 사용한다.
+- SBD `AirlineCode`는 `CKNCT_TYPE_DTL_INFO`(인라인 뷰 라벨 `CHKN_TYPE_DTL_INFO`)를 사용한다.
   키오스크 기기 ID는 ICN1SB01 형식이라 아일랜드는 SUBSTR(ID, -3, 1)이다. 첫 글자로 자르면 전부 I가 되어 키오스크가 0대로 발행된다.
-  사용자 SBD·키오스크 T2는 OPER_END_DT의 HHMI 4자리로 렌더한다(2026-10-27). 시만 자르면 24시(2359)가 23:00이 되어
+  사용자 SBD·키오스크 T2는 SBD_OPER_END_DT의 HHMI 4자리로 렌더한다(2026-10-27). 시만 자르면 24시(2359)가 23:00이 되어
   23–24 구간이 0분이 되고, CAST는 SBD를 읽은 직후 결과 없이 Finished로 끝낸다.
 - 체크인 기본 운영시간(`CastChknMapper.retrieveChknList`)은 일일 CA001과 같은 시각을 쓰고
   NULL·시작=종료 행을 빼며, 종료 시가 시작 시 이하면 24로 올린다.
@@ -22,7 +22,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   익일 종료는 원천 `*_RON_YN` 대신 시작 > 종료로 판정한다 — 시각과 어긋난 플래그가 08:00~익일 10:00 같은 26시간 배정을 만들었다.
   배정 일시는 공용 조각의 `ALOT_BGN_DT` · `ALOT_END_DT`만 읽는다(2026-11-26). 원천 HHMI 칸에는 `2400` 이 들어가지 않으므로
   `TO_DATE(OPER_YMD || HHMI, 'YYYYMMDDHH24MI')` 로 만들고, 겹침 판정도 이 일시로 한다(2026-12-06).
-- 사용자 CA는 부스 배정 구간 1건(`TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT`)마다 1행이다. 운영자료 기본값은 `retrieveChknList` 행을 부스별로 묶고,
+- 사용자 CA는 부스 배정 구간 1건(`TN_PM_SMLT_USER_CKNCT`)마다 1행이다. 운영자료 기본값은 `retrieveChknList` 행을 부스별로 묶고,
   시 단위 내림 · 올림으로 겹친 칸은 시작이 늦은 구간의 항공사로 정한다. 사용자 SBD 는 일일 SBD001 과 같은 조각 `CastApiMapper.dailySbdIslandRows`
   (아일랜드 정책 항공사 출발편 첫 편 −5시간 ~ 마지막 편 −1시간)의 시각 · 항공사, 키오스크는 전날 12:00 ~ 당일 23:59 이고 사용자는 대수만 정한다.
   정책 항공사 출발편이 없는 아일랜드는 SBD 를 발행하지 않는다.

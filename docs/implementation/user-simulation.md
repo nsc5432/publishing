@@ -4,11 +4,11 @@
 
 ## 현재상태와 실행
 
-- 편집용 7개 테이블의 키는 (OWNER_USER_ID, EXCN_YMD, TMNL_ID, 기존 시설·시간·부스 키)다.
-  체크인은 아일랜드(`TN_PM_SMLT_USER_CHKN_ISL`)와 부스 배정 구간(`TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT`) 두 개다. 아일랜드 운영시간 · 부스 항공사 테이블은
+- 편집용 7개 테이블의 키는 (SMLT_USER_ID, TRGT_YMD, TMNL_ID, 기존 시설·시간·부스 키)다.
+  체크인은 아일랜드(`TN_PM_SMLT_USER_CHKN_ISL`)와 부스 배정 구간(`TN_PM_SMLT_USER_CKNCT`, 구 `TN_PM_SMLT_USER_CHKN_BOOTH_ALTMNT`) 두 개다. 부스 순번은 `CKNCT_ID`에 문자로 저장하고 `TO_NUMBER`로 읽는다. 아일랜드 운영시간 · 부스 항공사 테이블은
   2026-11-22 에 없앴다(`java/ddl/2026-11-22-user-chkn-booth-altmnt.sql`, [계획](../plans/2026-11-22-user-smlt-chkn-booth-altmnt.md)).
   운항 시간대별 비율 `TN_PM_SMLT_USER_FLT_PSG_TMZN_AJMT` 는 2026-11-02 추가(`java/ddl/2026-11-02-user-flt-psg-hourly-ratio.sql`).
-  OWNER_USER_ID는 세션 사용자로 강제하며 요청의 사용자 필드를 신뢰하지 않는다.
+  SMLT_USER_ID는 세션 사용자로 강제하며 요청의 사용자 필드를 신뢰하지 않는다.
 - 현재상태 조회·저장은 ymd + tmnlId를 사용한다. 과거 결과 ID가 없어도 조회·저장한다.
   비교 KPI만 별도 일일 결과 ID를 쓴다. 없는 영역은 해당 일자 운영자료, 운항 조정률은 0%다.
 - TN_PM_SMLT_CURRENT_SAVE는 제거했다. 체크인·출국장은 현재상태 부모 행이 없으면 운영자료를 사용하며,
@@ -47,8 +47,8 @@
 | 이름 / 테이블 | 의미 |
 |---|---|
 | SQ1_TN_PM_SMLT_RSLT | 사용자 등록·일일 결과 최초 수신 양쪽에서 공통 SMLT_ID 채번 |
-| TN_PM_SMLT_USER_MSTR | 사용자 실행의 원천이자 CAST WhatIf 요청. 신규 요청 ID는 WI + 공통 ID를 8자리로 0 채움(WI00008061). 정상 비어 있지 않은 CAST 상태 목록에 없는 요청은 DB 상태와 관계없이 삭제한다 |
-| TN_PM_SMLT_STNG | 같은 실행 ID 아래의 모델별 설정. PK는 (SMLT_ID, SMLT_MDL_SN). SMLT_TYPE은 Auto·WhatIf만 사용한다. USER_MSTR에 없는 Auto만 모니터링에 표시하고, 삭제된 WhatIf 결과는 보존하되 표시하지 않는다 |
+| TN_PM_SMLT_USER_MSTR | 사용자 실행의 원천이자 CAST WhatIf 요청. 신규 요청 ID는 WI + 공통 ID를 8자리로 0 채움(WI00008061). 표준화 후 `SMLT_DMND_ID`가 VARCHAR2(8)이라 DA가 길이를 늘리기 전에는 등록이 실패한다([매핑표](../plans/pm-db-std/mapping.md) §C-1). 정상 비어 있지 않은 CAST 상태 목록에 없는 요청은 DB 상태와 관계없이 삭제한다 |
+| TN_PM_SMLT_STNG | 같은 실행 ID 아래의 모델별 설정. PK는 (SMLT_ID, SMLT_MDL_SN). SMLT_TYPE_CD는 Auto·WhatIf만 사용한다. USER_MSTR에 없는 Auto만 모니터링에 표시하고, 삭제된 WhatIf 결과는 보존하되 표시하지 않는다 |
 | TN_PM_SMLT_RSLT_DTL(_REG_EXCL) | 같은 실행 ID의 상세·미매핑 결과 |
 
 공통 ID는 SQ1_TN_PM_SMLT_RSLT.NEXTVAL을 0 채움 없이 그대로 쓰며(8061) 99999999를 넘기면 실패한다
@@ -57,7 +57,7 @@ TO_NUMBER로 비교한다. 결과 수신은 WI 뒤 8자리로 요청을 찾으�
 이관된 기존 1~8자리 숫자 ID는 보존한다. 시퀀스는 NOCYCLE이며 USER_MSTR·STNG의 기존 최대 ID보다
 높게 맞춘다. 롤백에 따른 결번은 허용하며 회차는 사용하지 않는다. 별도 TN_PM_SMLT_MSTR는 사용하지 않는다.
 USER_MSTR의 RSLT_SMLT_ID·SMLT_RSLT_SFX는 2026-10-26 제거했다. 결과는 같은 SMLT_ID로 STNG와 잇고,
-CAST의 simulationResultSuffix는 SMLT_REQ_ID를 그대로 내보낸다(`java/ddl/2026-10-26-user-mstr-drop-rslt-cols.sql`).
+CAST의 simulationResultSuffix는 SMLT_DMND_ID(DTO 라벨은 기존 이름 `SMLT_REQ_ID` 유지)를 그대로 내보낸다(`java/ddl/2026-10-26-user-mstr-drop-rslt-cols.sql`).
 구 회차·요청·결과 ID는 이관 대응표와 원본 LGC에서만 보존한다.
 
 ## 적용 전 확인할 사항
