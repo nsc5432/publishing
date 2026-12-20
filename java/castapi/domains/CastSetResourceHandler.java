@@ -63,7 +63,8 @@ public class CastSetResourceHandler {
         private final CastWhatIfCntrlDto whatIf = new CastWhatIfCntrlDto();
     }
 
-    private static final Pattern WHAT_IF_REQ_ID = Pattern.compile("(?<![A-Za-z0-9])WI[0-9]{8}(?![A-Za-z0-9])");
+    // WI 접두어는 접두어를 떼기 전에 CAST가 받아 간 요청의 결과·상태를 위해 허용한다
+    private static final Pattern WHAT_IF_REQ_ID = Pattern.compile("(?<![A-Za-z0-9])(?:WI)?([0-9]{8})(?![A-Za-z0-9])");
 
     private final CastApiMapper castApiMapper;
     private final CastExecutionMapper executionMapper;
@@ -186,14 +187,17 @@ public class CastSetResourceHandler {
         }
 
         List<UserSmltReqDto> candidates = castApiMapper.retrieveUserReqByFsRsrcId(dto.getFlightScheduleResourceID());
+        Set<String> tokens = new LinkedHashSet<>();
         Matcher token = WHAT_IF_REQ_ID.matcher(resourceId);
-        String reqId = token.find() ? token.group() : null;
+        while (token.find())
+            tokens.add(token.group(1));
 
-        if (token.find())
-            throw new IllegalStateException("결과에 요청 식별자가 둘 이상 있습니다.");
+        // 숫자 8자리에는 날짜 등 요청 ID가 아닌 값이 섞일 수 있어 FS 후보의 요청 ID와 같은 토큰만 식별자로 본다
+        if (!tokens.isEmpty()) {
+            candidates = candidates.stream().filter(req -> tokens.contains(req.getSmltReqId())).collect(Collectors.toList());
 
-        if (reqId != null) {
-            candidates = candidates.stream().filter(req -> reqId.equals(req.getSmltReqId())).collect(Collectors.toList());
+            if (candidates.size() > 1)
+                throw new IllegalStateException("결과에 요청 식별자가 둘 이상 있습니다.");
         }
 
         if (candidates.size() != 1)
@@ -555,7 +559,7 @@ public class CastSetResourceHandler {
 
         Map<String, UserSmltReqStatus> reportedSttsMap = new LinkedHashMap<>();
         for (int j = 0; j < sIDs.length; j++) {
-            String runId = sIDs[j].trim();
+            String runId = toReqId(sIDs[j].trim());
             String status = sStts[j].trim();
 
             if (runId.isBlank() && status.isBlank()) {
@@ -607,5 +611,11 @@ public class CastSetResourceHandler {
             }
         }
         return rRslt;
+    }
+
+    // 접두어 전환 중 CAST가 WI 요청 ID로 보고해도 같은 요청으로 맞춰, 목록에 없다고 보고 DB 요청을 지우지 않게 한다
+    private static String toReqId(String runId) {
+        Matcher m = WHAT_IF_REQ_ID.matcher(runId);
+        return m.matches() ? m.group(1) : runId;
     }
 }

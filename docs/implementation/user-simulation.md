@@ -47,13 +47,14 @@
 | 이름 / 테이블 | 의미 |
 |---|---|
 | SQ1_TN_PM_SMLT_RSLT | 사용자 등록·일일 결과 최초 수신 양쪽에서 공통 SMLT_ID 채번 |
-| TN_PM_SMLT_USER_MSTR | 사용자 실행의 원천이자 CAST WhatIf 요청. 신규 요청 ID는 WI + 공통 ID를 8자리로 0 채움(WI00008061). 표준화 후 `SMLT_DMND_ID`가 VARCHAR2(8)이라 DA가 길이를 늘리기 전에는 등록이 실패한다([매핑표](../plans/pm-db-std/mapping.md) §C-1). 정상 비어 있지 않은 CAST 상태 목록에 없는 요청은 DB 상태와 관계없이 삭제한다 |
+| TN_PM_SMLT_USER_MSTR | 사용자 실행의 원천이자 CAST WhatIf 요청. 신규 요청 ID는 공통 ID를 8자리로 0 채움(00008061). 표준화 후 `SMLT_DMND_ID`가 VARCHAR2(8)이라 2026-12-20에 `WI` 접두어를 뺐다([매핑표](../plans/pm-db-std/mapping.md) §C-1). 정상 비어 있지 않은 CAST 상태 목록에 없는 요청은 DB 상태와 관계없이 삭제한다 |
 | TN_PM_SMLT_STNG | 같은 실행 ID 아래의 모델별 설정. PK는 (SMLT_ID, SMLT_MDL_SN). SMLT_TYPE_CD는 Auto·WhatIf만 사용한다. USER_MSTR에 없는 Auto만 모니터링에 표시하고, 삭제된 WhatIf 결과는 보존하되 표시하지 않는다 |
 | TN_PM_SMLT_RSLT_DTL(_REG_EXCL) | 같은 실행 ID의 상세·미매핑 결과 |
 
 공통 ID는 SQ1_TN_PM_SMLT_RSLT.NEXTVAL을 0 채움 없이 그대로 쓰며(8061) 99999999를 넘기면 실패한다
 (2026-10-19 변경, 이전 신규 ID는 00008061처럼 8자리). 자리수가 섞이므로 SMLT_ID의 최대·정렬은
-TO_NUMBER로 비교한다. 결과 수신은 WI 뒤 8자리로 요청을 찾으므로 요청 ID만 8자리를 유지한다.
+TO_NUMBER로 비교한다. 결과 수신은 결과 이름의 숫자 8자리 중 FS 후보의 요청 ID와 같은 것으로 요청을 찾으므로 요청 ID만 8자리를 유지한다.
+접두어를 빼기 전에 CAST가 받아 간 `WI` 요청 ID는 결과·상태 수신에서 접두어를 떼고 비교한다.
 이관된 기존 1~8자리 숫자 ID는 보존한다. 시퀀스는 NOCYCLE이며 USER_MSTR·STNG의 기존 최대 ID보다
 높게 맞춘다. 롤백에 따른 결번은 허용하며 회차는 사용하지 않는다. 별도 TN_PM_SMLT_MSTR는 사용하지 않는다.
 USER_MSTR의 RSLT_SMLT_ID·SMLT_RSLT_SFX는 2026-10-26 제거했다. 결과는 같은 SMLT_ID로 STNG와 잇고,

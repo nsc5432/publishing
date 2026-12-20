@@ -85,7 +85,7 @@
 | 〃 | FCLTY_OPNG_IMMI_RSRC_ID | FCLTY_OPER_ENTCNY_SRNG_RSRC_ID | CAST Immigration |
 | 〃 | FCLTY_OPNG_SCRTY_CNTRL_RSRC_ID | FCLTY_OPER_SCSH_EQPMNT_ID | |
 | 〃 | SLF_ID / PRNT_ID / FCLTY_OPNG_TR_SCRTY_CNTRL_RSRC_ID | 삭제 / 삭제 / 삭제 | 사용자 결정(2026-12-20) |
-| TN_PM_SMLT_USER_MSTR | SMLT_REQ_ID | SMLT_DMND_ID | 100→8, 차단 항목(§C-1) |
+| TN_PM_SMLT_USER_MSTR | SMLT_REQ_ID | SMLT_DMND_ID | 100→8. `WI` 접두어 제거로 해소(§C-1) |
 | 〃 | MDL_RSRC_ID | SMLT_MDL_ID | |
 | 〃 | CKNCT_ALCTN_RSRC_ID | RSRC_ALTMNT_CKNCT_ID | |
 | 〃 | SBD_CNTRL_ALCTN_ID | RSRC_ALTMNT_SBD_ID | |
@@ -173,7 +173,7 @@
 
 | 컬럼 | 변경 | 위험 |
 |---|---|---|
-| TN_PM_SMLT_USER_MSTR.SMLT_DMND_ID | VARCHAR2(100)→(8) | **값이 `WI`+8자리(10자, `CastExcnContext.requestId`)라 INSERT가 실패한다** |
+| TN_PM_SMLT_USER_MSTR.SMLT_DMND_ID | VARCHAR2(100)→(8) | 2026-12-20 `CastExcnContext.requestId`에서 `WI`를 빼 8자리가 됐다. 기존 값은 ALTER 스크립트 §5-2에서 접두어를 뗀다 |
 | USER_* 6개 테이블의 SMLT_USER_ID, ATRB_APLCN·ATRB_APLCN_STNG의 CNL_PIC_ID | 40→20 | 로그인 ID 길이 |
 | TN_PM_SMLT_ATRB_APLCN_DTL.CHG_BFR_VL, CHG_AFTR_VL | 500→200 | 긴 설정값 |
 | TN_PM_SMLT_SCHDL_ATRB.WAYO_ID | 4→1 | |
@@ -188,7 +188,7 @@
 
 | # | 항목 | 요청 | 상태 |
 |---|---|---|---|
-| 1 | TN_PM_SMLT_USER_MSTR.SMLT_DMND_ID 길이 8 | 10자 이상으로 늘려 달라(현재 값 `WI00000123` 형식). **차단 항목** | 미회신 |
+| 1 | TN_PM_SMLT_USER_MSTR.SMLT_DMND_ID 길이 8 | 앱에서 `WI` 접두어를 빼 8자리(`00000123`)로 맞췄다. DA 요청 불필요 | 해소(2026-12-20) |
 | 2 | TN_PM_SMLT_CKNCT_ATRB 컬럼명이 한글(`체크인카운터클로즈예정일시`) | `CKNCT_CLOSE_PRNMNT_DT`로 정정 요청(이 이름으로 진행) | 미회신 |
 | 3 | TN_PM_SMLT_STNG의 `FCLT_OPER_DPTCNY_RSRC_ID` | 다른 컬럼처럼 `FCLTY_OPER_`가 맞는지 확인 | 미회신 |
 | 4 | TN_PM_PSG_WTNG_INFO 누락 | 표준 대상에서 빠진 것인지 확인(유지하고 진행) | 미회신 |

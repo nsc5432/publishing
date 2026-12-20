@@ -50,8 +50,8 @@ public class CastExcnContext {
         return id;
     }
     
-    // 결과 수신이 WI 뒤 8자리로 요청을 찾으므로 요청 ID만 자리수를 맞춘다
-    public String requestId(String smltId) { return "WI" + "0".repeat(8 - smltId.length()) + smltId; }
+    // 결과 수신이 숫자 8자리로 요청을 찾고 SMLT_DMND_ID가 VARCHAR2(8)이므로 요청 ID만 자리수를 맞춘다
+    public String requestId(String smltId) { return "0".repeat(8 - smltId.length()) + smltId; }
     
     public String baseId(String ymd) { return mapper.retrieveBaseSmltId(ymd); }
 

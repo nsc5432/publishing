@@ -560,6 +560,6 @@ export const userSmltMock = {
             },
         });
         staged.forEach((value, id) => current.set(id, value));
-        return { ...OK, smltId, smltReqId: 'WI' + smltId, smltFlfmtSttsCd: 'WAITING', smltFlfmtBgngDt: '' };
+        return { ...OK, smltId, smltReqId: smltId.padStart(8, '0'), smltFlfmtSttsCd: 'WAITING', smltFlfmtBgngDt: '' };
     },
 };
