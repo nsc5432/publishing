@@ -1475,7 +1475,13 @@
                        THEN '1899-12-30T' || TO_CHAR(TO_DATE(B.OPER_END_1_HR || '00', 'HH24:MI:SS'),'HH24:MI:SS') || '.000'
                        ELSE '1899-12-30T23:59:00.000'
                        END, ' ', '') AS endTime
-             , CASE WHEN A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD LIKE '%,%' THEN '&quot;' ELSE '' END || A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD || CASE WHEN A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD LIKE '%,%' THEN '&quot;' ELSE '' END AS passport
+             <!-- DB는 K/F/KF 코드, CAST는 카테고리 이름 원문을 받는다. 쉼표 값은 CSV 열로 갈리지 않게 따옴표로 감싼다 -->
+             , CASE A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD
+                    WHEN 'K'  THEN 'Korean'
+                    WHEN 'F'  THEN 'Foreigner'
+                    WHEN 'KF' THEN '&quot;Korean, Foreigner&quot;'
+                    ELSE A.DOMPL_FRGNR_ENTCNY_SRNG_SE_CD
+               END AS passport
              , CASE WHEN A.ENTCNY_TYPE_ID = '1' THEN 'Normal' WHEN A.ENTCNY_TYPE_ID = '2' THEN 'Automatic' ELSE '' END AS immigrationType
              , TO_CHAR(A.FCLTY_CNT) AS currentNumberofLanes
              , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_FCLTY_OPNG_ENTCNY_MSTR M WHERE M.USE_YN = 'Y' AND M.ENTCNY_SRNG_ATRB_ID = #{rsrcNo}) AS lastModified

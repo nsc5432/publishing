@@ -126,7 +126,7 @@ Python은 `python -I -X utf8`로 실행한다. openpyxl이 없으므로 엑셀�
 - **주의**:
   - 리소스 CSV 열 별칭(`AS sideDoor`, `AS passport` 등 camelCase)은 그대로 두고 물리 컬럼만 바꾼다.
   - `SCHDL_ATRB.FRST_BAG_INPUT_DT`, `LAST_BAG_INPUT_DT`는 TIMESTAMP에서 VARCHAR2(12)로 바뀐다. 775·779행처럼 `TO_CHAR(…, fmt)` 등 날짜 함수를 쓰는 곳은 `TO_TIMESTAMP(col,'YYYYMMDDHH24MI')`로 감싸 같은 출력을 내게 한다(매핑표 §B ①).
-  - `PSPRT` → `DOMPL_FRGNR_ENTCNY_SRNG_SE_CD`는 길이가 1에서 3으로 늘어난다. 쉼표 따옴표 처리 식은 그대로 둔다.
+  - `PSPRT` → `DOMPL_FRGNR_ENTCNY_SRNG_SE_CD`는 길이가 30에서 3으로 준다. 값은 `K` · `F` · `KF` 코드로 바꾸고, `retrieveFcltyOpngTblImmig`가 `CASE`로 CAST 카테고리 이름(`Korean` · `Foreigner` · `"Korean, Foreigner"`)을 되살린다(2026-12-21 정정).
   - `RSLT_DTL_REG_EXCL.SMLT_SN`은 NUMBER에서 VARCHAR2(10)로 바뀐다. 1,707행의 채번 `NVL(MAX(SMLT_SN),0) + 1`은 문자 비교에서 `'9' > '10'`이 되므로 `TO_CHAR(NVL(MAX(TO_NUMBER(SMLT_SN)),0) + 1)`로 바꾼다.
   - `insertSimSet`은 §2의 삭제 3개를 빼고 VALUES의 짝(`#{selfID}`, `#{parentID}`, `#{facilityOpeningTableTransferSecurityControlResourceID}`)도 함께 뺀다.
 - **참조**: [CAST 연계](../implementation/cast-integration.md), [CAST 운항·체크인 원천](../implementation/cast-source-data.md)

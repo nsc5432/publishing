@@ -58,6 +58,8 @@ FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되
   레인 수는 001 과 같고, 운영시간 기간(`dplOperHrRows`)만 실행일자가 아니라 CAST 조회 시점의 일일 기준일자로 고른다 —
   두 일자 사이에 운영시간 개편이 끼면 어긋난다. SecurityControl 은 발행할 행이 001 행과 같으면(`countScrtyCntrlDiffFromDaily` = 0)
   발행하지 않고 `SecurityControl001` 을 참조한다. 이전 실행이 만든 번호 입국심사·환승보안 행은 지우지 않는다.
+  입국심사 운영표의 `passport` 는 CAST 카테고리 이름 원문이어야 한다. DB(`DOMPL_FRGNR_ENTCNY_SRNG_SE_CD`)는 `K` · `F` · `KF` 코드라
+  `retrieveFcltyOpngTblImmig` 가 `Korean` · `Foreigner` · `"Korean, Foreigner"` 로 되살린다(2026-12-21). 코드를 늘리면 이 `CASE` 도 함께 고친다.
   환승보안 운영표(`retrieveFcltyOpngTblTrnstScrtyCntrl`)는 시작 = 종료 행(미운영 West 0000~0000)을 뺀다(2026-11-23). 길이 0 구간이 섞이면 CAST 가 결과 없이 끝난다.
 - FS001은 매일 변경 가능한 일일 세트다. 그 외 지정 리소스는 자동으로 덮어쓰거나 재사용하지 않는다.
   원천에 대한 의도된 변경은 그대로 참조한다. 기존 001계열의 일일 운영자료 조회 경로는 유지한다.
