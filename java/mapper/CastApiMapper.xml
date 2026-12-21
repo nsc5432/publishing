@@ -636,6 +636,7 @@
              , TO_CHAR(R.ARVL_DT + 40 / 1440, 'YYYY-MM-DD"T"HH24:MI":00.000"') AS BaggageT2
              /* 이하 사용자 FS 저장(CastUserSmltMapper.insertSchdlAtrbFromDaily) 전용 */
              , R.TMNL_GRP_ID
+             , R.FLTSH_ID
              , R.GD_SE_YMD
              , R.SCHDL_HM
              , R.DOM_INTL_SE_CD

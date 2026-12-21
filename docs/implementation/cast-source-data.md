@@ -47,7 +47,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
 
 - 사용자 FS(일일 운영자료 기반)는 FS001과 같은 SQL 조각 `CastApiMapper.dailyFlightScheduleRows`의 행을 저장한다
   (2026-10-19). 게이트·주기장 3자리 패딩·fallback, OperatorCat·ContactRemote·CheckinRange·SBDAvailable도 해당 조각을 쓴다. GO 원값을 쓰면 출발편이 게이트에 배정되지 않아 CAST가 계산 없이 끝날 수 있다.
-  PK 중복을 막으려 같은 편은 `ROW_NUMBER`로 1행만 남긴다.
+  PK 중복을 막으려 같은 편은 `ROW_NUMBER`로 1행만 남긴다. `DALY_FLTSH_ID`에는 남긴 행의 `GD_DATA.FLTSH_ID`를 저장하며(2026-12-21) CAST 발행에는 쓰지 않는다.
 - 일일·사용자 FS와 사용자 FS 복사(`insertSchdlAtrbFromSrc`)는 출발편(`ARR_DEP_SE_CD = 'D'`)만 보낸다. 도착편 전용 필드(`ArrivalGate`, `BaggageT1`, `T2`, `Belt`)는 비고 계산 CTE만 남아 있다. 입국심사 운영표는 FS와 별도로 발행한다.
 - 좌석수(`ARCFT_STGCP`)가 0 또는 NULL인 편은 제외한다. 이 편이 섞이면 CAST가 결과 없이 Finished로 끝날 수 있다. 여객수는 실탑승 합계(유상·무상·환승)가 양수면 실탑승, 그 외에는 예약이다. 둘 다 없으면 제외하고 환승객도 같은 기준으로 원천을 고른다. `INPT_YN`은 판정에 사용하지 않는다.
 - `Bus`는 게이트 마스터 `CAOWN.TN_CA_GATE.BUS_NEED_YN`의 사용 행 중 하나라도 `Y`면 `Y`다. 게이트 기본값 `112`를 쓴 편은 `Bus = N`이며 `DepArrTerminal`에는 운항 원천 터미널을 쓴다.
