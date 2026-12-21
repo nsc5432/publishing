@@ -1358,18 +1358,19 @@
     <select id="retrieveCheckInCounterServiceTime" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastCheckInCounterServiceTimeDto">
         /* CastApiMapper.retrieveCheckInCounterServiceTime(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replaceAll('CCST|CheckinCounterServiceTime', '')"/>
-        SELECT CASE WHEN A.ALN_CD = 'Default' THEN '&lt;default&gt;' ELSE A.ALN_CD END AS airline
+        <!-- ALN_CD 'ZZZ'는 기본 행이다. CAST에는 '<default>'로 보낸다 -->
+        SELECT CASE WHEN A.ALN_CD = 'ZZZ' THEN '&lt;default&gt;' ELSE A.ALN_CD END AS airline
              , TO_CHAR(A.SRVC_HR_AVG_VL) AS serviceTime
              , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_CKNCT_SRVC_MSTR M WHERE M.USE_YN = 'Y' AND M.CKNCT_SRVC_ATRB_ID = #{rsrcNo}) AS lastModified
           FROM PMOWN.TN_PM_SMLT_CKNCT_SRVC_ATRB A
          WHERE A.CKNCT_SRVC_ATRB_ID = #{rsrcNo}
-         ORDER BY CASE WHEN A.ALN_CD = 'Default' THEN 'ZZZ' ELSE A.ALN_CD END
+         ORDER BY A.ALN_CD
     </select>
 
     <select id="retrieveCheckinType" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastCheckinTypeDto">
         /* CastApiMapper.retrieveCheckinType(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replaceAll('CT|CheckinType', '')"/>
-        SELECT CASE WHEN A.ALN_CD = 'Default' THEN '&lt;default&gt;' ELSE A.ALN_CD END AS airlineCode
+        SELECT CASE WHEN A.ALN_CD = 'ZZZ' THEN '&lt;default&gt;' ELSE A.ALN_CD END AS airlineCode
              , TO_CHAR(A.CKNCT_RT) AS counterShare
              , TO_CHAR(A.CKNCT_VL) AS counterValue
              , TO_CHAR(A.KOSK_RT) AS kioskShare
@@ -1379,7 +1380,7 @@
              , (SELECT TO_CHAR(NVL(M.LAST_MDFCN_DT, M.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') FROM PMOWN.TN_PM_SMLT_CKNCT_TYPE_MSTR M WHERE M.USE_YN = 'Y' AND M.CKNCT_TYPE_ATRB_ID = #{rsrcNo}) AS lastModified
           FROM PMOWN.TN_PM_SMLT_CKNCT_TYPE_ATRB A
          WHERE A.CKNCT_TYPE_ATRB_ID = #{rsrcNo}
-         ORDER BY CASE WHEN A.ALN_CD = 'Default' THEN 'ZZZ' ELSE A.ALN_CD END
+         ORDER BY A.ALN_CD
     </select>
 
     <!-- 출국장: 사용자 행은 ATRB 의 운영시각(OPER_BGNG_HM · OPER_END_HM)을, 그 칸이 빈 일일 001 행만 운영계 운영시간을 쓴다 -->

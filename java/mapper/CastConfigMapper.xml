@@ -283,7 +283,7 @@
             NVL(TO_CHAR(A.KOSK_RT), ' ')   AS KOS_RT,
             NVL(TO_CHAR(A.MOBL_RT), ' ')   AS MOB_RT,
             NVL(TO_CHAR(A.SRVC_HR_VL), ' ')  AS SRVC_HR,
-            A.ALN_CD AS ATRB_CD_NM,
+            CASE WHEN A.ALN_CD = 'ZZZ' THEN 'default' ELSE A.ALN_CD END AS ATRB_CD_NM,
             ' ' AS DTL_SE_CD_NM,
             'Number' AS CATALOG_VL_TYPE,
             'Y' AS PRE_PRCS_YN
