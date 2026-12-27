@@ -71,3 +71,5 @@ npm run build:prd  # 운영 빌드
   실행 조건과 범위는 [java/verify/README.md](../../java/verify/README.md)를 따른다. 필요한 컴파일 클래스 · Lombok 등 환경이 없으면
   실행 불가 사유와 실제 백엔드 환경에서 필요한 확인을 보고하고, 임의의 대역 클래스로 빌드 환경을 재구성하지 않는다.
   이 검사는 저장소 전체 Java 빌드 · Oracle · CAST 통합 검증을 대신하지 않는다.
+- `data-processing/`의 DB 연결 · 경로 · 인자 검증을 변경했다면 그 폴더에서 `python -m unittest discover -s tests`를 실행한다.
+  Python 3.14와 `jaydebeapi` 등 의존성이 필요하다. 이 검사는 산출 로직과 실제 Tibero 적재를 검증하지 않는다.

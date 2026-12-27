@@ -1,6 +1,6 @@
 # AGENTS.md — PM 예측관리
 
-인천국제공항 통합정보시스템의 여객 혼잡도 시뮬레이션 화면이다. `react/`는 Vite·React·TypeScript 빌드 대상이다. `java/`는 백엔드 참조 사본이며 전체 빌드·실DB·CAST 연계 검증은 실제 백엔드 환경에서 한다. `svgFromDesigner/`에는 디자이너 원본 SVG가 있다.
+인천국제공항 통합정보시스템의 여객 혼잡도 시뮬레이션 화면이다. `react/`는 Vite·React·TypeScript 빌드 대상이다. `java/`는 백엔드 참조 사본이며 전체 빌드·실DB·CAST 연계 검증은 실제 백엔드 환경에서 한다. `data-processing/`은 CAST 입력 비율과 예상 탑승객 수를 산출하는 Python 배치다. `svgFromDesigner/`에는 디자이너 원본 SVG가 있다.
 
 ## 응답 언어 (필수)
 
@@ -23,7 +23,7 @@
 | 사용자 시뮬레이션 조건·저장·실행·공개 조회 | [사용자 시뮬레이션](docs/implementation/user-simulation.md) |
 | CAST 외부 API·발행·결과 수신·모니터링 상태 | [CAST 연계](docs/implementation/cast-integration.md) |
 | 운항·체크인 배정 원천·FS/CA/SBD SQL | [CAST 운항·체크인 원천](docs/implementation/cast-source-data.md) |
-| Cast 설정·카테고리·운영 반영·전처리 | [Cast 설정](docs/implementation/cast-config.md) |
+| Cast 설정·카테고리·운영 반영·전처리·예상 탑승객 수 | [Cast 설정과 전처리](docs/implementation/cast-config.md) |
 | Java·MyBatis XML 수정 | [Java·MyBatis 보안](docs/implementation/java-security.md) |
 | 실행 명령·검증 범위 선택 | [실행 및 검증](docs/implementation/verification.md) |
 

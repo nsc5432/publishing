@@ -1,0 +1,7 @@
+# 실행할 모듈 폴더에 config.py로 저장한 뒤 접속 값을 입력합니다.
+# 포트는 정수로, 나머지 값은 문자열로 작성합니다.
+DB_HOST = None
+DB_PORT = None
+DB_NAME = None
+DB_USER = None
+DB_PASSWORD = None
