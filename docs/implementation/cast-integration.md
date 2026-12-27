@@ -25,7 +25,7 @@ CAST 는 `REQ_GetResource` 요청에 날짜를 싣지 않는다 — 본문이 `@
 결과가 바뀐 일자로 저장된다. 사용자 자료(`002~999`)는 발행 시점에 `#{excnYmd}` 로 행에 굳으므로
 이 값과 무관하다 ([사용자 실행 ID](user-simulation.md#id와-테이블)).
 
-시설 운영시간 3종(`retrieveFcltyOpngTblDptg` · `..Immig` · `..TrnstScrtyCntrl`)은 날짜를
+시설 운영시간 2종(`retrieveFcltyOpngTblDptg` · `..TrnstScrtyCntrl`)은 날짜를
 `TN_PM_SMLT_SCHDL_ATRB` 의 그룹 행에서 꺼내는데, **일일(`001`) 그룹을 채우는 주체가 없어**
 `NVL(…, #{baseYmd})` 로 받는다. NVL 을 걷어내면 서브쿼리가 NULL → `BETWEEN` 이 false 라
 운영시간표가 **에러 없이 빈 채로** 발행된다.
@@ -55,8 +55,10 @@ FS001 · CA001 · SBD001 은 `REQ_GetResource` 때 원천에서 바로 렌더되
 - FS001 / CA001 / SBD001은 일일 운영자료다. 사용자 자료는 002~999 번호를 FS·CA·SBD·DepartureGate·
   SecurityControl 5종이 공유한다. 출국장 렌더 SQL이 번호로 FS 그룹 일자를 찾으므로 타입별 번호를 분리하지 않는다.
   입국심사·환승보안은 2026-11-25 부터 번호로 복사하지 않고 `Immigration001` · `TransferSecurityControl001` 을 그대로 참조한다.
-  레인 수는 001 과 같고, 운영시간 기간(`dplOperHrRows`)만 실행일자가 아니라 CAST 조회 시점의 일일 기준일자로 고른다 —
-  두 일자 사이에 운영시간 개편이 끼면 어긋난다. SecurityControl 은 발행할 행이 001 행과 같으면(`countScrtyCntrlDiffFromDaily` = 0)
+  레인 수는 001 과 같고, 환승보안의 운영시간 기간(`dplOperHrRows`)만 실행일자가 아니라 CAST 조회 시점의 일일 기준일자로 고른다 —
+  두 일자 사이에 운영시간 개편이 끼면 어긋난다. 입국심사는 출발편만 발행해 입국 여객이 없으므로 운영시간을 조인하지 않고
+  1900-01-01 ~ 2100-12-31, 00:00 ~ 23:59 로 고정한다(2026-12-27). 그래서 `ENTCNY_ATRB` 의 `001` 행이 모두 발행된다 —
+  CAST 모델에 없는 위치를 `001` 에 넣지 않는다. SecurityControl 은 발행할 행이 001 행과 같으면(`countScrtyCntrlDiffFromDaily` = 0)
   발행하지 않고 `SecurityControl001` 을 참조한다. 이전 실행이 만든 번호 입국심사·환승보안 행은 지우지 않는다.
   입국심사 운영표의 `passport` 는 CAST 카테고리 이름 원문이어야 한다. DB(`DOMPL_FRGNR_ENTCNY_SRNG_SE_CD`)는 `K` · `F` · `KF` 코드라
   `retrieveFcltyOpngTblImmig` 가 `Korean` · `Foreigner` · `"Korean, Foreigner"` 로 되살린다(2026-12-21). 코드를 늘리면 이 `CASE` 도 함께 고친다.
