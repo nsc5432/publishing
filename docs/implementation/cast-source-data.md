@@ -38,7 +38,7 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   조각은 `EXISTS (…)` 만 담고 호출부가 `AND` 를 붙인다. 도착편도 세는 `retrieveFltSmry` 만 `ARR_DEP_SE_CD != 'D' OR` 로 감싸 출발편에만 건다.
   예외로 상단 '일일 운항계획' 카드(`retrieveFltPlanSmry`)는 이 조각을 걸지 않는다(2026-11-29). 터미널 패널의 운항편 · 여객수도 이 쿼리를 쓴다(2026-11-30).
   이 조각은 WITH 의 `CHKN_ALOT`(`dailyCknctAlotRows` 의 `CHKN_TYPE_CD = 'C'` 행)을 읽으므로 호출부가 WITH 에 직접 적는다 — 인라인 뷰였을 때 운항편마다 배정 원천을 다시 계산해 1분을 넘겼다(2026-11-26).
-  FS `CheckinRange` 도 같은 구간 겹침으로 고르므로 남은 출발편은 범위가 비지 않는다. SBD 운영시각(`dailySbdIslandRows`)과 과거 대표 게이트 · 캐로셀 조회에는 걸지 않는다.
+  FS `CheckinRange` 도 같은 구간 겹침으로 고르므로 남은 출발편은 범위가 비지 않는다. SBD 운영시각(`dailySbdIslandRows`)과 과거 대표 게이트 조회에는 걸지 않는다.
   빠진 출발편과 사유(좌석 · 여객 · 체크인 배정)는 저장하지 않고 실행경과 조회 때 지금 원천으로 판정한다. 사용자 실행은 지금 원천과 사용자 FS 를 비교한다 ([실행경과 조회 원천](cast-integration.md#실행경과-조회-원천)).
   사용자 FS 의 `CKNCT_RANGE_CN` 은 CA 발행 뒤 그 실행의 CA 행에서 같은 구간 겹침으로 다시 계산해 덮어쓴다(`CastUserSmltMapper.updateSchdlAtrbCknctRange`).
   부스를 고친 사용자 조건과 FS 범위가 어긋나지 않게 하려는 것이며, 사용자 CA 가 실행 일자 하루치라 01:00 이전 출발편은 범위가 비어 있다.
@@ -48,11 +48,11 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
 - 사용자 FS(일일 운영자료 기반)는 FS001과 같은 SQL 조각 `CastApiMapper.dailyFlightScheduleRows`의 행을 저장한다
   (2026-10-19). 게이트·주기장 3자리 패딩·fallback, OperatorCat·ContactRemote·CheckinRange·SBDAvailable도 해당 조각을 쓴다. GO 원값을 쓰면 출발편이 게이트에 배정되지 않아 CAST가 계산 없이 끝날 수 있다.
   PK 중복을 막으려 같은 편은 `ROW_NUMBER`로 1행만 남긴다. `DALY_FLTSH_ID`에는 남긴 행의 `GD_DATA.FLTSH_ID`를 저장하며(2026-12-21) CAST 발행에는 쓰지 않는다.
-- 일일·사용자 FS와 사용자 FS 복사(`insertSchdlAtrbFromSrc`)는 출발편(`ARR_DEP_SE_CD = 'D'`)만 보낸다. 도착편 전용 필드(`ArrivalGate`, `BaggageT1`, `T2`, `Belt`)는 비고 계산 CTE만 남아 있다. 입국심사 운영표는 FS와 별도로 발행한다.
+- 일일·사용자 FS와 사용자 FS 복사(`insertSchdlAtrbFromSrc`)는 출발편(`ARR_DEP_SE_CD = 'D'`)만 보낸다. 도착편 전용 필드(`ArrivalGate`, `BaggageT1`, `T2`, `Belt`)는 `NULL`로 고정한다(2026-12-27 캐로셀 · 수하물 시각 계산 제거). 사용자 FS 저장이 이 컬럼을 읽으므로 컬럼은 남긴다. 입국심사 운영표는 FS와 별도로 발행한다.
 - 좌석수(`ARCFT_STGCP`)가 0 또는 NULL인 편은 제외한다. 이 편이 섞이면 CAST가 결과 없이 Finished로 끝날 수 있다. 여객수는 실탑승 합계(유상·무상·환승)가 양수면 실탑승, 그 외에는 예약이다. 둘 다 없으면 제외하고 환승객도 같은 기준으로 원천을 고른다. `INPT_YN`은 판정에 사용하지 않는다.
 - `Bus`는 게이트 마스터 `CAOWN.TN_CA_GATE.BUS_NEED_YN`의 사용 행 중 하나라도 `Y`면 `Y`다. 게이트 기본값 `112`를 쓴 편은 `Bus = N`이며 `DepArrTerminal`에는 운항 원천 터미널을 쓴다.
-- 대표 게이트는 최근 1개월(기준일 포함)의 `FLTNM`·출도착·터미널 그룹(T1 = P01 + P02, T2 = P03)별, 대표 캐로셀은 최근 1개월(기준일 전날까지) 도착편의 `FLTNM`·게이트·주기장별로 구한다(2026-12-04, 이전 대표 게이트는 3개월 · 기준일 전날까지). 사용 빈도 → 최근 일자 → 번호 순으로 고르고 과거 편 대조에는 `FLTNM`을 사용한다.
-- 원천에 예측 일자가 없어 예측·실제 시각이 계획보다 12시간 넘게 이르면 다음 날로 본다. 사용자 FS도 같은 규칙을 읽는다. `SBDAvailable`과 SBD001 기기 배정은 기준일과 겹치는 `TN_PM_SBD_OPER_PLCY` 정책을 쓴다. 편별 캐로셀(`TI_GO_CRSL_DALY_OPER`)의 `ALTMNT_YMD`는 기준일 전날 ~ 기준일만 읽는다(2026-12-04, 이전 ±1일).
+- 대표 게이트는 최근 1개월(기준일 포함)의 `FLTNM`·출도착·터미널 그룹(T1 = P01 + P02, T2 = P03)별로 구한다(2026-12-04, 이전에는 3개월 · 기준일 전날까지). 사용 빈도 → 최근 일자 → 번호 순으로 고르고 과거 편 대조에는 `FLTNM`을 사용한다.
+- 원천에 예측 일자가 없어 예측·실제 시각이 계획보다 12시간 넘게 이르면 다음 날로 본다. 사용자 FS도 같은 규칙을 읽는다. `SBDAvailable`과 SBD001 기기 배정은 기준일과 겹치는 `TN_PM_SBD_OPER_PLCY` 정책을 쓴다.
 - 운항 조정은 국제선 출발 GREATEST(예약-환승,0) 몫만 늘린다. 조회와 발행의 필터를 맞춘다
   (발행 INSERT 의 ROW_NUMBER 는 위 PK 보호용이고 조회에는 두지 않는다, 2026-11-04).
   기준 여객수는 FS001 값이고, 늘리는 몫만 조회 화면과 같은 예약 기준이다.
