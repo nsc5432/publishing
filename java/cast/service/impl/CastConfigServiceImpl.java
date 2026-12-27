@@ -523,9 +523,9 @@ public class CastConfigServiceImpl implements CastConfigService {
 				return rollbackError("등록되지 않은 시트가 이력에 포함되어 있습니다.");
 			}
 
+			List<String> valueColumnList = getValueColumnList(sheet);
 			for (CastConfigAplyHstryDtlDto detail : castConfigMapper.retrieveAplyHstryDtlList(hstry.getAplySn())) {
-				CastConfigColumnDef column = findColumnByPhysical(sheet, detail.getColumnNm());
-				if (column == null) {
+				if (!valueColumnList.contains(detail.getColumnNm())) {
 					return rollbackError("되돌릴 수 없는 컬럼이 포함되어 있습니다.");
 				}
 
@@ -882,20 +882,14 @@ public class CastConfigServiceImpl implements CastConfigService {
 		return BASE_FIX_ATRB_GROUP_ID.equals(fixAtrbGroupId) || PRE_PRCS_FIX_ATRB_GROUP_ID.equals(fixAtrbGroupId);
 	}
 
-	private CastConfigColumnDef findColumnByPhysical(CastConfigSheet sheet, String physicalColumn) {
-		return sheet.getColumnList().stream()
-				.filter(definition -> definition.isEditable())
-				.filter(definition -> definition.getPhysicalColumn().equals(physicalColumn))
-				.findFirst()
-				.orElse(null);
-	}
-
 	private List<String> getValueColumnList(CastConfigSheet sheet) {
-		return sheet.getColumnList().stream()
+		List<String> result = sheet.getColumnList().stream()
 				.filter(CastConfigColumnDef::isEditable)
 				.map(CastConfigColumnDef::getPhysicalColumn)
 				.distinct()
 				.collect(Collectors.toList());
+		result.addAll(sheet.getHiddenValueColumnList());
+		return result;
 	}
 
 	private CastConfigDatasetDto datasetError(CastConfigDatasetDto result, String sheetNm, String message) {

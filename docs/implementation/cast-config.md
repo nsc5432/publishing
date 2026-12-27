@@ -75,11 +75,15 @@ Cast 설정 백엔드는 `CastConfigController` · `CastConfigServiceImpl` · `C
 
 **운영 반영 전에 확인할 것**
 
-- **`999` 의 `USER_DEF_1_VL` 은 `001` 에 반영되지 않는다.** `CastConfigSheet.SHOW_UP_ATRB` 의 반영 컬럼은 `INPT_VL`
-  뿐인데 CAST 는 `USER_DEF_1_VL` 을 `value2` 로 함께 읽는다(`CastApiMapper.xml#retrievePropertySetPaxDtl`).
-  `001` 의 시각이 위 체크포인트와 다르면 새 비율이 옛 시각에 붙는다. 카테고리 복제도 이 컬럼을 옮기지 않는다.
+- **출현속성의 `INPT_VL`(비율)과 `USER_DEF_1_VL`(시각)은 한 쌍으로 옮긴다** (2026-12-28). CAST 가 시각을 `value2` 로
+  함께 읽으므로 비율만 옮기면 새 비율이 옛 시각에 붙는다. 시각은 화면에 없어 `CastConfigSheet.hiddenValueColumnList` 에
+  두고 복제 · 운영 반영 · 되돌리기가 함께 다룬다.
+- 원본의 시각이 비어 있으면 대상의 시각을 유지한다(`CastConfigMapper.xml#cfgValueColB`). 이 수정 전에 복제한 카테고리와
+  이전 파이프라인이 만든 `999` 가 해당한다. 이런 원본은 비율과 `001` 의 시각이 어긋날 수 있으므로 카테고리는 새로
+  복제하고 `999` 는 파이프라인을 다시 실행한 뒤 반영한다.
 - 게이트 리포팅 코드가 `14100000` 에서 위 네 코드로 바뀌었다. 카탈로그에 네 코드와 상세코드가 있고 상세코드의
-  `BFHD_PRCS_YN` 이 `Y` 이며, `001` 에도 같은 행이 있어야 반영된다. 하나라도 없으면 오류 없이 빠진다.
+  `BFHD_PRCS_YN` 이 `Y` 이며, 속성코드 이름으로 터미널을 구분할 수 있고(`retrievePsgAtrbList` 의 터미널 조건),
+  `001` 에도 같은 행이 있어야 반영된다. 하나라도 어긋나면 오류 없이 빠진다. `001` 에 행을 넣을 때는 시각도 채운다.
 
 ### 예상 탑승객 수
 

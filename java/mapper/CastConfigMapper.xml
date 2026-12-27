@@ -172,6 +172,7 @@
     <sql id="cfgValueCol">
         <choose>
             <when test='columnNm == "INPT_VL"'>INPT_VL</when>
+            <when test='columnNm == "USER_DEF_1_VL"'>USER_DEF_1_VL</when>
             <when test='columnNm == "SWTC_FNC_ID"'>SWTC_FNC_ID</when>
             <when test='columnNm == "MIN_VL"'>MIN_VL</when>
             <when test='columnNm == "MAX_VL"'>MAX_VL</when>
@@ -188,6 +189,7 @@
     <sql id="cfgValueColA">
         <choose>
             <when test='columnNm == "INPT_VL"'>A.INPT_VL</when>
+            <when test='columnNm == "USER_DEF_1_VL"'>A.USER_DEF_1_VL</when>
             <when test='columnNm == "SWTC_FNC_ID"'>A.SWTC_FNC_ID</when>
             <when test='columnNm == "MIN_VL"'>A.MIN_VL</when>
             <when test='columnNm == "MAX_VL"'>A.MAX_VL</when>
@@ -201,9 +203,12 @@
         </choose>
     </sql>
 
+    <!-- 시각을 옮기지 않던 때 만든 원본은 USER_DEF_1_VL 이 비어 있다. 그대로 복사하면 대상 시각이 지워져
+         CAST PropertySet 렌더가 실패하므로 대상(A) 값을 유지한다. 이 조각은 A · B 가 모두 있는 문장에서만 쓴다 -->
     <sql id="cfgValueColB">
         <choose>
             <when test='columnNm == "INPT_VL"'>B.INPT_VL</when>
+            <when test='columnNm == "USER_DEF_1_VL"'>NVL(B.USER_DEF_1_VL, A.USER_DEF_1_VL)</when>
             <when test='columnNm == "SWTC_FNC_ID"'>B.SWTC_FNC_ID</when>
             <when test='columnNm == "MIN_VL"'>B.MIN_VL</when>
             <when test='columnNm == "MAX_VL"'>B.MAX_VL</when>

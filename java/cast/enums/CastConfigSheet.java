@@ -19,7 +19,8 @@ public enum CastConfigSheet {
 			validation("SUM", "입력값", "제출속성코드", 100),
 			CastConfigCatalogKind.PSG_FIX,
 			CastConfigTerminalRule.PSG_PARENT,
-			List.of("INPT_VL")
+			List.of("INPT_VL"),
+			List.of()
 	),
 	SHOW_UP_ATRB(
 			"출현속성",
@@ -29,7 +30,8 @@ public enum CastConfigSheet {
 			null,
 			CastConfigCatalogKind.PSG_FIX,
 			CastConfigTerminalRule.PSG_PARENT,
-			List.of("INPT_VL")
+			List.of("INPT_VL", "USER_DEF_1_VL"),
+			List.of("USER_DEF_1_VL")
 	),
 	SRVC_ATRB(
 			"서비스속성",
@@ -39,6 +41,7 @@ public enum CastConfigSheet {
 			null,
 			CastConfigCatalogKind.PSG_SRVC,
 			CastConfigTerminalRule.SRVC,
+			List.of(),
 			List.of()
 	),
 	CKNCT_TYPE_ATRB(
@@ -49,7 +52,8 @@ public enum CastConfigSheet {
 			null,
 			CastConfigCatalogKind.CKNCT_TYPE,
 			CastConfigTerminalRule.NONE,
-			List.of("CKNCT_RT", "KOS_RT", "MOBL_RT")
+			List.of("CKNCT_RT", "KOS_RT", "MOBL_RT"),
+			List.of()
 	);
 
 	private final String sheetNm;
@@ -61,6 +65,8 @@ public enum CastConfigSheet {
 	private final CastConfigTerminalRule terminalRule;
 	/** 999→001 반영이 다루는 값 컬럼. 파이프라인이 채우지 않는 열을 넣으면 999 의 NULL 이 기준정보를 비운다 */
 	private final List<String> prePrcsValueColumnList;
+	/** 화면에 없지만 복제·반영·되돌리기에서 값과 함께 옮겨야 하는 컬럼. 출현속성은 비율(INPT_VL)과 체크포인트 시각이 한 쌍이다 */
+	private final List<String> hiddenValueColumnList;
 
 	CastConfigSheet(
 			String sheetNm,
@@ -70,7 +76,8 @@ public enum CastConfigSheet {
 			CastConfigValidationDto validation,
 			CastConfigCatalogKind catalogKind,
 			CastConfigTerminalRule terminalRule,
-			List<String> prePrcsValueColumnList
+			List<String> prePrcsValueColumnList,
+			List<String> hiddenValueColumnList
 	) {
 		this.sheetNm = sheetNm;
 		this.tableNm = tableNm;
@@ -80,6 +87,7 @@ public enum CastConfigSheet {
 		this.catalogKind = catalogKind;
 		this.terminalRule = terminalRule;
 		this.prePrcsValueColumnList = Collections.unmodifiableList(prePrcsValueColumnList);
+		this.hiddenValueColumnList = Collections.unmodifiableList(hiddenValueColumnList);
 	}
 
 	public CastConfigColumnDef getColumn(String column) {
