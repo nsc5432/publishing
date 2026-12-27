@@ -1204,7 +1204,7 @@
           , A.SMLT_MDL_EXPLN ResourceID
           , 'SYSTEM' Author
           , 'Regular CAST Model' Description
-          , TO_CHAR(A.LAST_MDFCN_DT,'YYYY-MM-DD')||'T'||TO_CHAR(A.LAST_MDFCN_DT,'HH24:MI:SS')  LastModified
+          , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') LastModified
           , 'cols_Model'||A.SMLT_MDL_SN tableID
           , B.STRG_FILE_NM fileNm
         FROM PMOWN.TN_PM_SMLT_MDL A
@@ -1221,7 +1221,7 @@
           , A.SMLT_MDL_EXPLN ResourceID
           , 'SYSTEM' Author
           , 'Regular CAST Model' Description
-          , TO_CHAR(A.LAST_MDFCN_DT,'YYYY-MM-DD')||'T'||TO_CHAR(A.LAST_MDFCN_DT,'HH24:MI:SS')  LastModified
+          , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS') LastModified
           , 'cols_Model'||A.SMLT_MDL_SN tableID
            , B.STRG_FILE_NM fileNm
         FROM PMOWN.TN_PM_SMLT_MDL A
@@ -1231,55 +1231,6 @@
         AND A.SMLT_MDL_EXPLN = #{resourceID}
         AND A.SMLT_MDL_TYPE_CD = '1'
     </select>
-
-    <select id="checkCASTModel" parameterType="aoms.pm.cmmn.dto.CastModelDto" resultType="aoms.pm.cmmn.dto.CastModelDto">
-        /* CastApiMapper.checkCASTModel(CastModelDto dto) */
-    SELECT B.STRG_FILE_NM AS fileNm
-    FROM PMOWN.TN_PM_SMLT_MDL A
-    LEFT OUTER JOIN PMOWN.TN_PM_PSG_MNG_ATFL B
-    ON A.SMLT_MDL_FILE_PATH_NM = B.ATCH_FILE_ID
-    WHERE A.DEL_YN = 'N'
-    AND A.SMLT_MDL_EXPLN = #{resourceID}
-    </select>
-
-    <select id="retrieveNewCastModelId" parameterType="aoms.pm.cmmn.dto.CastModelDto" resultType="String">
-        /* CastApiMapper.retrieveNewCastModelId(CastModelDto dto) */
-    SELECT NVL(MAX(TO_NUMBER(SMLT_MDL_SN)),0)+1 AS smltMdlSn
-      FROM PMOWN.TN_PM_SMLT_MDL
-    </select>
-
-    <insert  id="insertCASTModel" parameterType="aoms.pm.cmmn.dto.SmltMdlDto" >
-        /* CastApiMapper.insertCASTModel(SmltMdlDto dto) */
-        INSERT INTO PMOWN.TN_PM_SMLT_MDL
-        (
-            SMLT_MDL_SN
-            , SMLT_MDL_EXPLN
-            , SMLT_MDL_FILE_PATH_NM
-            , DEL_YN
-            , SMLT_MDL_TYPE_CD
-            , FRST_RGTR_ID
-            , FRST_RGTR_IP_ADDR
-            , FRST_REG_DT
-        ) VALUES (
-            #{smltMdlSn}
-            , #{smltMdlExpln}
-            , #{smltMdlFilePathNm}
-            , 'N'
-            , #{smltMdlTypeCd}
-            , 'system'
-            , #{loginIpAddr}
-            , CURRENT_TIMESTAMP
-        )
-    </insert>
-
-    <update  id="updateCASTModel" parameterType="aoms.pm.cmmn.dto.CastModelDto" >
-        /* CastApiMapper.updateCASTModel(CastModelDto dto) */
-       UPDATE PMOWN.TN_PM_SMLT_MDL SET
-              LAST_MDFR_ID = 'SYSTEM'
-           , LAST_MDFR_IP_ADDR = #{loginIpAddr}
-           , LAST_MDFCN_DT = CURRENT_TIMESTAMP
-        WHERE SMLT_MDL_EXPLN = #{resourceID}
-    </update>
 
     <select id="retrieveModelInfo" parameterType="aoms.pm.cmmn.dto.CastModelDto" resultType="aoms.pm.cmmn.dto.SmltMdlDto">
         /* CastApiMapper.retrieveModelInfo(CastModelDto dto) */
@@ -1652,48 +1603,6 @@
                 , CURRENT_TIMESTAMP
             FROM DUAL
     </insert>
-
-    <!-- ===================== 첨부파일 (CAST 모델 파일) ===================== -->
-
-    <!-- 첨부파일 저장 -->
-    <insert id="insertAtchFile" parameterType="aoms.pm.cmmn.dto.PmAtchFileDto">
-        /* CastApiMapper.insertAtchFile(PmAtchFileDto dto) */
-        INSERT INTO PMOWN.TN_PM_PSG_MNG_ATFL            /* 첨부파일 */
-            (ATCH_FILE_ID                   /* 첨부파일ID */
-            , ATCH_FILE_SN                 /* 첨부파일일련번호 */
-            , ATCH_FILE_TASK_SE_CD           /* 첨부파일업무구분코드 */
-            , ATCH_FILE_TYPE_CD               /* 첨부파일유형코드 */
-            , STRG_FILE_NM                 /* 저장파일명 */
-            , ATCH_FILE_PATH_NM             /* 첨부파일경로명 */
-            , ATCH_FILE_SZ                  /* 첨부파일사이즈 */
-            , ATCH_FILE_EXTN_NM            /* 첨부파일확장자명 */
-            , ATCH_FILE_EXPLN                /* 첨부파일설명 */
-            , FRST_RGTR_ID                   /* 최초등록자ID */
-            , FRST_RGTR_IP_ADDR                   /* 최초등록자IP */
-            , FRST_REG_DT)                 /* 최초등록타임스탬프 */
-        VALUES
-            ( #{atchFileId}                   /* 첨부파일ID */
-            , #{atchFileSn}              /* 첨부파일일련번호 */
-            , #{atchFileTaskSeCd}          /* 첨부파일업무구분코드 */
-            , #{atchFileTypeCd}             /* 첨부파일유형코드 */
-            , #{strgFileNm}              /* 저장파일명 */
-            , #{atchFilePathNm}               /* 첨부파일경로명 */
-            , #{atchFileSz}                   /* 첨부파일사이즈 */
-            , 'txt'                                /* 첨부파일확장자명 */
-            , '----'                                 /* 첨부파일설명 */
-            , #{loginUserId}              /* 최초등록자ID */
-            , #{loginIpAddr}                   /* 최초등록자IP */
-            , CURRENT_TIMESTAMP)            /* 최초등록타임스탬프 */
-    </insert>
-
-    <!-- 첨부파일 ATCH_FILE_ID PK 채번 -->
-    <select id="retrieveIdMaxPk" resultType="String">
-        /* CastApiMapper.retrieveIdMaxPk() */
-        SELECT DECODE(SUBSTR(MAX(ATCH_FILE_ID), 1, 8)
-                    , TO_CHAR(SYSDATE, 'YYYYMMDD'), SUBSTR(MAX(ATCH_FILE_ID), 1, 8) || LPAD(TO_NUMBER(SUBSTR(MAX(ATCH_FILE_ID), 9, 11)) + 1, 3, '0')
-                    , TO_CHAR(SYSDATE, 'YYYYMMDD') || '001') AS atchFileId
-          FROM PMOWN.TN_PM_PSG_MNG_ATFL
-    </select>
 
     <!-- ===================== WhatIf 요청 상태 ===================== -->
     <update id="updateWhatIfDefinitionTableStts" parameterType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto">

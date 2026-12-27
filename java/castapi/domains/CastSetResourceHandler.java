@@ -3,12 +3,13 @@ package aoms.pm.castapi.domains;
 import static aoms.pm.castapi.service.statics.CastApiConstants.*;
 import static aoms.pm.castapi.service.statics.CastApiFieldMaps.*;
 
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -23,17 +24,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import org.apache.commons.codec.digest.DigestUtils;
-import org.egovframe.rte.fdl.string.EgovDateUtil;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import aoms.framework.cmmn.config.CoreYamlRead;
 import aoms.framework.cmmn.service.SessionService;
-import aoms.framework.cmmn.util.FileUtil;
 import aoms.pm.cast.dto.UserSmltReqDto;
 import aoms.pm.cast.enums.UserSmltReqStatus;
 import aoms.pm.cast.mapper.CastExecutionMapper;
@@ -46,7 +43,6 @@ import aoms.pm.cmmn.dto.CastResReqDto;
 import aoms.pm.cmmn.dto.CastRsltFcltCdDto;
 import aoms.pm.cmmn.dto.CastRsltRunDto;
 import aoms.pm.cmmn.dto.CastWhatIfCntrlDto;
-import aoms.pm.cmmn.dto.PmAtchFileDto;
 import aoms.pm.cmmn.dto.SmltMdlDto;
 import aoms.pm.cmmn.dto.SmltRsltDtlDto;
 import aoms.pm.utils.SessionUtils;
@@ -66,13 +62,15 @@ public class CastSetResourceHandler {
     // WI 접두어는 접두어를 떼기 전에 CAST가 받아 간 요청의 결과·상태를 위해 허용한다
     private static final Pattern WHAT_IF_REQ_ID = Pattern.compile("(?<![A-Za-z0-9])(?:WI)?([0-9]{8})(?![A-Za-z0-9])");
 
+    private static final DateTimeFormatter MODEL_DIR_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
     private final CastApiMapper castApiMapper;
     private final CastExecutionMapper executionMapper;
     private final CastExcnContext excnContext;
     private final SessionService sessionService;
     private final CastFcltWtngRsltStore castFcltWtngRsltStore;
 
-    public boolean handle(Element root, CastApiContext context, Supplier<String> baseYmd) throws IOException {
+    public boolean handle(Element root, CastApiContext context, Supplier<String> baseYmd, String webAppPath) throws IOException {
         ResultMessage message = new ResultMessage();
         SessionUtils.setUserContext(message.result, sessionService);
         SessionUtils.setUserContext(message.run, sessionService);
@@ -82,9 +80,8 @@ public class CastSetResourceHandler {
 
         if (CAST_MODEL.equals(resourceType) || CAST_EXPRESS_MODEL.equals(resourceType)) {
             CastModelDto model = new CastModelDto();
-            CastApiXml.applyRemoteAddr(model::setLoginIpAddr);
             parseModel(root, model);
-            saveModel(model);
+            saveModel(model, webAppPath);
             return true;
         }
 
@@ -427,76 +424,20 @@ public class CastSetResourceHandler {
 
     // ---- CAST 모델 파일 저장 ----
 
-    private void saveModel(CastModelDto dto) throws IOException {
-        CastModelDto chk = castApiMapper.checkCASTModel(dto);
-        if (chk != null) {
-            writeModelFile(chk.getFileNm(), dto.getValues());
-            castApiMapper.updateCASTModel(dto);
-            return;
-        }
+    // 받은 모델은 이력 파일로만 남긴다. DB 를 바꾸지 않으므로 GetResource 는 기존 모델을 계속 내려준다.
+    private static void saveModel(CastModelDto dto, String webAppPath) throws IOException {
+        String resourceId = dto.getResourceID() == null ? "" : dto.getResourceID();
+        String safeName = resourceId.replaceAll("[^A-Za-z0-9가-힣._-]", "");
+        String modelFileNm = LocalDateTime.now().format(MODEL_DIR_FORMAT)
+                + "/" + (safeName.isEmpty() ? "model" : safeName)
+                + "." + (CAST_EXPRESS_MODEL.equals(dto.getResourceType()) ? CAST_EXPRESS_MODEL : CAST_MODEL);
 
-        SmltMdlDto model = new SmltMdlDto();
-        String newId = castApiMapper.retrieveNewCastModelId(dto);
+        Path file = CastModelFile.resolve(webAppPath, modelFileNm);
+        Path dir = file.getParent();
+        if (dir == null) throw new IllegalStateException("CAST 모델 폴더 경로를 확인할 수 없습니다.");
 
-        String ext = "";
-        switch (dto.getResourceType()) {
-            case CAST_MODEL:
-                ext = CAST_MODEL;
-                model.setSmltMdlTypeCd("1");
-                break;
-            case CAST_EXPRESS_MODEL:
-                ext = CAST_EXPRESS_MODEL;
-                model.setSmltMdlTypeCd("2");
-                break;
-            default:
-                break;
-        }
-        String yyyymm = EgovDateUtil.getCurrentDateAsString().substring(0, 6);
-
-        String savedPath = CoreYamlRead.getDefaultPath() + File.separator;
-        FileUtil.makeFolder(savedPath);
-
-        savedPath += "PM" + File.separator;
-        FileUtil.makeFolder(savedPath);
-
-        savedPath += "M" + File.separator;
-        FileUtil.makeFolder(savedPath);
-
-        savedPath += yyyymm + File.separator;
-        FileUtil.makeFolder(savedPath);
-
-        String resourceId = dto.getResourceID();
-        String modelName = resourceId == null || resourceId.isEmpty() ? newId : resourceId;
-        String storeFileNm = savedPath + DigestUtils.sha256Hex(modelName + "." + ext);
-        writeModelFile(storeFileNm, dto.getValues());
-
-        String atchFileId = castApiMapper.retrieveIdMaxPk();
-
-        model.setSmltMdlExpln(modelName);
-        model.setSmltMdlFilePathNm(atchFileId);
-        model.setSmltMdlSn(newId);
-        castApiMapper.insertCASTModel(model);
-
-        PmAtchFileDto fdto = new PmAtchFileDto();
-        fdto.setAtchFileId(atchFileId);
-        fdto.setAtchFileNm(modelName + ".txt");
-        fdto.setStrgFileNm(storeFileNm);
-        fdto.setAtchFilePathNm("remote:" + modelName + ".txt");
-        fdto.setAtchFileSn("1");
-        fdto.setAtchFileTaskSeCd("M");
-        fdto.setAtchFileTypeCd("E01");
-        fdto.setAtchFileSz("100");
-        fdto.setAtchFileExtnNm("txt");
-        fdto.setLoginUserId("system");
-        fdto.setFrstRgtrId("system");
-        castApiMapper.insertAtchFile(fdto);
-    }
-
-    // 파일을 못 쓰면 예외를 그대로 던져 DB 등록까지 롤백한다. 없는 파일을 가리키는 모델 행이 남지 않게 한다.
-    private static void writeModelFile(String path, String values) throws IOException {
-        try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(path), StandardCharsets.UTF_8))) {
-            writer.write(values);
-        }
+        Files.createDirectories(dir);
+        Files.writeString(file, dto.getValues(), StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW);
     }
 
     private static void parseModel(Node node, CastModelDto mDto) {

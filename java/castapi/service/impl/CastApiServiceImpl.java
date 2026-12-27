@@ -198,15 +198,15 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
     // ---- REQ_SetResource ----
 
     @Override
-    public String saveResult(String param){
-        return saveResult(param, new CastApiContext());
+    public String saveResult(String param, String webAppPath){
+        return saveResult(param, new CastApiContext(), webAppPath);
     }
 
     @Override
-    public String saveResult(String param, CastApiContext context) {
+    public String saveResult(String param, CastApiContext context, String webAppPath) {
         try {
             Element root = CastApiXml.parseRootElement(param);
-            boolean saved = setResourceHandler.handle(root, context, this::resolveBaseYmd);
+            boolean saved = setResourceHandler.handle(root, context, this::resolveBaseYmd, webAppPath);
             return CastApiXml.setResourceResponse(saved);
         } catch (IllegalStateException | NumberFormatException | DataAccessException | ParserConfigurationException | SAXException | IOException e) {
             context.addException(e);

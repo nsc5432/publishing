@@ -11,6 +11,6 @@ public interface CastApiService {
     public String retrieveResource(String param, String webAppPath);
     public String retrieveResource(String param, CastApiContext context, String webAppPath);
     public String retrieveResource(CastReqGetResourceDto resourceDto, String webAppPath);
-    public String saveResult(String param);
-    public String saveResult(String param, CastApiContext context);
+    public String saveResult(String param, String webAppPath);
+    public String saveResult(String param, CastApiContext context, String webAppPath);
 }

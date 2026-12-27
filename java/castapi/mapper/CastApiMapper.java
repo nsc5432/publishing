@@ -26,7 +26,6 @@ import aoms.pm.cmmn.dto.CastRptStngHrGroupCntrlDto;
 import aoms.pm.cmmn.dto.CastRsltFcltCdDto;
 import aoms.pm.cmmn.dto.CastSelfCheckInCountAndBagDropDto;
 import aoms.pm.cmmn.dto.CastWhatIfCntrlDto;
-import aoms.pm.cmmn.dto.PmAtchFileDto;
 import aoms.pm.cmmn.dto.SmltMdlDto;
 import aoms.pm.cmmn.dto.SmltRsltDtlDto;
 
@@ -43,18 +42,12 @@ public interface CastApiMapper {
     List<Object> retrievePropertySetPaxDtl(CastProPertySetDtlDto pax);
     CastModelDto retrieveCASTExModel(CastReqGetResourceDto dto);
     CastModelDto retrieveCASTModel(CastReqGetResourceDto dto);
-    CastModelDto checkCASTModel(CastModelDto dto);
-    String retrieveNewCastModelId(CastModelDto dto);
-    int insertCASTModel(SmltMdlDto dto);
-    int updateCASTModel(CastModelDto dto);
 
     int insertSimResultDtlRegExcl(SmltRsltDtlDto dto);
     SmltMdlDto retrieveModelInfo(CastResReqDto dto);
     List<CastRsltFcltCdDto> checkFcltCdList(CastResReqDto dto);
     int insertSimSet(CastResReqDto dto);
     int insertSimResultDtl(Map<String, Object> paramMap);
-    String retrieveIdMaxPk();
-    int insertAtchFile(PmAtchFileDto dto);
     List<CastCheckInCounterServiceTimeDto> retrieveCheckInCounterServiceTime(CastReqGetResourceDto dto);
     List<CastCheckinTypeDto> retrieveCheckinType(CastReqGetResourceDto dto);
     List<CastFcltyOpngTblDptgDto> retrieveFcltyOpngTblDptg(CastReqGetResourceDto dto);

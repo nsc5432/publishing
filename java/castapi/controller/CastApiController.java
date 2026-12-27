@@ -84,11 +84,12 @@ public class CastApiController extends BaseAomsRestController {
      * @return
      **/	
 	@PostMapping(value = "/REQ_SetResource.do")
-    public String resSetResource(@RequestBody String param) {
+    public String resSetResource(@RequestBody String param, HttpServletRequest request) {
+        String webAppPath = request.getServletContext().getRealPath("/");
         return castApiExecutor.execute(
             "SetResource", 
             param,
-            context -> castApiService.saveResult(param, context)
+            context -> castApiService.saveResult(param, context, webAppPath)
         );
     }
 
