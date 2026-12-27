@@ -46,7 +46,7 @@ final class FcltWtngRsltRowConverter {
 				FcltWtngRsltDto row = new FcltWtngRsltDto();
 				row.setSmltId(smltId);
 				row.setSmltMdlSn(smltMdlSn);
-				row.setTmnlId(tmnlId.getValue());
+				row.setTmnlId(tmnlId.getFcltTmnlId());
 				row.setFcltTypeCd(fcltType.getValue());
 				row.setFcltUnitCd(unitCd);
 				row.setSecEndDt(sec.getSecEndDt());

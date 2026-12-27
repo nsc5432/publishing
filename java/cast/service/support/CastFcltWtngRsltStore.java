@@ -103,7 +103,7 @@ public class CastFcltWtngRsltStore {
 	public FcltWtngDay retrieveFcltWtngDay(SmltStngDto smltStng, TerminalKind tmnlId, FcltType fcltType) {
 		String context = contextOf(smltStng, tmnlId, fcltType);
 		List<FcltWtngRsltDto> rowList = castFcltWtngRsltMapper.retrieveFcltWtngRsltList(
-            smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId.getValue(), fcltType.getValue()
+            smltStng.getSmltId(), smltStng.getSmltMdlSn(), tmnlId.getFcltTmnlId(), fcltType.getValue()
         );
 
 		// 결과 수신과 같은 트랜잭션에서 저장하므로 행이 없으면 저장 도입 전 결과이거나 DDL 로 지운 결과다

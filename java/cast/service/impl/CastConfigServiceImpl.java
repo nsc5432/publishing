@@ -420,7 +420,7 @@ public class CastConfigServiceImpl implements CastConfigService {
 			hstry.setAplySetSn(aplySetSn);
 			hstry.setSrcFixAtrbGroupId(sourceId);
 			hstry.setTgtFixAtrbGroupId(BASE_FIX_ATRB_GROUP_ID);
-			hstry.setTmnlId(scope.getDisplayTerminal() == null ? "" : scope.getDisplayTerminal().getValue());
+			hstry.setTmnlId(scope.getDisplayTerminal() == null ? "" : scope.getDisplayTerminal().getFcltTmnlId());
 			hstry.setTblNm(sheet.getTableNm());
 			hstry.setSheetNm(sheet.getSheetNm());
 			hstry.setAplyRowCnt(targets.size());
@@ -476,13 +476,23 @@ public class CastConfigServiceImpl implements CastConfigService {
 		for (CastConfigAplySetHstryDto hstry : hstryList) {
 			List<CastConfigAplyHstryDto> detailList = castConfigMapper.retrieveAplyHstryListBySet(hstry.getAplySetSn());
 			for (CastConfigAplyHstryDto detail : detailList) {
-				detail.setTmnlId(StringUtils.trimToEmpty(detail.getTmnlId()));
+				detail.setTmnlId(toDisplayTmnlId(detail.getTmnlId()));
 			}
 			hstry.setDetailList(detailList);
 		}
 		result.setTotalCnt(hstryList.size());
 		result.setHstryList(hstryList);
 		return result;
+	}
+
+	private String toDisplayTmnlId(String dbTmnlId) {
+		String tmnlId = StringUtils.trimToEmpty(dbTmnlId);
+		for (TerminalKind terminal : TerminalKind.getList()) {
+			if (terminal.getFcltTmnlId().equals(tmnlId)) {
+				return terminal.getValue();
+			}
+		}
+		return tmnlId;
 	}
 
 	@Override

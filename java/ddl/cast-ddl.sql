@@ -1808,6 +1808,7 @@ COMMENT ON COLUMN "PMOWN"."TN_PM_SMLT_DALY_CRTR_YMD"."LAST_MDFCN_DT" IS '최종�
 -- 설계·집계 전제: docs/plans/2026-10-24-fclt-wtng-rslt-db-design.md (원본 초안: ddl/2026-10-24-fclt-wtng-rslt-draft.sql)
 -- 컬럼 축소·감사 표준화: docs/plans/2026-10-26-fclt-wtng-rslt-slim.md
 -- 출국장 LGT 전환(DEP:LGT, SC:SC+SR): docs/plans/2026-11-01-dep-lgt-basis.md (이관: ddl/2026-11-01-fclt-wtng-rslt-dep-lgt.sql)
+-- 터미널아이디 도메인 전환(T1→P01, T2→P03, 기존 행은 비움): ddl/2026-12-27-tmnl-id-domain.sql
 CREATE TABLE "PMOWN"."TN_PM_SMLT_FCLT_WTNG_RSLT"
 (
   "SMLT_ID" VARCHAR2(8) NOT NULL ENABLE VALIDATE,
@@ -1839,7 +1840,7 @@ CREATE TABLE "PMOWN"."TN_PM_SMLT_FCLT_WTNG_RSLT"
     ("SMLT_ID", "SMLT_MDL_SN", "TMNL_ID", "FCLT_TYPE_CD", "FCLT_UNIT_CD", "SEC_END_DT"),
   CONSTRAINT "FK_SMLT_FCLT_WTNG_STNG" FOREIGN KEY ("SMLT_ID", "SMLT_MDL_SN")
     REFERENCES "PMOWN"."TN_PM_SMLT_STNG" ("SMLT_ID", "SMLT_MDL_SN"),
-  CONSTRAINT "CK_WTNG_RSLT_TMNL" CHECK ("TMNL_ID" IN ('T1', 'T2')),
+  CONSTRAINT "CK_WTNG_RSLT_TMNL" CHECK ("TMNL_ID" IN ('P01', 'P03')),
   CONSTRAINT "CK_WTNG_RSLT_TYPE" CHECK ("FCLT_TYPE_CD" IN ('CHKN', 'DEP', 'SC')),
   CONSTRAINT "CK_WTNG_RSLT_SEC" CHECK (
     EXTRACT(SECOND FROM "SEC_END_DT") = 0

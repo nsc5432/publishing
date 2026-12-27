@@ -13,6 +13,9 @@ CAST 결과 수신 트랜잭션 안에서 실행 · 모델마다 `TN_PM_SMLT_FCL
 
 이 테이블의 데이터 수치 컬럼은 표본 수 `WTNG_NOCS` 만 `NUMBER(2,0)`, 나머지 11개는 `NUMBER(10,0)` 을 쓴다(표준화 전 `NUMBER(12,0)`). `WTNG_PSEC_SUM_CNT` · `PRCS_PSEC_SUM_CNT` 는 정수 초 합계이며 조회 라벨은 기존 이름(`WTNG_PSEC_SUM` · `PRCS_PSEC_SUM`)을 유지한다. 저장 · 조회 경계에서 소수 합계와 범위 초과를 거부하며, 평균 · 1분 분배의 소수 계산은 유지한다. 범위 검사(`FcltWtngRsltRowConverter.MAX_METRIC_VALUE`)는 아직 12자리 기준이라 10자리를 넘는 값은 DB 저장에서 실패한다([매핑표](../plans/pm-db-std/mapping.md) §B ②).
 
+- `TMNL_ID` 는 `P01`(T1) · `P03`(T2)로 저장하고 조회한다 (2026-12-27, 이전에는 화면용 `T1` · `T2`). 저장과 조회 모두 `TerminalKind.getFcltTmnlId()` 를 쓴다.
+  결과 수신 · 조회를 중지한 상태에서 `java/ddl/2026-12-27-tmnl-id-domain.sql` 로 기존 행을 비우고(개발 단계라 변환하지 않는다) `CK_WTNG_RSLT_TMNL` 제약을 바꾼 뒤 새 코드를 배포한다.
+  제약과 코드가 어긋나면 결과 수신이 제약 위반으로 롤백된다. 비운 실행은 빈 통계로 조회된다.
 - `FCLT_TYPE_CD` 는 `CHKN`(CC 공용 Queue) · `DEP`(LGT) · `SC`(SC+SR) 세 가지다 (2026-11-01). 2026-11-01 전 `DEP` 행은 SC+SR 이라
   `java/ddl/2026-11-01-fclt-wtng-rslt-dep-lgt.sql` 로 `SC` 로 옮긴다. 이 스크립트는 새 코드 배포 **전에** 실행한다 — 제약이 `SC` 를 막으면 결과 수신이 롤백된다.
 - 조회는 저장 행만 읽는다 (2026-12-07, Java 보완 계산 제거). 행이 없으면 시설이 없는 빈 `FcltWtngDay` 를 돌려주고 `warn` 로그를 남긴다.

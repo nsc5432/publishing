@@ -29,6 +29,9 @@ public final class FcltWtngRsltRowConverterRegression {
             equal(30.5, restored.getWtngPsecSum() / restored.getWtngVldPsgCnt(), type + " fractional average preserved");
         }
 
+        equal("P01", storedTmnlId(TerminalKind.T1), "T1 stored terminal domain");
+        equal("P03", storedTmnlId(TerminalKind.T2), "T2 stored terminal domain");
+
         FcltWtngRsltDto zero = rows(FcltType.CHKN, 0, 0).get(0);
         equal(BigDecimal.ZERO, zero.getWtngPsecSum(), "zero wait sum");
         equal(BigDecimal.ZERO, zero.getPrcsPsecSum(), "zero processing sum");
@@ -118,6 +121,11 @@ public final class FcltWtngRsltRowConverterRegression {
 
     private static List<FcltWtngRsltDto> rows(FcltType type, FcltWtngSec sec) {
         return FcltWtngRsltRowConverter.toRowList("1", 1, TerminalKind.T1, type, Map.of("A", List.of(sec)));
+    }
+
+    private static String storedTmnlId(TerminalKind tmnlId) {
+        FcltWtngSec sec = metricSec(0, 0, 0, 0, 0);
+        return FcltWtngRsltRowConverter.toRowList("1", 1, tmnlId, FcltType.CHKN, Map.of("A", List.of(sec))).get(0).getTmnlId();
     }
 
     private static void rejected(double waitSum, double processingSum, String context) {
