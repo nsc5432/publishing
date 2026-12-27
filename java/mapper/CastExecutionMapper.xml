@@ -10,7 +10,8 @@
         SELECT MAX(SMLT_ID) KEEP (DENSE_RANK LAST ORDER BY TO_NUMBER(SMLT_ID))
         FROM PMOWN.TN_PM_SMLT_STNG WHERE EXCN_YMD = #{ymd} AND SMLT_TYPE_CD = 'Auto'
     </select>
-    <!-- 요청/결과에 쓰인 최대 번호 다음의 미사용 번호를 할당하고, 없으면 가장 작은 미사용 번호로 돌아간다. 요청/결과/원천 리소스에 남아 있는 번호는 재사용하지 않는다 -->
+    <!-- 요청/결과에 쓰인 최대 번호 다음의 미사용 번호를 할당하고, 없으면 FS 는 가장 작은, PS 는 가장 큰 미사용 번호로 돌아간다. 요청/결과/원천 리소스에 남아 있는 번호는 재사용하지 않는다.
+         PS 번호는 작은 번호부터 쓰는 카테고리(CastConfigMapper.retrieveAvailableCategoryId)와 공유하므로 반대쪽에서 찾는다 -->
     <select id="reserveRsrcNo" resultType="string">
         /* CastExecutionMapper.reserveRsrcNo */
         SELECT RSRC_NO FROM (
@@ -62,7 +63,9 @@
                 AND NOT EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_SRVC_ATRB G WHERE G.FIX_ATRB_GROUP_ID = N.RSRC_NO)
             </otherwise>
         </choose>
-        ORDER BY CASE WHEN TO_NUMBER(N.RSRC_NO) &gt; L.LAST_USED_NO THEN 0 ELSE 1 END, N.RSRC_NO
+        ORDER BY CASE WHEN TO_NUMBER(N.RSRC_NO) &gt; L.LAST_USED_NO THEN 0 ELSE 1 END,
+                 CASE WHEN #{kind} = 'PS' AND TO_NUMBER(N.RSRC_NO) &lt;= L.LAST_USED_NO
+                     THEN -TO_NUMBER(N.RSRC_NO) ELSE TO_NUMBER(N.RSRC_NO) END
         ) WHERE ROWNUM = 1
     </select>
     <select id="hasModel" resultType="int">
@@ -90,6 +93,7 @@
             ORDER BY PRIORITY, SMLT_MDL_SN
         ) WHERE ROWNUM = 1
     </select>
+    <!-- 속성그룹에 없는 번호만 사용자 실행으로 본다. PS001 등 속성그룹 번호가 남은 옛 요청이 일일/카테고리 조회에 걸리지 않게 한다 -->
     <select id="retrievePropertySetRequest" resultType="aoms.pm.cast.dto.UserSmltReqDto">
         SELECT U.SMLT_DMND_ID AS SMLT_REQ_ID, U.SMLT_ID, U.EXCN_YMD,
                U.SMLT_MDL_ID AS MDL_RSRC_ID, U.FLT_SCHDL_RSRC_ID,
@@ -106,7 +110,10 @@
                U.FRST_RGTR_ID, U.FRST_RGTR_IP_ADDR, U.FRST_REG_DT, U.LAST_MDFR_ID, U.LAST_MDFR_IP_ADDR, U.LAST_MDFCN_DT
         FROM PMOWN.TN_PM_SMLT_USER_MSTR U WHERE U.PRPT_STNG_RSRC_ID = #{resourceId}
         AND REGEXP_LIKE(U.PRPT_STNG_RSRC_ID, '^PS[0-9]{3}$')
-        AND SUBSTR(U.PRPT_STNG_RSRC_ID, 3) BETWEEN '500' AND '998'
+        AND NOT EXISTS (
+            SELECT 1 FROM PMOWN.TN_PM_SMLT_FIX_ATRB_GROUP G
+            WHERE G.FIX_ATRB_GROUP_ID = SUBSTR(U.PRPT_STNG_RSRC_ID, 3)
+        )
     </select>
     <!-- 리소스 내용은 지정된 원천 ID로 조회한다 -->
 </mapper>

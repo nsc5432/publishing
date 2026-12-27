@@ -110,7 +110,6 @@ public class CastResourceRenderer {
             SBD_FIELD_MAP, ColumnNaming.RAW)
             .quoting(AIRLINECODE, CHECKINALLOCDESCRYPTION);
 
-    // GenericTable 은 리소스 ID 에 포함된 이름으로 고른다. 순서대로 비교한다.
     private static final Map<String, TableSpec<?>> GENERIC_TABLE_SPECS = new LinkedHashMap<>();
     static {
         GENERIC_TABLE_SPECS.put(CHECK_IN_TYPE, TableSpec.of(
@@ -355,6 +354,7 @@ public class CastResourceRenderer {
         return naming == ColumnNaming.RAW ? xmlTag : toPascalCase(xmlTag);
     }
 
+    // checkinType -> CheckinType
     private static String toPascalCase(String camelCase) {
         if (camelCase == null || camelCase.isBlank()) {
             return camelCase;
@@ -363,6 +363,8 @@ public class CastResourceRenderer {
         return camelCase.substring(0, 1).toUpperCase() + camelCase.substring(1);
     }
 
+    // CheckinType -> Checkin Type
+    // CurrentNumberofLanes -> Current Number of Lanes (예외처리)
     private static String splitWords(String pascalCase) {
         if (pascalCase == null || pascalCase.isBlank()) {
             return pascalCase;

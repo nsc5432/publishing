@@ -45,19 +45,29 @@
         AND A.FIX_ATRB_GROUP_ID = #{fixAtrbGroupId}
     </select>
 
-    <!-- 002~499 만 쓴다. 500~998 은 사용자 실행 전용 PropertySet(PS5xx) 번호다 -->
+    <!-- 002~998 을 사용자 실행 PropertySet 과 공유하므로 요청/결과에 쓰인 PS 번호도 제외한다 -->
     <select id="retrieveAvailableCategoryId" resultType="string">
         /* CastConfigMapper.retrieveAvailableCategoryId */
         SELECT LPAD(MIN(C.CATEGORY_NO), 3, '0')
         FROM (
             SELECT LEVEL + 1 AS CATEGORY_NO
             FROM DUAL
-            CONNECT BY LEVEL &lt;= 498
+            CONNECT BY LEVEL &lt;= 997
         ) C
         WHERE NOT EXISTS (
             SELECT 1
             FROM PMOWN.TN_PM_SMLT_FIX_ATRB_GROUP A
             WHERE A.FIX_ATRB_GROUP_ID = LPAD(C.CATEGORY_NO, 3, '0')
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM PMOWN.TN_PM_SMLT_USER_MSTR U
+            WHERE U.PRPT_STNG_RSRC_ID = 'PS' || LPAD(C.CATEGORY_NO, 3, '0')
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM PMOWN.TN_PM_SMLT_STNG S
+            WHERE S.PRPT_STNG_RSRC_ID = 'PS' || LPAD(C.CATEGORY_NO, 3, '0')
         )
     </select>
 

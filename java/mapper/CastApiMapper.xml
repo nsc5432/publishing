@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="aoms.pm.castapi.mapper.CastApiMapper">
-
-    <!-- ===================== 공통 조각 ===================== -->
-    <!-- 출발편은 출발 기준 시각 −3시간 ~ −1시간과 겹치는 체크인 배정이 있어야 한다. -->
     <sql id="gdDataChknAlotCond">
         EXISTS (
             SELECT 1
@@ -19,7 +16,6 @@
         )
     </sql>
 
-    <!-- TI_GO_CKNCT_DALY_ALOT은 재전송마다 INSERT 되므로 겹치는 ALOT_SN 이 있으면 앞 행을 버린다.-->
     <sql id="cknctDailyAlotActualRows">
         WITH ALOT_SRC AS (
             SELECT
@@ -271,7 +267,7 @@
                AND EXISTS (SELECT 1 FROM PMOWN.TN_PM_SMLT_SBD_ATRB B WHERE B.SBD_ATRB_ID = A.SBD_ATRB_ID)
             </if>
             <if test='types.contains("PropertySet")'>
-            <!-- 속성 세트 (PS+속성그룹 ID / 사용자 PS5xx) -->
+            <!-- 속성 세트 (PS+속성그룹 ID / 사용자 실행 PS) -->
             UNION ALL
             SELECT 'PropertySet', 'PS' || A.FIX_ATRB_GROUP_ID, 'Property Set'
                  , TO_CHAR(NVL(A.LAST_MDFCN_DT, A.FRST_REG_DT), 'YYYY-MM-DD"T"HH24:MI:SS'), 'cols_PropertySet'
@@ -343,9 +339,6 @@
     </select>
 
     <!-- ===================== 운항 스케줄 (FlightSchedule) ===================== -->
-
-    <!-- 사용자 FS 발행(insertSchdlAtrbFromDaily)이 이 행을 그대로 저장하므로 컬럼을 바꾸면 그쪽도 맞춘다.
-         실행경과 일일 조회(CastSmltExcnRptMapper.retrieveFltList)도 이 컬럼을 읽는다 -->
     <sql id="dailyFlightScheduleRows">
         <bind name="alotYmd" value="fsYmd"/>
         WITH
@@ -510,7 +503,7 @@
               )
              WHERE RN = 1
         ),
-        /* RS 캐로셀 정보 */
+        /* 캐로셀 정보 */
         DALY_CRSL AS (
             SELECT ARR_DALY_FLTSH_ID AS FLTSH_ID
                  , MIN(NULLIF(CRSL_NO, '0')) AS CRSL_NO
@@ -817,7 +810,7 @@
         </choose>
     </select>
 
-    <!-- ===================== 체크인카운터 · 셀프백드롭 배정 (CounterAllocation) ===================== -->
+    <!-- ===================== 체크인카운터 / 셀프백드롭 배정 (CounterAllocation) ===================== -->
     <sql id="transferCheckinRows">
         SELECT T.TMNL_ID || 'TransferCKIN'         AS blockID
              , T.TMNL_ID                            AS depArrTerminal
@@ -1085,8 +1078,7 @@
          ORDER BY K.DepArrTerminal, K.resourceID, K.t1, K.t2, K.BlockID, K.AirlineCode
     </select>
 
-    <!-- ===================== 속성 세트 (PropertySet) ===================== -->
-
+    <!-- ===================== PropertySet ===================== -->
     <select id="retrievePropertySetMst" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastPropertySetDto">
         /* CastApiMapper.retrievePropertySetMst(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replace('PS', '')"/>
@@ -1260,7 +1252,6 @@
     </select>
 
     <!-- ===================== CAST 모델 (CASTModel · CASTExpressModel) ===================== -->
-
     <select id="retrieveCASTExModel" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastModelDto">
         /* CastApiMapper.retrieveCASTExModel(CastReqGetResourceDto dto) */
         SELECT 'CASTModel' ResourceType
@@ -1354,7 +1345,6 @@
     </select>
 
     <!-- ===================== GenericTable ===================== -->
-
     <select id="retrieveCheckInCounterServiceTime" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastCheckInCounterServiceTimeDto">
         /* CastApiMapper.retrieveCheckInCounterServiceTime(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replaceAll('CCST|CheckinCounterServiceTime', '')"/>
@@ -1383,7 +1373,7 @@
          ORDER BY A.ALN_CD
     </select>
 
-    <!-- 출국장: 사용자 행은 ATRB 의 운영시각(OPER_BGNG_HM · OPER_END_HM)을, 그 칸이 빈 일일 001 행만 운영계 운영시간을 쓴다 -->
+    <!-- 출국장 운영시간  -->
     <select id="retrieveFcltyOpngTblDptg" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastFcltyOpngTblDptgDto" fetchSize="1000">
         /* CastApiMapper.retrieveFcltyOpngTblDptg(CastReqGetResourceDto dto) */
         <bind name="rsrcNo" value="resourceID.replaceAll('FOTDG|FacilityOpeningTable_DepartureGate', '')"/>
@@ -1568,32 +1558,29 @@
 
     <select id="retrieveWhatIfCntrl" parameterType="aoms.pm.cmmn.dto.CastReqGetResourceDto" resultType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto">
         /* CastApiMapper.retrieveWhatIfCntrl(CastReqGetResourceDto dto) */
-    -- 상태와 관계없이 전체 요청을 내보낸다. CAST 가 돌려보낸 상태 목록에 없는 요청은 삭제되므로 여기서 거르면 진행 중인 요청이 지워진다.
-    -- 빈 칸은 ' ' 로 채운다 (Java 가 컬럼마다 행 값을 이어 붙인다).
-    SELECT NVL(SMLT_DMND_ID,' ') AS whatIfRunId
-         , NVL(SMLT_MDL_ID,' ') AS model
-         , NVL(FLT_SCHDL_RSRC_ID,' ') AS fs
-         , NVL(RSRC_ALTMNT_CKNCT_ID,' ') AS ca
-         , NVL(RSRC_ALTMNT_SBD_ID,' ') AS sbd
-         , NVL(PRPT_STNG_RSRC_ID,' ') AS ps
-         , NVL(FCLTY_OPER_DPTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableDepartureGate
-         , NVL(FCLTY_OPER_DPTCNY_RSRC_ID,' ') AS facilityOpeningTableEmigration
-         , NVL(FCLTY_OPER_ENTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableImmigration
-         , NVL(FCLTY_OPER_SCSH_EQPMNT_ID,' ') AS facilityOpeningTableSecurityControl
-         , NVL(FCLTY_OPER_TRNS_SCSH_EQPMNT_ID,' ') AS facilityOpeningTableTransferSecurityControl
-         , NVL(CKNCT_SRVC_ID,' ') AS checkinCounterServiceTime
-         , NVL(CHKN_TYPE_ID,' ') AS checkinType
-         , NVL(RPT_TMZN_GROUP_ATRB_ID,' ') AS rptStngId
-         , NVL(SMLT_DMND_ID,' ') AS simulationResultSuffix
-         , NVL(SMLT_STTS_CD,' ') AS status
-         , NVL(TO_CHAR(NVL(LAST_MDFCN_DT,FRST_REG_DT),'YYYY-MM-DD"T"HH24:MI:SS'),' ') AS lastChange
-         , TO_CHAR(SYSDATE, 'YYYY-MM-DD"T"HH24:MI:SS') AS lastModified
-      FROM PMOWN.TN_PM_SMLT_USER_MSTR
-     ORDER BY SMLT_DMND_ID
+        SELECT NVL(SMLT_DMND_ID,' ') AS whatIfRunId
+            , NVL(SMLT_MDL_ID,' ') AS model
+            , NVL(FLT_SCHDL_RSRC_ID,' ') AS fs
+            , NVL(RSRC_ALTMNT_CKNCT_ID,' ') AS ca
+            , NVL(RSRC_ALTMNT_SBD_ID,' ') AS sbd
+            , NVL(PRPT_STNG_RSRC_ID,' ') AS ps
+            , NVL(FCLTY_OPER_DPTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableDepartureGate
+            , NVL(FCLTY_OPER_DPTCNY_RSRC_ID,' ') AS facilityOpeningTableEmigration
+            , NVL(FCLTY_OPER_ENTCNY_SRNG_RSRC_ID,' ') AS facilityOpeningTableImmigration
+            , NVL(FCLTY_OPER_SCSH_EQPMNT_ID,' ') AS facilityOpeningTableSecurityControl
+            , NVL(FCLTY_OPER_TRNS_SCSH_EQPMNT_ID,' ') AS facilityOpeningTableTransferSecurityControl
+            , NVL(CKNCT_SRVC_ID,' ') AS checkinCounterServiceTime
+            , NVL(CHKN_TYPE_ID,' ') AS checkinType
+            , NVL(RPT_TMZN_GROUP_ATRB_ID,' ') AS rptStngId
+            , NVL(SMLT_DMND_ID,' ') AS simulationResultSuffix
+            , NVL(SMLT_STTS_CD,' ') AS status
+            , NVL(TO_CHAR(NVL(LAST_MDFCN_DT,FRST_REG_DT),'YYYY-MM-DD"T"HH24:MI:SS'),' ') AS lastChange
+            , TO_CHAR(SYSDATE, 'YYYY-MM-DD"T"HH24:MI:SS') AS lastModified
+        FROM PMOWN.TN_PM_SMLT_USER_MSTR
+        ORDER BY SMLT_DMND_ID
     </select>
 
     <!-- ===================== 시뮬레이션 결과 저장 (REQ_SetResource) ===================== -->
-
     <select id="checkFcltCdList" parameterType="aoms.pm.cmmn.dto.SimRsltDto" resultType="aoms.pm.cmmn.dto.CastRsltFcltCdDto">
         /* CastApiMapper.checkFcltCdList(SimRsltDto dto) */
     SELECT PSG_FCLT_CD AS psgFcltCd
@@ -1604,139 +1591,139 @@
 
     <insert id="insertSimSet" parameterType="aoms.pm.cmmn.dto.CastResReqDto">
         /* CastApiMapper.insertSimSet(CastResReqDto dto) */
-    INSERT INTO PMOWN.TN_PM_SMLT_STNG
-             (  SMLT_ID
-              , SMLT_MDL_SN
-              , SMLT_NM
-              , SMLT_TYPE_CD
-              , CRTR_DT
-              , EXCN_YMD
-              , TMNL_ID
-              , FLT_SCHDL_RSRC_ID
-              , BAG_ALCTN_RSRC_ID
-              , CKNCT_ALCTN_RSRC_ID
-              , PRPT_STNG_RSRC_ID
-              , SMLT_MDL_ID
-              , EXCN_ID
-              , CKNCT_SRVC_ID
-              , CKNCT_TYPE_MNG_RSRC_ID
-              , FCLTY_OPER_DPTCNY_SRNG_RSRC_ID
-              , FCLT_OPER_DPTCNY_RSRC_ID
-              , FCLTY_OPER_ENTCNY_SRNG_RSRC_ID
-              , FCLTY_OPER_SCSH_EQPMNT_ID
-              , SBD_RSRC_ID
-              , PLAN_BGNG_DT
-              , PLAN_END_DT
-              , SMLT_BGNG_DT
-              , SMLT_END_DT
-              , BDPSG_ANCE_YN
-              , FRST_RGTR_ID
-              , FRST_RGTR_IP_ADDR
-              , FRST_REG_DT)
-    VALUES (    #{simId}
-              , #{smltMdlSn}
-              , #{resourceID}
-              , #{smltType}
-              , CURRENT_TIMESTAMP
-              -- 사용자 실행은 요청의 대상일. 일일은 resolveBaseYmd() 의 기준일자
-              , NVL(#{excnYmd}, substr(replace(replace(#{startTime},'T',' '),'-',''),1,8))
-              -- 사용자 실행이면 요청의 터미널을 따른다. 일일은 예전대로 P01
-              , NVL(#{tmnlId}, 'P01')
-              , #{flightScheduleResourceID}
-              , #{bagAllocationResourceID}
-              , #{checkInAllocationResourceID}
-              , #{propertySetResourceID}
-              , #{modelResourceID}
-              , #{runID}
-              , #{checkinCounterServiceTimeResourceID}
-              , #{checkinTypeResourceID}
-              , #{facilityOpeningTableDepartureGateResourceID}
-              , #{facilityOpeningTableEmigrationResourceID}
-              , #{facilityOpeningTableImmigrationResourceID}
-              , #{facilityOpeningTableSecurityControlResourceID}
-              , #{sbdCounterAllocationResourceID}
-              , substr(replace(#{startTime},'T',' '),1,19)
-              , substr(replace(#{stopTime},'T',' '),1,19)
-              , substr(replace(#{simulationStartTime},'T',' '),1,19)
-              , substr(replace(#{simulationStopTime},'T',' '),1,19)
-              , #{paxAnnceYn}
-              , 'CAST'
-              , #{loginIpAddr}
-              , CURRENT_TIMESTAMP)
+        INSERT INTO PMOWN.TN_PM_SMLT_STNG
+                (  SMLT_ID
+                , SMLT_MDL_SN
+                , SMLT_NM
+                , SMLT_TYPE_CD
+                , CRTR_DT
+                , EXCN_YMD
+                , TMNL_ID
+                , FLT_SCHDL_RSRC_ID
+                , BAG_ALCTN_RSRC_ID
+                , CKNCT_ALCTN_RSRC_ID
+                , PRPT_STNG_RSRC_ID
+                , SMLT_MDL_ID
+                , EXCN_ID
+                , CKNCT_SRVC_ID
+                , CKNCT_TYPE_MNG_RSRC_ID
+                , FCLTY_OPER_DPTCNY_SRNG_RSRC_ID
+                , FCLT_OPER_DPTCNY_RSRC_ID
+                , FCLTY_OPER_ENTCNY_SRNG_RSRC_ID
+                , FCLTY_OPER_SCSH_EQPMNT_ID
+                , SBD_RSRC_ID
+                , PLAN_BGNG_DT
+                , PLAN_END_DT
+                , SMLT_BGNG_DT
+                , SMLT_END_DT
+                , BDPSG_ANCE_YN
+                , FRST_RGTR_ID
+                , FRST_RGTR_IP_ADDR
+                , FRST_REG_DT)
+        VALUES (    #{simId}
+                , #{smltMdlSn}
+                , #{resourceID}
+                , #{smltType}
+                , CURRENT_TIMESTAMP
+                -- 사용자 실행은 요청의 대상일. 일일은 resolveBaseYmd() 의 기준일자
+                , NVL(#{excnYmd}, substr(replace(replace(#{startTime},'T',' '),'-',''),1,8))
+                -- 사용자 실행이면 요청의 터미널을 따른다. 일일은 예전대로 P01
+                , NVL(#{tmnlId}, 'P01')
+                , #{flightScheduleResourceID}
+                , #{bagAllocationResourceID}
+                , #{checkInAllocationResourceID}
+                , #{propertySetResourceID}
+                , #{modelResourceID}
+                , #{runID}
+                , #{checkinCounterServiceTimeResourceID}
+                , #{checkinTypeResourceID}
+                , #{facilityOpeningTableDepartureGateResourceID}
+                , #{facilityOpeningTableEmigrationResourceID}
+                , #{facilityOpeningTableImmigrationResourceID}
+                , #{facilityOpeningTableSecurityControlResourceID}
+                , #{sbdCounterAllocationResourceID}
+                , substr(replace(#{startTime},'T',' '),1,19)
+                , substr(replace(#{stopTime},'T',' '),1,19)
+                , substr(replace(#{simulationStartTime},'T',' '),1,19)
+                , substr(replace(#{simulationStopTime},'T',' '),1,19)
+                , #{paxAnnceYn}
+                , 'CAST'
+                , #{loginIpAddr}
+                , CURRENT_TIMESTAMP)
     </insert>
 
     <insert id="insertSimResultDtl" parameterType="java.util.HashMap">
         /* CastApiMapper.insertSimResultDtl(HashMap dto) */
-    INSERT INTO PMOWN.TN_PM_SMLT_RSLT_DTL
-             ( SMLT_ID
-            , SMLT_MDL_SN
-            , SMLT_RSLT_SN
-            , SMLT_EXCN_DT
-            , SMLT_ACTL_DT
-            , PSG_FCLT_CD
-            , REL_EVENT_CNT
-            , WTNG_PSG_CNT
-            , TRNST_PSG_CNT
-            , AVG_PRCS_HR
-            , MIN_PRCS_HR
-            , MAX_PRCS_HR
-            , AVG_WTNG_HR
-            , MIN_WTNG_HR
-            , MAX_WTNG_HR
-            , AVG_WTNG_LEN
-            , MIN_WTNG_LEN
-            , MAX_WTNG_LEN
-            , INDV_REQ_AVG_AREA
-            , FRST_RGTR_ID
-            , FRST_RGTR_IP_ADDR
-            , FRST_REG_DT)
-    VALUES
-    <foreach item="SmltRsltDtlDto" collection="list" separator=",">
-        (
-                #{SmltRsltDtlDto.smltId}
-              , #{SmltRsltDtlDto.smltMdlSn}
-              , #{SmltRsltDtlDto.smltRsltSn}
-              , #{SmltRsltDtlDto.smltExcnDt}
-              , #{SmltRsltDtlDto.smltActlDt}
-              , #{SmltRsltDtlDto.psgFcltCd}
-              , #{SmltRsltDtlDto.relEventCd}
-              , #{SmltRsltDtlDto.wtngPsgCnt}
-              , #{SmltRsltDtlDto.trnstPsgCnt}
-              , #{SmltRsltDtlDto.avgPrcsHr}
-              , #{SmltRsltDtlDto.minPrcsHr}
-              , #{SmltRsltDtlDto.maxPrcsHr}
-              , #{SmltRsltDtlDto.avgWtngHr}
-              , #{SmltRsltDtlDto.minWtngHr}
-              , #{SmltRsltDtlDto.maxWtngHr}
-              , #{SmltRsltDtlDto.avgWtngLen}
-              , #{SmltRsltDtlDto.minWtngLen}
-              , #{SmltRsltDtlDto.maxWtngLen}
-              , '1'
-              , 'CAST'
-              , #{SmltRsltDtlDto.loginIpAddr}
-              , CURRENT_TIMESTAMP
-        )
+        INSERT INTO PMOWN.TN_PM_SMLT_RSLT_DTL
+                ( SMLT_ID
+                , SMLT_MDL_SN
+                , SMLT_RSLT_SN
+                , SMLT_EXCN_DT
+                , SMLT_ACTL_DT
+                , PSG_FCLT_CD
+                , REL_EVENT_CNT
+                , WTNG_PSG_CNT
+                , TRNST_PSG_CNT
+                , AVG_PRCS_HR
+                , MIN_PRCS_HR
+                , MAX_PRCS_HR
+                , AVG_WTNG_HR
+                , MIN_WTNG_HR
+                , MAX_WTNG_HR
+                , AVG_WTNG_LEN
+                , MIN_WTNG_LEN
+                , MAX_WTNG_LEN
+                , INDV_REQ_AVG_AREA
+                , FRST_RGTR_ID
+                , FRST_RGTR_IP_ADDR
+                , FRST_REG_DT)
+        VALUES
+        <foreach item="SmltRsltDtlDto" collection="list" separator=",">
+            (
+                    #{SmltRsltDtlDto.smltId}
+                , #{SmltRsltDtlDto.smltMdlSn}
+                , #{SmltRsltDtlDto.smltRsltSn}
+                , #{SmltRsltDtlDto.smltExcnDt}
+                , #{SmltRsltDtlDto.smltActlDt}
+                , #{SmltRsltDtlDto.psgFcltCd}
+                , #{SmltRsltDtlDto.relEventCd}
+                , #{SmltRsltDtlDto.wtngPsgCnt}
+                , #{SmltRsltDtlDto.trnstPsgCnt}
+                , #{SmltRsltDtlDto.avgPrcsHr}
+                , #{SmltRsltDtlDto.minPrcsHr}
+                , #{SmltRsltDtlDto.maxPrcsHr}
+                , #{SmltRsltDtlDto.avgWtngHr}
+                , #{SmltRsltDtlDto.minWtngHr}
+                , #{SmltRsltDtlDto.maxWtngHr}
+                , #{SmltRsltDtlDto.avgWtngLen}
+                , #{SmltRsltDtlDto.minWtngLen}
+                , #{SmltRsltDtlDto.maxWtngLen}
+                , '1'
+                , 'CAST'
+                , #{SmltRsltDtlDto.loginIpAddr}
+                , CURRENT_TIMESTAMP
+            )
         </foreach>
     </insert>
 
     <insert id="insertSimResultDtlRegExcl" parameterType="aoms.pm.cmmn.dto.SmltRsltDtlDto">
         /* CastApiMapper.insertSimResultDtlRegExcl(SmltRsltDtlDto dto) */
-    INSERT INTO PMOWN.TN_PM_SMLT_RSLT_DTL_REG_EXCL
-             ( SMLT_ID
-            , SMLT_SN
-            , PSG_FCLT_EXPLN
-            , FRST_RGTR_ID
-            , FRST_RGTR_IP_ADDR
-            , FRST_REG_DT)
-    SELECT
-                #{smltId}
-              -- SMLT_SN 은 VARCHAR2(10)이라 문자 비교('9' > '10')를 피하려고 숫자로 바꿔 채번한다
-              , (SELECT TO_CHAR(NVL(MAX(TO_NUMBER(SMLT_SN)),0) + 1) FROM PMOWN.TN_PM_SMLT_RSLT_DTL_REG_EXCL WHERE SMLT_ID = #{smltId})
-              , #{psgFcltDesc}
-              , 'CAST'
-              , #{loginIpAddr}
-              , CURRENT_TIMESTAMP
-        FROM DUAL
+        INSERT INTO PMOWN.TN_PM_SMLT_RSLT_DTL_REG_EXCL
+                ( SMLT_ID
+                , SMLT_SN
+                , PSG_FCLT_EXPLN
+                , FRST_RGTR_ID
+                , FRST_RGTR_IP_ADDR
+                , FRST_REG_DT)
+        SELECT
+                    #{smltId}
+                -- SMLT_SN 은 VARCHAR2(10)이라 문자 비교('9' > '10')를 피하려고 숫자로 바꿔 채번한다
+                , (SELECT TO_CHAR(NVL(MAX(TO_NUMBER(SMLT_SN)),0) + 1) FROM PMOWN.TN_PM_SMLT_RSLT_DTL_REG_EXCL WHERE SMLT_ID = #{smltId})
+                , #{psgFcltDesc}
+                , 'CAST'
+                , #{loginIpAddr}
+                , CURRENT_TIMESTAMP
+            FROM DUAL
     </insert>
 
     <!-- ===================== 첨부파일 (CAST 모델 파일) ===================== -->
@@ -1782,7 +1769,6 @@
     </select>
 
     <!-- ===================== WhatIf 요청 상태 ===================== -->
-
     <update id="updateWhatIfDefinitionTableStts" parameterType="aoms.pm.cmmn.dto.CastWhatIfCntrlDto">
         /* CastApiMapper.updateWhatIfDefinitionTable(CastWhatIfCntrlDto dto) */
         UPDATE PMOWN.TN_PM_SMLT_USER_MSTR
@@ -1853,5 +1839,4 @@
         FROM PMOWN.TN_PM_SMLT_DALY_CRTR_YMD
         WHERE USE_YN = 'Y'
     </select>
-
 </mapper>

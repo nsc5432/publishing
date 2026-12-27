@@ -66,6 +66,6 @@ CAST의 simulationResultSuffix는 SMLT_DMND_ID(DTO 라벨은 기존 이름 `SMLT
 참조 DDL은 사진 판독본이다. 실스키마·인덱스·코드·ID는 [사전 점검 SQL](../../java/ddl/2026-10-11-user-smlt-preflight.sql)로 대조한다. 신규 DB는 최신 참조 DDL을 기준으로 하고, 기존 DB는 적용 상태별 절차를 확인한다. [이관·적용·복구 절차](../user-smlt-master-redesign.md#이관-적용-순서)
 
 실연계 검증 대상: 키오스크 기기 ID 4자리 제약 (GO FS 부속 NULL 컬럼·아일랜드 추출은 2026-10-19 결과 대조로 확인·수정),
-EMI/IMMI 컬럼 의미, PS5xx 리소스 왕복(사용자 PS 안의 001 입국심사/환승보안 · 보안검색 참조 포함)과 리소스 목록 대조 여부,
+EMI/IMMI 컬럼 의미, 사용자 PS 리소스 왕복(그 안의 001 입국심사/환승보안 · 보안검색 참조 포함)과 리소스 목록 대조 여부,
 결과 묶음 키·전체 완료 단위, 실제 시각/대상일자 의미다.
 Java 실제 빌드·Oracle 이관·CAST 통합 검증은 실제 백엔드/검증 DB에서 수행한다.

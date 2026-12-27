@@ -5,13 +5,13 @@ Cast 설정 백엔드는 `CastConfigController` · `CastConfigServiceImpl` · `C
 `TN_PM_SMLT_{PSG,SHOW_UP,SRVC}_ATRB` 를 따른다 — 이 세 테이블은 `FIX_ATRB_GROUP_ID` 가 PK 선두라
 **카테고리가 데이터의 1차 축**이고, '기준정보'와 '테스트정보'는 서로 다른 그룹 ID 일 뿐이다.
 
-**속성그룹 ID 중 두 개와 한 구간은 예약값이다.**
+**속성그룹 ID 중 `001` · `999` 는 예약값이고, `002~998` 은 사용자 실행 PropertySet 과 공유한다.**
 
 | ID | 뜻 | 누가 쓰나 |
 |---|---|---|
 | `001` | 기준정보. CAST 가 `PS001` 로 읽어 가는 **일일 시뮬레이션의 실제 입력** | 화면에서 셀 직접 편집 불가. 운영 반영으로만 바뀐다 |
 | `999` | 전처리 결과. `data-processing/run_pipeline.py` 가 주단위로 전량 교체 | 읽기전용. 화면은 비교·반영에만 쓴다 |
-| `500~998` | 사용자 실행 전용 PropertySet `PS5xx` ([CAST 리소스 연계](cast-integration.md#리소스-번호와-propertyset)). 그룹 행 없이 PS001과 USER_MSTR의 시설 리소스 참조로 렌더 | 카테고리 채번(`retrieveAvailableCategoryId`)은 `002~499` 만 쓴다 |
+| `002~998` | 번호 자체에는 뜻이 없다. 그룹 행이 있으면 카테고리, 그룹 행 없이 USER_MSTR에만 있으면 사용자 실행 PropertySet이다 ([CAST 리소스 연계](cast-integration.md#리소스-번호와-propertyset)) | 카테고리 채번(`retrieveAvailableCategoryId`)은 그룹 · USER_MSTR · STNG 에 없는 가장 작은 번호를 쓴다 |
 
 - 체크인유형도 `TN_PM_SMLT_CKNCT_TYPE_ATRB` 하나에서 관리한다. `CKNCT_TYPE_ATRB_ID` 가 카테고리
   축이며 전처리 결과는 `999`, 운영 기준정보는 `001` 이다. `_PRC` 별도 테이블은 사용하지 않는다.

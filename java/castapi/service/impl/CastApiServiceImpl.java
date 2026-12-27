@@ -145,9 +145,6 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
                 UserSmltReqDto request = executionMapper.retrievePropertySetRequest(resourceDto.getResourceID());
                 if (request != null)
                     return propertySetRenderer.renderUserPropertySet(request); // PS 사용자 시뮬레이션 처리
-
-                if (isUserPropertySetId(resourceDto.getResourceID()))
-                    throw new IllegalStateException("등록되지 않은 사용자 PropertySet입니다.");
             }
 
             return renderResource(resourceDto, context, webAppPath);
@@ -156,14 +153,6 @@ public class CastApiServiceImpl extends EgovAbstractServiceImpl implements CastA
         }
 
         return INVALID_REQUEST;
-    }
-
-    private static boolean isUserPropertySetId(String id) {
-        if (id == null || !id.matches("PS[0-9]{3}")) {
-            return false;
-        }
-        String no = id.substring(2);
-        return no.compareTo("500") >= 0 && no.compareTo("998") <= 0;
     }
 
     private String renderResource(CastReqGetResourceDto idto, CastApiContext context, String webAppPath) {
