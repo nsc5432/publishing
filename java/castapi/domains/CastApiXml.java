@@ -77,7 +77,6 @@ public final class CastApiXml {
         return Optional.ofNullable(request.getRemoteAddr());
     }
 
-    // 요청 컨텍스트가 없으면 setter 를 부르지 않는다. 세션에서 채운 값을 null 로 덮지 않기 위해서다.
     static void applyRemoteAddr(Consumer<String> setter) {
         remoteAddr().ifPresent(setter);
     }

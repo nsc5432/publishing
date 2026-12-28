@@ -59,7 +59,6 @@ public class CastSetResourceHandler {
         private final CastWhatIfCntrlDto whatIf = new CastWhatIfCntrlDto();
     }
 
-    // WI 접두어는 접두어를 떼기 전에 CAST가 받아 간 요청의 결과·상태를 위해 허용한다
     private static final Pattern WHAT_IF_REQ_ID = Pattern.compile("(?<![A-Za-z0-9])(?:WI)?([0-9]{8})(?![A-Za-z0-9])");
 
     private static final DateTimeFormatter MODEL_DIR_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -101,11 +100,10 @@ public class CastSetResourceHandler {
         return true;
     }
 
-    // ---- 시뮬레이션 결과 저장 ----
-
     private int insertResult(CastResReqDto dto, Supplier<String> baseYmd) {
-        UserSmltReqDto userReq = resolveResultRequest(dto);
-        int relatedEventCd = userReq == null ? 2 : 0;
+        UserSmltReqDto userReq = findUserRequest(dto);
+        dto.setSmltType(userReq == null ? AUTO : WHAT_IF);
+        int relatedEventCd = userReq == null ? 2 : 0; // 0: WhdtIf / 1: Manual / 2: Auto
         String simId;
 
         if (userReq != null) {
@@ -116,7 +114,7 @@ public class CastSetResourceHandler {
 
             validateUserResult(dto, userReq);
             simId = userReq.getSmltId();
-            // StartTime 은 CAST 실행 시각이라 대상일이 아니다
+            
             dto.setExcnYmd(userReq.getExcnYmd());
             if (isBlankResource(dto.getCheckInAllocationResourceID()))
                 dto.setCheckInAllocationResourceID(userReq.getCknctAlctnRsrcId());
@@ -147,15 +145,17 @@ public class CastSetResourceHandler {
             userReq.setLoginIpAddr(dto.getLoginIpAddr());
             castApiMapper.updateUserReqFinished(userReq);
         }
+        
         return 1;
     }
 
     private void validateUserResult(CastResReqDto dto, UserSmltReqDto request) {
         requireResource(request.getMdlRsrcId(), dto.getModelResourceID());
         requireResource(request.getFltSchdlRsrcId(), dto.getFlightScheduleResourceID());
-        // CAST 는 Run 의 CheckInAllocationResourceID 를 "" 로 보낸다
+        
         if (!isBlankResource(dto.getCheckInAllocationResourceID()))
             requireResource(request.getCknctAlctnRsrcId(), dto.getCheckInAllocationResourceID());
+            
         requireResource(request.getSbdCntrlAlctnId(), dto.getSbdCounterAllocationResourceID());
         requireResource(request.getPrptStngRsrcId(), dto.getPropertySetResourceID());
         requireResource(request.getFcltyOpngDptcnySrngRsrcId(), dto.getFacilityOpeningTableDepartureGateResourceID());
@@ -176,12 +176,9 @@ public class CastSetResourceHandler {
         return value == null || value.replace("\"", "").isBlank();
     }
 
-    private UserSmltReqDto resolveResultRequest(CastResReqDto dto) {
+    private UserSmltReqDto findUserRequest(CastResReqDto dto) {
         String resourceId = dto.getResourceID() == null ? "" : dto.getResourceID();
-        if (resourceId.contains(" Auto")) {
-            dto.setSmltType(AUTO);
-            return null;
-        }
+        if (resourceId.contains(" Auto")) return null;
 
         List<UserSmltReqDto> candidates = castApiMapper.retrieveUserReqByFsRsrcId(dto.getFlightScheduleResourceID());
         Set<String> tokens = new LinkedHashSet<>();
@@ -189,18 +186,12 @@ public class CastSetResourceHandler {
         while (token.find())
             tokens.add(token.group(1));
 
-        // 숫자 8자리에는 날짜 등 요청 ID가 아닌 값이 섞일 수 있어 FS 후보의 요청 ID와 같은 토큰만 식별자로 본다
-        if (!tokens.isEmpty()) {
+        if (!tokens.isEmpty())
             candidates = candidates.stream().filter(req -> tokens.contains(req.getSmltReqId())).collect(Collectors.toList());
-
-            if (candidates.size() > 1)
-                throw new IllegalStateException("결과에 요청 식별자가 둘 이상 있습니다.");
-        }
 
         if (candidates.size() != 1)
             throw new IllegalStateException("사용자 결과의 요청을 유일하게 식별할 수 없습니다.");
 
-        dto.setSmltType(WHAT_IF);
         return candidates.get(0);
     }
 
@@ -215,7 +206,6 @@ public class CastSetResourceHandler {
             psgFcltCdByName.putIfAbsent(fclt.getSmltFcltNm(), fclt.getPsgFcltCd());
         }
         Optional<String> remoteAddr = CastApiXml.remoteAddr();
-        // 매핑되지 않은 시설코드는 결과마다 한 번만 남긴다. 시각 행마다 넣으면 같은 코드가 하루 144건 쌓인다.
         Set<String> unmappedFcltCds = new LinkedHashSet<>();
 
         for (CastRsltRunDto run : runList) {
