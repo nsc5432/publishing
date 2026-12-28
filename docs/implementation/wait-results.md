@@ -11,6 +11,9 @@ CAST 결과 수신 트랜잭션 안에서 실행 · 모델마다 `TN_PM_SMLT_FCL
 앞으로의 `[t, u)` 집계는 종료시각 `(t, u]`를 읽는다. 수신 · 조회를 중지한 상태에서
 `java/ddl/2026-11-13-fclt-wtng-rslt-sec-end.sql`로 기존 시각을 10분 이동하고 새 코드를 배포한다.
 
+2026-12-28 `SEC_END_DT` 타입을 `TIMESTAMP(0)`에서 `TIMESTAMP(6)`으로 변경했다(`java/ddl/2026-12-28-fclt-wtng-rslt-sec-end-timestamp6.sql`).
+저장값은 그대로 10분 경계이며 코드 변경은 없다. 소수 초가 있는 값은 이제 초 단위로 반올림되지 않고 `CK_WTNG_RSLT_SEC` 제약으로 거부된다.
+
 이 테이블의 데이터 수치 컬럼은 표본 수 `WTNG_NOCS` 만 `NUMBER(2,0)`, 나머지 11개는 `NUMBER(10,0)` 을 쓴다(표준화 전 `NUMBER(12,0)`). `WTNG_PSEC_SUM_CNT` · `PRCS_PSEC_SUM_CNT` 는 정수 초 합계이며 조회 라벨은 기존 이름(`WTNG_PSEC_SUM` · `PRCS_PSEC_SUM`)을 유지한다. 저장 · 조회 경계에서 소수 합계와 범위 초과를 거부하며, 평균 · 1분 분배의 소수 계산은 유지한다. 범위 검사(`FcltWtngRsltRowConverter.MAX_METRIC_VALUE`)는 아직 12자리 기준이라 10자리를 넘는 값은 DB 저장에서 실패한다([매핑표](../plans/pm-db-std/mapping.md) §B ②).
 
 - `TMNL_ID` 는 `P01`(T1) · `P03`(T2)로 저장하고 조회한다 (2026-12-27, 이전에는 화면용 `T1` · `T2`). 저장과 조회 모두 `TerminalKind.getFcltTmnlId()` 를 쓴다.
