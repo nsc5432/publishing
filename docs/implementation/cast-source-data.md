@@ -12,6 +12,9 @@ FS·CA·SBD 발행과 화면 조회가 함께 쓰는 조건을 다룬다. 번호
   사용자 CA는 같은 번호 FS에 운항편이 있는 터미널 그룹(P02는 P01)만 붙인다. [실행 대상 터미널](user-simulation.md#현재상태와-실행)
 - SBD `AirlineCode`는 `CKNCT_TYPE_DTL_INFO`(인라인 뷰 라벨 `CHKN_TYPE_DTL_INFO`)를 사용한다.
   키오스크 기기 ID는 ICN1SB01 형식이라 아일랜드는 SUBSTR(ID, -3, 1)이다. 첫 글자로 자르면 전부 I가 되어 키오스크가 0대로 발행된다.
+  실DB `TN_PM_SMLT_SBD_ATRB.CKNCT_ID` 가 `VARCHAR2(4)` 라 사용자 키오스크는 뒤 4자리(`SB01`)만 저장하고, CAST 발행 때 `BLCK_ID` 로
+  앞 4자리(P01Self = `ICN1`, P03Self = `ICN2`)를 붙여 SBD001과 같은 ID로 보낸다(2026-12-28). 아일랜드 추출식은 저장값에도 그대로 맞는다.
+  터미널별 `ICN1S` · `ICN2S` + 3자리 형식이 아닌 기기는 되돌릴 수 없어 사용자 발행에서 뺀다. 저장과 발행은 함께 바꾼다.
   사용자 SBD·키오스크 T2는 SBD_OPER_END_DT의 HHMI 4자리로 렌더한다(2026-10-27). 시만 자르면 24시(2359)가 23:00이 되어
   23–24 구간이 0분이 되고, CAST는 SBD를 읽은 직후 결과 없이 Finished로 끝낸다.
 - 체크인 기본 운영시간(`CastChknMapper.retrieveChknList`)은 일일 CA001과 같은 시각을 쓰고

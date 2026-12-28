@@ -983,7 +983,7 @@
             <bind name="rsrcNo" value="resourceID.replace('SBD', '')"/>
             SELECT Y.BLCK_ID AS BlockID
                  , Y.TMNL_ID AS DepArrTerminal
-                 , Y.CKNCT_ID AS resourceID
+                 , CASE Y.BLCK_ID WHEN 'P01Self' THEN 'ICN1' WHEN 'P03Self' THEN 'ICN2' END || Y.CKNCT_ID AS resourceID
                  , '"' || Y.CHKN_TYPE_DTL_INFO || '"' AS AirlineCode
                  , CASE
                    WHEN Y.DOM_INTL_SE_CD = 'I' THEN 'Int'
