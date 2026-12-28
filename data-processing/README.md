@@ -34,6 +34,6 @@
 | 난수 사용 (CWE-330) | `step4_calc_timeseries.py`의 `np.random.default_rng(42)`는 DG 도착시간 합성용 통계 표본이며 보안 용도가 아닙니다. 재현성을 위해 시드를 고정합니다. |
 | SQL 문자열 조립 | f-string에 들어가는 테이블·컬럼 이름은 모두 모듈 상수이며, 외부 값은 `?` 바인딩으로만 전달합니다. |
 | 처리되지 않은 예외의 스택 트레이스 | 진입점에서 예외를 잡지 않으므로 실패 시 stderr에 스택 트레이스가 남습니다. DB 오류는 일반 메시지로 바뀌어 접속정보가 포함되지 않습니다. cron 출력은 로그 폴더와 같은 권한으로 관리합니다. |
-| `step5_save_ance_rate.py`의 SEQ 채번 | `MAX(SEQ) + 1` 방식이라 같은 시각에 두 번 실행하면 키가 겹칠 수 있습니다. 주 1회 단일 cron 실행을 전제로 하며, 동시 실행이 필요해지면 DB 시퀀스나 테이블 잠금으로 바꿉니다. |
+| `step5_save_ance_rate.py`의 DATA_PRCS_SEQ 채번 | `MAX(DATA_PRCS_SEQ) + 1` 방식이라 같은 시각에 두 번 실행하면 키가 겹칠 수 있습니다. 주 1회 단일 cron 실행을 전제로 하며, 동시 실행이 필요해지면 DB 시퀀스나 테이블 잠금으로 바꿉니다. |
 
 Tibero 전송 암호화는 서버와 JDBC 드라이버의 배포 설정에서 확인합니다. [Tibero 연결 설정](https://docs.tibero.com/tiberostudio.en/about/database-connection/new-connection-setting-configuration)

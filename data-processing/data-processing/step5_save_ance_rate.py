@@ -90,14 +90,14 @@ def build_cic_rows(data_dir: str, terminal: str) -> list[dict]:
 
 
 def next_master_seq(cursor) -> int:
-    cursor.execute(f"SELECT COALESCE(MAX(SEQ), 0) FROM {MSTR_TABLE}")
+    cursor.execute(f"SELECT COALESCE(MAX(DATA_PRCS_SEQ), 0) FROM {MSTR_TABLE}")
     return int(cursor.fetchone()[0])
 
 
 def next_sort_seq(cursor, bgng: str, end: str, tmnl: str, se: str) -> int:
     cursor.execute(
         f"SELECT COALESCE(MAX(SORT_SEQ), 0) + 1 FROM {MSTR_TABLE} "
-        f"WHERE BGNG_YMD = ? AND END_YMD = ? AND TMNL_ID = ? AND DATA_PRE_PRCS_SE_CD = ?",
+        f"WHERE BGNG_YMD = ? AND END_YMD = ? AND TMNL_ID = ? AND DATA_PRCS_SE_CD = ?",
         [bgng, end, tmnl, se],
     )
     return int(cursor.fetchone()[0])
@@ -107,7 +107,7 @@ def insert_master(cursor, seq: int, bgng: str, end: str, tmnl: str, se: str,
                   sort_seq: int, auto_yn: str) -> None:
     cursor.execute(
         f"INSERT INTO {MSTR_TABLE} "
-        f"(SEQ, BGNG_YMD, END_YMD, TMNL_ID, DATA_PRE_PRCS_SE_CD, SORT_SEQ, AUTO_YN, {REGIST_COLS_SQL}) "
+        f"(DATA_PRCS_SEQ, BGNG_YMD, END_YMD, TMNL_ID, DATA_PRCS_SE_CD, SORT_SEQ, BTCH_YN, {REGIST_COLS_SQL}) "
         f"VALUES (?, ?, ?, ?, ?, ?, ?, {REGIST_VALS_SQL})",
         [seq, bgng, end, tmnl, se, sort_seq, auto_yn],
     )
@@ -130,7 +130,7 @@ def insert_results(cursor, mstr_seq: int, rows: list[dict]) -> None:
 
 def run(output_dir: str, start: str, end: str, transaction_id: str, auto_yn: str = "N") -> None:
     auto_yn = auto_yn if auto_yn in ("Y", "N") else "N"
-    log(f"step5(ance-rate) 시작 | 기간: {start}~{end} | AUTO_YN: {auto_yn} | 디렉토리: {output_dir}",
+    log(f"step5(ance-rate) 시작 | 기간: {start}~{end} | BTCH_YN: {auto_yn} | 디렉토리: {output_dir}",
         transaction_id)
 
     builders = [(SE_SUR, build_sur_rows), (SE_CIC, build_cic_rows)]
@@ -144,7 +144,7 @@ def run(output_dir: str, start: str, end: str, transaction_id: str, auto_yn: str
                 insert_master(cursor, seq, start, end, tmnl_id, se_cd, sort_seq, auto_yn)
                 rows = builder(output_dir, terminal)
                 insert_results(cursor, seq, rows)
-                log(f"[{tmnl_id}/{se_cd}] SEQ={seq} SORT_SEQ={sort_seq} 결과 {len(rows)}건 적재",
+                log(f"[{tmnl_id}/{se_cd}] DATA_PRCS_SEQ={seq} SORT_SEQ={sort_seq} 결과 {len(rows)}건 적재",
                     transaction_id)
     log("step5(ance-rate) DB 저장 완료", transaction_id)
 
